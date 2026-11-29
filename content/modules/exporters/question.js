@@ -246,6 +246,7 @@ ${answer.content}
           images,
           downloadImages: downloadImages && images.length > 0,
           ...(partial ? { partial } : {}),
+          ...(truncated ? { truncated: { exported: answers.length, limit: targetCount, reason: 'limit' } } : {}),
         }
       };
     } catch (error) {

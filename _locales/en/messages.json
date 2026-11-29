@@ -130,6 +130,24 @@
       }
     }
   },
+  "ballTruncated": {
+    "message": "Exported the first $ARG1$ items",
+    "description": "Floating ball: export stopped at the item limit. $1 = number exported.",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "ballTruncatedOne": {
+    "message": "Exported the first $ARG1$ item",
+    "description": "Floating ball: export stopped at the item limit, one item. $1 = number exported.",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
   "ballImagesFailed": {
     "message": "$ARG1$ images couldn't be downloaded; online links kept",
     "description": "Screen reader extra: some images couldn't be downloaded. $1 = number of images (2 or more).",

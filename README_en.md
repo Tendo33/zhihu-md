@@ -33,13 +33,13 @@
 ## Features
 
 - **Columns and answers**: one Markdown file with YAML front matter.
-- **Question pages in bulk**: keeps fetching answers through Zhihu's answer API; 20 by default, up to 1000 (larger numbers count as 1000). If it stops early, the file gets `truncated: true`.
+- **Question pages in bulk**: keeps fetching answers through Zhihu's answer API; 20 by default, up to 1000 (larger numbers count as 1000). If it stops early, the file gets `truncated: true`, and the popup says how many were exported and where to raise the limit.
 - **Home feed, Following and Hot list**: exported as item-by-item list documents.
 - **Formatting kept**: headings, lists, quotes; math as `$...$` / `$$...$$`; fenced code with language detection; tables; link cards become plain links.
 - **Optional image bundling**: with "下载图片到本地" on, downloads of columns, answers and question pages become a ZIP with an `images/` folder.
 - **Copy Markdown**: from the popup, the floating ball (right-click) or the context menu; you can also copy just the selection.
 - **Floating ball**: draggable, snaps to the edge, remembers its position; can be turned off.
-- **Recent exports** in the popup (title, status and time); the file you just saved can be shown in its folder with one click.
+- **Recent exports** in the popup (title, status and time); the file you just saved can be shown in its folder with one click, and older exports in the list open the same way.
 - Light and dark themes.
 
 Not a crawler: it only handles the Zhihu page you opened, plus answers not yet shown on the page that it fetches from Zhihu's own API with your current login. It does not bypass login or paywalls, and skips comments.

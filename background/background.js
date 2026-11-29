@@ -27,7 +27,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       handleDownloadWithImages(message.filename, message.content, message.images)
         .then((info) => {
           Logger.success('带图片下载完成');
-          remember(message, true);
+          remember(message, true, info);
           sendResponse({ success: true, ...info });
         })
         .catch(error => {
@@ -39,7 +39,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       handleDownload(message.filename, message.content)
         .then((info) => {
           Logger.success('下载完成');
-          remember(message, true);
+          remember(message, true, info);
           sendResponse({ success: true, ...info });
         })
         .catch(error => {
@@ -58,9 +58,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 });
 
 /** Round 3 C-2：popup「最近导出」 */
-function remember(message, ok) {
+function remember(message, ok, info) {
   const title = message.title || titleFromFilename(message.filename);
-  recordRecent(chrome.storage, { title, ok }).catch((e) => Logger.warn('记录最近导出失败', e));
+  const downloadId = info && info.downloadId != null ? info.downloadId : undefined;
+  recordRecent(chrome.storage, { title, ok, downloadId }).catch((e) => Logger.warn('记录最近导出失败', e));
 }
 
 /**

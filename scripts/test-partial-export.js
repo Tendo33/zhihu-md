@@ -2,10 +2,14 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { parseHTML } from 'linkedom';
-import { partialText, partialHint } from '../lib/partial-export.js';
+import { partialText, partialHint, truncatedText } from '../lib/partial-export.js';
 
 assert.equal(partialText({ exported: 43, total: 100 }), '已导出 43/100 条，57 条未能加载');
 assert.equal(partialHint({ failedPage: 3 }), '第 3 页起加载失败，文件已保存，可稍后重新导出');
+// 到了上限 / 超时：文件已保存但没取完，弹窗要说清导出了多少
+assert.equal(truncatedText({ exported: 20, limit: 20 }), '已导出前 20 条，已达「最多导出条数」20；需要更多可在设置里调高上限。');
+assert.equal(truncatedText({ exported: 300, limit: 0 }), '已导出前 300 条，未取完；需要更多可在设置里调高上限。');
+assert.equal(truncatedText({ exported: 12, limit: 20, reason: 'timeout' }), '已导出前 12 条，滚动加载超时，可能还有更多；可稍后重新导出。', '超时不能误报成到上限');
 
 const flush = async () => { for (let i = 0; i < 12; i++) await new Promise((r) => setImmediate(r)); };
 const html = fs.readFileSync(new URL('../popup/popup.html', import.meta.url), 'utf8').replace(/<script[^>]*><\/script>/g, '');

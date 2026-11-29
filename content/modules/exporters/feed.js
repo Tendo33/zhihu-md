@@ -202,7 +202,8 @@ ${item.content}
         success: true,
         data: {
           content: markdown,
-          filename: filename
+          filename: filename,
+          ...(truncated ? { truncated: { exported: processedItems.length, limit: targetCount, reason: stopReason === 'timeout' ? 'timeout' : 'limit' } } : {})
         }
       };
     } catch (error) {

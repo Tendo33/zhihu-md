@@ -20,6 +20,8 @@ export const ZH_FALLBACK = {
   ballCopiedSelection: "已复制选中内容",
   ballNoSelection: "没有选中内容，先选中一段文字再复制",
   ballPartial: "部分导出：已导出 $1/$2 条，$3 条未能加载",
+  ballTruncated: "已导出前 $1 条",
+  ballTruncatedOne: "已导出前 $1 条",
   ballImagesFailed: "$1 张图片未能下载，已保留在线链接",
   ballImagesFailedOne: "$1 张图片未能下载，已保留在线链接",
   ballImagesFailedKept: "$1 张图片未能下载，$2 张不支持保存，均已保留在线链接",

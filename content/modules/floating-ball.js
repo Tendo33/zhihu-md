@@ -221,6 +221,11 @@ export const FloatingBall = {
           const srExtra = ballImageSrExtra((dl && dl.failedImages) || 0, (dl && dl.keptImages) || 0);
           const { exported, total } = result.data.partial;
           this.finishBall(ball, generation, 'warning', t('ballPartial', exported, total, total - exported), srExtra, t('ballPartialSep'));
+        } else if (result.data.truncated) {
+          // 到了「最多导出条数」/ 信息流超时：文件已保存但没取完，球上说明导出了多少（与弹窗一致）
+          const failedN = (dl && dl.failedImages) || 0;
+          const keptN = (dl && dl.keptImages) || 0;
+          this.finishBall(ball, generation, 'success', tn('ballTruncated', result.data.truncated.exported), ballKeptSrExtra(failedN, keptN));
         } else {
           // 发版 QA ZR-09：部分图片没打进 zip 时，成功提示里带上数量
           // 第三轮 B：只有 kept 按普通成功处理，读屏末尾补原因

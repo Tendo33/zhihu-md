@@ -9,7 +9,7 @@ import { copyTextLater } from '../lib/clipboard.js';
 import { describeFailure, ExportFailure } from '../lib/failure-text.js';
 import { shortcutGuide } from '../lib/shortcut-guide.js';
 import { RECENT_KEY, recordRecent, relativeTime } from '../lib/recent-exports.js';
-import { partialHint, partialText } from '../lib/partial-export.js';
+import { partialHint, partialText, truncatedText } from '../lib/partial-export.js';
 import { IMAGE_KEPT_REASON, IMAGE_KEPT_REASON_SEP, imageFailText, imageFailedKeptText, imageKeptText, imagePartialLine } from '../lib/image-pack.js';
 import { svgIcon } from '../lib/safe-dom.js';
 import { splitFilename } from '../lib/filename-split.js';
@@ -270,6 +270,17 @@ async function renderRecent() {
     const t = document.createElement('small');
     t.textContent = relativeTime(it.ts, now);
     row.append(b, n, t);
+    // 有文件就让它可点：在系统文件管理器里定位刚保存的 .md / .zip
+    if (it.downloadId != null && chrome.downloads && chrome.downloads.show) {
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'row-open';
+      open.title = '在文件夹中显示';
+      open.setAttribute('aria-label', `在文件夹中显示：${it.title}`);
+      open.append(svgIcon('folder'));
+      open.addEventListener('click', () => chrome.downloads.show(it.downloadId));
+      row.append(open);
+    }
     list.append(row);
   }
   box.classList.remove('hidden');
@@ -425,22 +436,30 @@ async function handleExport() {
     openBtn.classList.toggle('hidden', lastDownloadId == null);
     actionOk.classList.remove('hidden');
     const keptImages = (res && res.keptImages) || 0;
-    if (!(res && res.failedImages > 0) && keptImages > 0) {
-      // 第三轮 B：只有按规则保留的图片 → 仍是成功，「已保存」下加一行次级说明
-      setImageLine('ok-kept', imageKeptText(keptImages), true);
-      setRecentRows(2); // 设计复核 4193502 F1：多一行次级说明时最近导出同样缩为 2 行
-    }
-    if (res && res.failedImages > 0) {
-      // 发版 QA ZR-09：部分图片没打进 zip，正文里已保留在线链接（N 只算真正的失败）
-      // PM 定稿 2026-10-29：两者都有时整句上屏，去掉 .sr-only 补充和 title
-      setStatusText($('info-text'), keptImages > 0 ? imageFailedKeptText(res.failedImages, keptImages) : imageFailText(res.failedImages));
+    // 提示区可能同时有两种情况：图片没打进包里（数据缺失）、没取完（到上限或超时）。
+    // 第一行放更严重的图片问题，第二行放「没取完」，两条都别被对方吞掉。
+    const infoFirst = res && res.failedImages > 0
+      ? (keptImages > 0 ? imageFailedKeptText(res.failedImages, keptImages) : imageFailText(res.failedImages))
+      : '';
+    let infoSecond = '';
+    if (response.data.truncated) infoSecond = truncatedText(response.data.truncated);
+    if (infoFirst || infoSecond) {
+      setStatusText($('info-text'), infoFirst || infoSecond);
+      setStatusText($('info-more'), infoFirst && infoSecond ? infoSecond : '');
+      $('info-more').classList.toggle('hidden', !(infoFirst && infoSecond));
       $('info-kept').textContent = '';
       $('info-kept').classList.add('hidden');
       $('info-text').removeAttribute('title');
       $('refresh-btn').classList.add('hidden');
       actionInfo.classList.remove('hidden');
-      // 设计建议 1：多一条提示时最近导出缩为 2 行；设计定稿 2026-10-29：合并句时 1 行（原 2 行在 320/360/2x 有 13px 内滚动）
-      setRecentRows(keptImages > 0 ? 1 : 2);
+      // 提示行越多，最近导出留的行越少，保证 320 宽不出内滚动；只有「没取完」一条时给 2 行
+      const both = !!infoFirst && !!infoSecond;
+      setRecentRows(both ? 1 : infoFirst ? (keptImages > 0 ? 1 : 2) : 2);
+    }
+    if (!infoFirst && keptImages > 0) {
+      // 只有按规则保留的图片 → 仍是成功，「已保存」下加一行次级说明
+      setImageLine('ok-kept', imageKeptText(keptImages), true);
+      setRecentRows(2); // 设计复核 4193502 F1：多一行次级说明时最近导出同样缩为 2 行
     }
     exportLabel.textContent = PRIMARY;
     setExportActionsEnabled(true);

@@ -130,6 +130,24 @@
       }
     }
   },
+  "ballTruncated": {
+    "message": "已导出前 $ARG1$ 条",
+    "description": "Floating ball: export stopped at the item limit. $1 = number exported.",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "ballTruncatedOne": {
+    "message": "已导出前 $ARG1$ 条",
+    "description": "Floating ball: export stopped at the item limit, one item. $1 = number exported.",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
   "ballImagesFailed": {
     "message": "$ARG1$ 张图片未能下载，已保留在线链接",
     "description": "Screen reader extra: some images couldn't be downloaded. $1 = number of images (2 or more).",

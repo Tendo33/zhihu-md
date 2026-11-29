@@ -219,3 +219,31 @@ console.log('answer limit tests passed');
   console.log('answer count min passed');
 }
 
+// 导出结果带上 truncated，弹窗据此提示「没取完」，不再只写进文件
+{
+  const q = parseHTML(`<!doctype html><html><body><h4 class="List-headerText">99999 个回答</h4>
+<div class="AnswerItem" name="7"><span class="AuthorInfo-name">甲</span><div class="RichText ztext"><p>甲</p></div></div></body></html>`);
+  globalThis.window = q.window;
+  globalThis.document = q.document;
+  q.window.scrollTo = () => {};
+  Object.defineProperty(q.window, 'location', { configurable: true, value: { href: 'https://www.zhihu.com/question/9', pathname: '/question/9' } });
+  globalThis.chrome = { storage: { sync: { get: (_d, done) => done({ maxAnswerCount: 1 }) } } };
+  globalThis.fetch = async () => ({ ok: false, status: 500, json: async () => ({}) });
+  const r = await QuestionExporter.exportMultipleAnswers(false);
+  assert.deepStrictEqual(r.data.truncated, { exported: 1, limit: 1, reason: 'limit' }, '问题页：到上限未取完');
+}
+{
+  const items = [1, 2, 3].map((n) => `<div class="TopstoryItem"><h2 class="ContentItem-title"><a href="https://www.zhihu.com/question/1/answer/${n}">t${n}</a></h2><div class="RichText">b</div></div>`).join('');
+  const f = parseHTML(`<!doctype html><html><body>${items}</body></html>`);
+  globalThis.window = f.window;
+  globalThis.document = f.document;
+  globalThis.chrome = { storage: { sync: { get: (_d, done) => done({ maxAnswerCount: 1 }) } } };
+  const orig = [FeedExporter.scrollToLoadFeedItems, FeedExporter.processFeedItem];
+  FeedExporter.scrollToLoadFeedItems = async () => ({ count: 3, reason: 'limit' });
+  FeedExporter.processFeedItem = async () => ({ title: 't', author: 'a', content: 'c' });
+  try {
+    const r = await FeedExporter.exportFeedItems('home');
+    assert.deepStrictEqual(r.data.truncated, { exported: 1, limit: 1, reason: 'limit' }, '信息流：到上限未取完');
+  } finally { [FeedExporter.scrollToLoadFeedItems, FeedExporter.processFeedItem] = orig; }
+}
+

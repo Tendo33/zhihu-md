@@ -8,6 +8,9 @@ assert.equal(list.length, RECENT_MAX);
 assert.equal(list[0].title, 't24'); assert.equal(list[0].ok, true); assert.equal(list[0].ts, 1024);
 assert.equal(addRecent(null, { title: 'x'.repeat(500) })[0].title.length, 200);
 assert.deepEqual(Object.keys(list[0]).sort(), ['ok', 'title', 'ts'], '不存正文');
+// 成功下载时多存一个 downloadId，弹窗里才能定位文件；没有下载 ID 时不写空字段
+assert.equal(addRecent([], { title: 'w', ok: true, downloadId: 42 })[0].downloadId, 42);
+assert.deepEqual(Object.keys(addRecent([], { title: 'w', ok: true })[0]).sort(), ['ok', 'title', 'ts']);
 
 const store = {};
 const storage = { local: { get: async (d) => ({ ...d, ...store }), set: async (o) => Object.assign(store, o) } };

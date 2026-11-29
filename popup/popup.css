@@ -18,6 +18,10 @@ body { min-width: 320px; }
 #recent-list { padding: 4px 10px; }
 .row .badge { padding: 2px 6px; }
 .row small { color: var(--text-2); flex: none; font-size: var(--fs-xs); /* 设计验收 R3：时间 12px */ }
+/* 最近导出：有文件时在行尾给出「在文件夹中显示」，与「已保存」旁的打开按钮同一套行为 */
+.row-open { flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin: -4px -4px -4px 0; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--text-2); cursor: pointer; }
+.row-open:hover { background: var(--surface-2); color: var(--text); }
+.row-open:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 /* 进度条：知乎导出没有可靠的百分比，用不确定进度 */
 .bar.indeterminate > i { width: 40%; animation: zm-indet 1.2s var(--ease) infinite; }
 @keyframes zm-indet { from { transform: translateX(-100%); } to { transform: translateX(250%); } }

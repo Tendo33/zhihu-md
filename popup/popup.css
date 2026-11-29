@@ -32,7 +32,10 @@ body { min-width: 320px; }
 
 /* Z3-03 快捷键未设置引导 */
 #shortcut-box{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
-.ft>span{white-space:nowrap}
+/* 页脚两段各占一侧：快捷键一段永不压缩；用户设了很长的快捷键时只截右侧菜单提示的尾巴，版本号始终完整 */
+.ft>span{min-width:0;white-space:nowrap}
+.ft>span:first-child{flex:none}
+.ft>span:last-child{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;text-align:right}
 .sc-guide{display:inline-flex;align-items:center;gap:4px}
 .sc-guide.hidden,#shortcut-kbd.hidden{display:none}
 .sc-label{color:var(--text-2)}

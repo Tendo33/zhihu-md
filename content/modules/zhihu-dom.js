@@ -75,6 +75,89 @@ export function findAuthorName(root) {
   return cleanText(link);
 }
 
+const PROFILE_HOSTS = new Set(['www.zhihu.com', 'zhihu.com']);
+
+/**
+ * 只接受知乎用户或机构主页，并收成不带查询参数的 https 地址。
+ * 外链即使路径里有 /people/ 也不算。token 里不能有会拆开 Markdown 链接的字符。
+ */
+export function authorUrlFromHref(href) {
+  const raw = String(href || '').trim();
+  if (!raw || /^(?:javascript|data|vbscript):/i.test(raw)) return '';
+  let url;
+  try {
+    url = new URL(raw, 'https://www.zhihu.com');
+  } catch {
+    return '';
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return '';
+  if (!PROFILE_HOSTS.has(url.hostname.toLowerCase())) return '';
+  const match = url.pathname.match(/^\/(people|org)\/([^/]+)/);
+  if (!match) return '';
+  return canonicalProfileUrl(match[1], match[2]);
+}
+
+/** 回答接口的 author 只有 url_token，主页要自己拼。 */
+export function authorUrlFromApi(author) {
+  const token = String(author?.url_token || '').trim();
+  if (!token) return '';
+  const kind = author?.type === 'org' || author?.user_type === 'organization' ? 'org' : 'people';
+  return canonicalProfileUrl(kind, token);
+}
+
+function canonicalProfileUrl(kind, token) {
+  let decoded = token;
+  try {
+    decoded = decodeURIComponent(token);
+  } catch {
+    return '';
+  }
+  decoded = decoded.trim();
+  if (!decoded || decoded === '.' || decoded === '..' || /[\s/?#\\()]/.test(decoded)) return '';
+  return `https://www.zhihu.com/${kind}/${encodeURIComponent(decoded)}`;
+}
+
+/**
+ * 作者主页。头像链接常常是空的 a，名字本身有时才是链接；机构号走 /org/。
+ * 传入的如果只是名字节点，会升到作者块（或它的父元素）再找，不会搜整页。
+ * 正文里的 @ 提及不算。没有链接时返回空串，调用方不要写出空字段。
+ */
+export function findAuthorUrl(root) {
+  if (!root || (typeof root.querySelectorAll !== 'function' && typeof root.closest !== 'function')) return '';
+  const scope = authorScope(root);
+  if (!scope || typeof scope.querySelectorAll !== 'function') return '';
+  const anchors = [...scope.querySelectorAll('a[href]')];
+  if (typeof root.matches === 'function' && root.matches('a[href]') && !anchors.includes(root)) anchors.unshift(root);
+  for (const anchor of anchors) {
+    if (typeof anchor.closest === 'function' && anchor.closest('.RichText, .RichContent-inner')) continue;
+    const url = authorUrlFromHref(anchor.getAttribute('href'));
+    if (url) return url;
+  }
+  return '';
+}
+
+function authorScope(root) {
+  const closest = typeof root.closest === 'function' ? root.closest('.AuthorInfo, .Post-Author') : null;
+  if (closest) return closest;
+  // 节点本身就是主页链接时停在这里。再升一层会升到 body，把页面上别的作者链进来。
+  if (typeof root.matches === 'function' && root.matches('a[href]')) return root;
+  // 名字 span 旁边的头像链接不在 span 里面。只升一层，避免从专栏页搜到正文。
+  if (typeof root.matches === 'function' && root.matches('.AuthorInfo-name, .UserLink-link') && root.parentElement) {
+    return root.parentElement;
+  }
+  if (typeof root.querySelector === 'function') {
+    const nested = root.querySelector('.AuthorInfo, .Post-Author');
+    if (nested) return nested;
+  }
+  return root;
+}
+
+/** 列表里的作者主页。链接文字固定，作者名里的 ] 不会把链接拆开。 */
+export function authorHomeLine(url) {
+  if (!url) return '';
+  return `  \n**作者主页**: [查看主页](${url})`;
+}
+
 function digits(value) {
   const text = String(value ?? '').trim();
   return /^\d+$/.test(text) ? text : '';
@@ -256,7 +339,7 @@ export function extractHotFallback(root) {
   return items;
 }
 
-const FEED_INCLUDE = 'data[*].content,excerpt,author,created_time,updated_time,id,content_need_truncated';
+const FEED_INCLUDE = 'data[*].content,excerpt,author,author.url_token,author.type,created_time,updated_time,id,content_need_truncated';
 
 /**
  * Question pages render the first screen only. Scrolling the window does not
@@ -317,7 +400,7 @@ export async function fetchAnswerRecord(answerId, fetchImpl = fetch) {
   if (!answerId) return null;
   try {
     const response = await fetchImpl(
-      `https://www.zhihu.com/api/v4/answers/${answerId}?include=content,excerpt,author,created_time,updated_time`,
+      `https://www.zhihu.com/api/v4/answers/${answerId}?include=content,excerpt,author,author.url_token,author.type,created_time,updated_time`,
       { credentials: 'include' }
     );
     if (!response?.ok) return null;

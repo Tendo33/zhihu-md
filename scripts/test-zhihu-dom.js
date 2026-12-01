@@ -5,10 +5,14 @@ import { QuestionExporter } from '../content/modules/exporters/question.js';
 import { FeedExporter } from '../content/modules/exporters/feed.js';
 import {
   answerIdFromItem,
+  authorHomeLine,
+  authorUrlFromApi,
+  authorUrlFromHref,
   extractHotItems,
   extractHotFallback,
   findAnswerItem,
   findAuthorName,
+  findAuthorUrl,
   findExpandButton,
   findFeedLink,
   findFeedTimeText,
@@ -97,6 +101,37 @@ assert.strictEqual(findAuthorName(dom.document.querySelector('.AnswerItem')), '�
 const target = findAnswerItem(dom.document, '100');
 assert.strictEqual(findAuthorName(target), '阿汪');
 assert.strictEqual(target.querySelector('.RichText').textContent.trim(), '目标回答');
+
+// 作者主页：头像是空链接，名字只是旁边的 span。从名字节点找也要能升到同一层。
+const nameSpan = target.querySelector('.AuthorInfo-name');
+assert.strictEqual(findAuthorUrl(nameSpan), 'https://www.zhihu.com/people/b');
+assert.strictEqual(findAuthorUrl(dom.document.querySelector('.AnswerItem')), 'https://www.zhihu.com/people/a');
+const profileDom = parseHTML(`<!doctype html><body>
+  <div class="Post-Author" id="column">
+    <a class="UserLink-link" href="//www.zhihu.com/people/column-author"></a>
+    <span class="AuthorInfo-name">专栏作者</span>
+  </div>
+  <div class="AnswerItem" id="mention">
+    <div class="RichText ztext"><a href="/people/other">@别人</a></div>
+  </div>
+  <div class="AnswerItem" id="org">
+    <div class="AuthorInfo"><a href="https://evil.example/people/nope">外链</a><a href="//www.zhihu.com/org/team"></a></div>
+    <div class="RichText ztext"><a href="/people/other">@别人</a></div>
+  </div>
+  <a class="UserLink-link AuthorInfo-name" id="self" href="/people/self">甲</a>
+  <div class="AuthorInfo" id="trail"><a href="https://www.zhihu.com/people/alice/answers">甲</a></div>
+</body>`).document;
+assert.strictEqual(findAuthorUrl(profileDom.querySelector('#column .AuthorInfo-name')), 'https://www.zhihu.com/people/column-author');
+assert.strictEqual(findAuthorUrl(profileDom.querySelector('#mention')), '');
+assert.strictEqual(findAuthorUrl(profileDom.querySelector('#org')), 'https://www.zhihu.com/org/team');
+assert.strictEqual(findAuthorUrl(profileDom.querySelector('#self')), 'https://www.zhihu.com/people/self');
+assert.strictEqual(findAuthorUrl(profileDom.querySelector('#trail')), 'https://www.zhihu.com/people/alice');
+assert.strictEqual(authorUrlFromHref('https://evil.example/people/alice'), '');
+assert.strictEqual(authorUrlFromApi({ url_token: 'alice' }), 'https://www.zhihu.com/people/alice');
+assert.strictEqual(authorUrlFromApi({ url_token: 'team', type: 'org' }), 'https://www.zhihu.com/org/team');
+assert.strictEqual(authorUrlFromApi({ url_token: 'a/b' }), '');
+assert.strictEqual(authorUrlFromApi(null), '');
+assert.strictEqual(authorHomeLine('https://www.zhihu.com/people/alice'), '  \n**作者主页**: [查看主页](https://www.zhihu.com/people/alice)');
 
 const card = dom.document.querySelector('.TopstoryItem');
 assert.strictEqual(findExpandButton(card).textContent.trim(), '阅读全文');
@@ -278,6 +313,7 @@ assert.match(feed.data.content, /发布于 昨天 18:20/);
 assert.match(feed.data.content, /发布于 刚刚/);
 assert.strictEqual((feed.data.content.match(/查看原文/g) || []).length, 1);
 assert.doesNotMatch(feed.data.content, /\[查看原文\]\(\)/);
+assert.doesNotMatch(feed.data.content, /作者主页/, '没有主页链接时不写这一行');
 
 const questionDom = parseHTML(`<!doctype html><html><body>
 <h4 class="List-headerText">358 个回答</h4>
@@ -301,6 +337,7 @@ assert.match(fromDom.data.content, /truncated: true/);
 assert.match(fromDom.data.content, /页面回答甲/);
 assert.match(fromDom.data.content, /页面回答乙/);
 assert.doesNotMatch(fromDom.data.content, /页面回答丙/);
+assert.doesNotMatch(fromDom.data.content, /作者主页/);
 
 let feedCalls = 0;
 globalThis.chrome = { storage: { sync: { get: (_defaults, done) => done({ maxAnswerCount: 3 }) } } };
@@ -362,6 +399,47 @@ assert.doesNotMatch(finished.data.content, /truncated/);
   assert.strictEqual(finished.data.partial, undefined, '完整导出没有 partial');
   assert.strictEqual(merged.data.partial, undefined, '接口失败但页面回答已凑够条数 → 不算部分失败');
   assert.strictEqual(fromDom.data.partial, undefined);
+}
+
+// 页面正文更长时仍要用接口里的 url_token；作者名里的 ] 不能拆开主页链接
+{
+  const bracketDom = parseHTML(`<!doctype html><html><body>
+    <h4 class="List-headerText">2 个回答</h4>
+    <div class="AnswerItem" name="7"><span class="AuthorInfo-name">甲</span><div class="RichText ztext"><p>页面上的完整回答，比接口摘要长得多</p></div></div>
+    <div class="AnswerItem" name="8">
+      <div class="AuthorInfo"><a href="/people/bracket"></a><span class="AuthorInfo-name">A]B</span></div>
+      <div class="RichText ztext"><p>括号作者</p></div>
+    </div>
+  </body></html>`);
+  globalThis.window = bracketDom.window;
+  globalThis.document = bracketDom.document;
+  bracketDom.window.scrollTo = () => {};
+  Object.defineProperty(bracketDom.window, 'location', {
+    configurable: true,
+    value: { href: 'https://www.zhihu.com/question/9', pathname: '/question/9' },
+  });
+  globalThis.chrome = { storage: { sync: { get: (_d, done) => done({ maxAnswerCount: 5 }) } } };
+  globalThis.fetch = async (url) => {
+    if (!String(url).includes('/feeds')) throw new Error('offline');
+    return {
+      ok: true,
+      json: async () => ({
+        data: [
+          { target: { id: 7, content: '<p>短</p>', author: { name: '甲', url_token: 'jia' } } },
+          { target: { id: 8, content: '<p>短</p>', author: { name: 'A]B', url_token: 'other' } } },
+        ],
+        paging: { is_end: true },
+      }),
+    };
+  };
+  const branded = await QuestionExporter.exportMultipleAnswers(false);
+  assert.strictEqual(branded.success, true);
+  assert.match(branded.data.content, /页面上的完整回答，比接口摘要长得多/);
+  assert.match(branded.data.content, /\*\*作者主页\*\*: \[查看主页\]\(https:\/\/www\.zhihu\.com\/people\/jia\)/);
+  assert.match(branded.data.content, /\*\*作者\*\*: A\]B/);
+  assert.match(branded.data.content, /\*\*作者主页\*\*: \[查看主页\]\(https:\/\/www\.zhihu\.com\/people\/bracket\)/);
+  assert.doesNotMatch(branded.data.content, /\[A\]B\]/);
+  assert.doesNotMatch(branded.data.content, /people\/other/);
 }
 
 console.log('zhihu dom fixture assertions passed');

@@ -211,6 +211,7 @@ export const FloatingBall = {
         if (result.data.images && result.data.images.length > 0) {
           messageData.images = result.data.images;
           messageData.downloadImages = true;
+          messageData.imageDir = result.data.imageDir;
         }
 
         const dl = await chrome.runtime.sendMessage(messageData);

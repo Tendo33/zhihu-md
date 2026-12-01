@@ -83,7 +83,8 @@ console.log('options redesign tests passed');
   // B1 之后说明里按短语包了 .nw，文案按 textContent 比对（与规格逐字一致）
   assert.equal(descText(html, 'showFloatingBall'), '在知乎首页、关注、热榜、问题、回答和专栏页显示悬浮球：点击下载，右键复制。');
   assert.equal(descText(html, 'maxAnswerCount'), '问题页的回答，以及首页、关注信息流都按这个数量导出。填 0 表示尽量全部导出（最多 1000 条）；没导完时文件会标注已截断。');
-  assert.equal(descText(html, 'downloadImages'), '把文中图片一起保存，导出为含 .md 和 images 文件夹的 ZIP 包；关闭时图片保留在线链接。');
+  assert.equal(descText(html, 'downloadImages'), '把文中图片一起保存，导出为含 .md 和图片文件夹的 ZIP 包；关闭时图片保留在线链接。');
+  assert.equal(descText(html, 'imageDir'), '下载图片到本地时，图片放在 ZIP 里的这个文件夹中。默认是 images。只能用文字、数字、下划线、短横线和点。');
   assert.match(rule('.option-desc'), /text-wrap: pretty;/);
   assert.match(rule('.option-desc'), /color: var\(--text-2\);/);
   assert.match(rule('.nw'), /white-space: nowrap;/);
@@ -101,7 +102,7 @@ console.log('options redesign tests passed');
   assert.ok(!/padding-right: 20px/.test(rule('.option-content')));
   assert.match(rule('.option-label'), /font-weight: 500;/);
   assert.match(rule('.option-item:hover'), /var\(--state-hover\)/);
-  for (const k of ['showFloatingBall', 'maxAnswerCount', 'downloadImages']) {
+  for (const k of ['showFloatingBall', 'maxAnswerCount', 'downloadImages', 'imageDir']) {
     assert.match(html, new RegExp(`<label class="option-label" id="label-${k}" for="${k}">`), `${k} 用 <label for>`);
   }
   assert.ok(!html.includes('<label class="switch">'), '开关外层不再是 label（避免嵌套 label）');
@@ -132,7 +133,7 @@ console.log('options redesign tests passed');
   const html = read('options/options.html');
   const { parseHTML } = await import('linkedom');
   const doc = parseHTML(html).document;
-  for (const k of ['showFloatingBall', 'maxAnswerCount', 'downloadImages']) {
+  for (const k of ['showFloatingBall', 'maxAnswerCount', 'downloadImages', 'imageDir']) {
     const el = doc.getElementById(`desc-${k}`);
     const kids = [...el.childNodes];
     // 只能是 .nw span 或纯空格文本节点

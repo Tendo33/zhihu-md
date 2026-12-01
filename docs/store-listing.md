@@ -36,7 +36,7 @@
 • 问题页批量导出：按顺序导出多个回答，默认 20 条，最多 1000 条。
 • 首页推荐、关注动态、热榜：整理成清单，热榜带排名和热度。
 • 格式完整：标题层级、列表、引用；公式转 $…$ / $$…$$；代码块保留并识别语言；表格转 Markdown。
-• 图片可打包：开启「下载图片到本地」后导出为含 images 文件夹的 ZIP。
+• 图片可打包：开启「下载图片到本地」后导出为 ZIP。图片文件夹默认是 images，可在设置里改名。
 • 复制 Markdown：弹窗、悬浮球右键、右键菜单都能复制，也可以只复制选中的内容。
 • 页面悬浮球：可拖拽、靠边停靠、记住位置，可在设置里关闭。
 • 最近导出记录，刚保存的文件一键在文件夹中显示。
@@ -71,7 +71,7 @@ What it does
 • Question pages: export many answers in order — 20 by default, up to 1,000.
 • Home feed, Following and the hot list: saved as tidy lists; the hot list keeps rank and heat.
 • Formatting intact: headings, lists and quotes; math as $…$ / $$…$$; code blocks with language; tables as Markdown.
-• Bundle images: turn on "Download images" to get a ZIP with an images folder.
+• Bundle images: turn on "Download images" to get a ZIP. The image folder defaults to images and can be renamed in settings.
 • Copy Markdown from the popup, the floating ball (right-click) or the context menu — or copy just your selection.
 • Floating ball: drag it, dock it to an edge, it remembers where you left it; can be turned off.
 • Recent exports, with one click to show the file in its folder.

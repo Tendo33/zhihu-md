@@ -39,7 +39,7 @@ The current extension manifest requests only these permissions:
 - `clipboardWrite`: Write the Markdown you asked to copy onto your device clipboard
 - `contextMenus`: Add right-click menu items (export page, copy page, copy selection, open and export a Zhihu link)
 - `downloads`: Save generated Markdown files or ZIP packages to your device, and show a saved file in its folder when you ask
-- `storage`: Save extension settings such as floating button visibility, answer count limit, image download preference, the floating button position, and the recent exports list
+- `storage`: Save extension settings such as floating button visibility, answer count limit, image download preference, image folder name, the floating button position, and the recent exports list
 
 The extension also declares host access for:
 
@@ -55,10 +55,11 @@ The extension stores the following data through Chrome storage APIs:
 - `showFloatingBall` (`chrome.storage.sync`)
 - `maxAnswerCount` (`chrome.storage.sync`; values above 1000 are treated as 1000; 0 means up to 1000)
 - `downloadImages` (`chrome.storage.sync`)
+- `imageDir` (`chrome.storage.sync`; the folder name used for images inside a ZIP, default `images`. Only letters, numbers, `_`, `-` and `.` are kept)
 - `floatingBallPosition` (`chrome.storage.local`)
 - `recentExports` (`chrome.storage.local`): the most recent exports shown in the popup, up to 20 entries. Each entry has only the title (at most 200 characters), whether the export succeeded, and the time. No page content or link is stored. When a 21st entry is added the oldest is dropped; exporting the same title again keeps only the newest entry. It stays in your browser until you clear the extension's data or remove the extension, and it never leaves your browser. Because these titles and times record which Zhihu pages you exported, the store listing declares this as web history (stored only locally, latest 20 entries).
 
-Settings in `chrome.storage.sync` are synced with your browser account when browser sync is turned on. That is the browser's own sync feature: it carries these three settings only, never page content, and is not sent to the developer. The other values stay on this device.
+Settings in `chrome.storage.sync` are synced with your browser account when browser sync is turned on. That is the browser's own sync feature: it carries these four settings only, never page content, and is not sent to the developer. The other values stay on this device.
 
 These values are used only to preserve your preferences and UI state. We do not transmit them to our own servers.
 

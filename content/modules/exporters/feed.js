@@ -8,8 +8,10 @@ import { failureResult } from '../../../lib/failure-reason.js';
 import { CONSTANTS, normalizeUrl, scrollToLoadItemsWithReason } from '../constants.js';
 import { createTurndownService, tidyMarkdown } from '../turndown-rules.js';
 import {
+  authorHomeLine,
   cleanText,
   findAuthorName,
+  findAuthorUrl,
   findExpandButton,
   findFeedLink,
   findFeedTimeText,
@@ -42,6 +44,7 @@ export const FeedExporter = {
    */
   async processFeedItem(feedItem, turndownService) {
     const author = findAuthorName(feedItem) || '未知作者';
+    const authorUrl = findAuthorUrl(feedItem);
     const linkEl = findFeedLink(feedItem);
     const fullUrl = normalizeUrl(linkEl?.getAttribute('href') || '');
     const parsedTime = parseZhihuTime(findFeedTimeText(feedItem));
@@ -81,6 +84,7 @@ export const FeedExporter = {
     return {
       title,
       author,
+      authorUrl,
       url: fullUrl,
       time: timeText,
       content: contentMd
@@ -177,6 +181,8 @@ item_count: ${processedItems.length}${truncated ? '\ntruncated: true' : ''}
 # ${index + 1}. ${item.title}
 
 **作者**: ${item.author}`;
+
+        if (item.authorUrl) markdown += authorHomeLine(item.authorUrl);
 
         if (item.time) {
           markdown += `  

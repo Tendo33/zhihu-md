@@ -69,6 +69,7 @@ scripts/*
 - `showFloatingBall`
 - `maxAnswerCount`
 - `downloadImages`
+- `imageDir`（ZIP 内图片目录，默认 `images`）
 
 这些值保存在 `chrome.storage.sync`。
 
@@ -205,6 +206,7 @@ scripts/*
 - `showFloatingBall`
 - `maxAnswerCount`
 - `downloadImages`
+- `imageDir`
 
 ### `chrome.storage.local`
 

@@ -4,14 +4,17 @@
  */
 
 import { failureResult } from '../../../lib/failure-reason.js';
+import { DEFAULT_IMAGE_DIR, normalizeImageDir } from '../../../lib/image-pack.js';
 import { parseHtmlInert } from '../../../lib/safe-dom.js';
 import { CONSTANTS, cleanFilename, querySelectorAny } from '../constants.js';
 import { PageDetector } from '../detector.js';
 import { createTurndownService, tidyMarkdown } from '../turndown-rules.js';
 import {
+  authorUrlFromApi,
   fetchAnswerRecord,
   findAnswerItem,
   findAuthorName,
+  findAuthorUrl,
   formatUnixTime,
   parseZhihuTime,
   yamlQuote,
@@ -69,6 +72,23 @@ export const ArticleExporter = {
   },
 
   /**
+   * 作者主页。专栏页的选择器经常只命中名字 span，链接在作者块里的兄弟节点上。
+   * @param {string} pageType
+   * @returns {string}
+   */
+  getAuthorUrl(pageType) {
+    if (pageType === 'column') {
+      const nameEl = querySelectorAny(document, CONSTANTS.SELECTORS.AUTHOR.COLUMN);
+      return findAuthorUrl(nameEl);
+    }
+    if (pageType === 'answer' || pageType === 'question') {
+      const answerId = pageType === 'answer' ? window.location.pathname.match(/\/answer\/(\d+)/)?.[1] : '';
+      return findAuthorUrl(findAnswerItem(document, answerId));
+    }
+    return '';
+  },
+
+  /**
    * Extract time info from page
    * @param {string} pageType 
    * @returns {{createdTime: string, editedTime: string}}
@@ -97,16 +117,19 @@ export const ArticleExporter = {
    * @param {string} author 
    * @param {string} url 
    * @param {string} createdTime 
-   * @param {string} editedTime 
+   * @param {string} editedTime
+   * @param {string} authorUrl
    * @returns {string}
    */
-  generateFrontMatter(title, author, url, createdTime = '', editedTime = '') {
+  generateFrontMatter(title, author, url, createdTime = '', editedTime = '', authorUrl = '') {
     const date = new Date().toISOString().split('T')[0];
     let frontMatter = `---
 title: ${yamlQuote(title)}
 url: ${yamlQuote(url)}
-author: ${yamlQuote(author || '未知')}
-date: ${date}`;
+author: ${yamlQuote(author || '未知')}`;
+    // 回答被删后有时还能从作者主页找回，所以有链接才写，匿名不留空字段
+    if (authorUrl) frontMatter += `\nauthor_url: ${yamlQuote(authorUrl)}`;
+    frontMatter += `\ndate: ${date}`;
 
     if (createdTime) {
       frontMatter += `\ncreated: ${yamlQuote(createdTime)}`;
@@ -158,6 +181,18 @@ date: ${date}`;
     // turndown 按文本节点转义，行首的「>」会变成「\>」；合并后与专栏页一致，导出「<尖括号>」。
     clonedContainer.normalize();
     return clonedContainer;
+  },
+
+  /** ZIP 图片目录。旧数据或非法值按 images。 */
+  async getImageDir() {
+    try {
+      const settings = await new Promise((resolve) => {
+        chrome.storage.sync.get({ imageDir: DEFAULT_IMAGE_DIR }, resolve);
+      });
+      return normalizeImageDir(settings.imageDir).dir;
+    } catch {
+      return DEFAULT_IMAGE_DIR;
+    }
   },
 
   /**
@@ -217,8 +252,10 @@ date: ${date}`;
       return { success: false, error: '不是有效的知乎文章页面' };
     }
 
+    const sourceUrl = window.location.href;
     const title = this.getTitle(pageType);
     let author = this.getAuthor(pageType);
+    let authorUrl = this.getAuthorUrl(pageType);
     let container = this.getContentContainer(pageType);
     let { createdTime, editedTime } = this.getTimeInfo(pageType);
 
@@ -228,6 +265,7 @@ date: ${date}`;
       if (record?.content) {
         container = parseHtmlInert(record.content);
         author = record.author?.name || author;
+        authorUrl = authorUrl || authorUrlFromApi(record.author);
         createdTime = formatUnixTime(record.created_time);
         editedTime = record.updated_time && record.updated_time !== record.created_time
           ? formatUnixTime(record.updated_time)
@@ -240,11 +278,12 @@ date: ${date}`;
     }
 
     try {
+      const imageDir = downloadImages ? await this.getImageDir() : DEFAULT_IMAGE_DIR;
       const clonedContainer = this.preprocessContainer(container);
-      const turndownService = createTurndownService(downloadImages);
-      
+      const turndownService = createTurndownService(downloadImages, imageDir);
+
       let markdown = turndownService.turndown(clonedContainer);
-      const frontMatter = this.generateFrontMatter(title, author, window.location.href, createdTime, editedTime);
+      const frontMatter = this.generateFrontMatter(title, author, sourceUrl, createdTime, editedTime, authorUrl);
       markdown = frontMatter + markdown;
       markdown = tidyMarkdown(markdown);
 
@@ -260,7 +299,8 @@ date: ${date}`;
           content: markdown,
           filename: filename,
           images: images,
-          downloadImages: downloadImages
+          downloadImages: downloadImages,
+          imageDir
         }
       };
     } catch (error) {

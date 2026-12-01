@@ -1,7 +1,27 @@
 import { createLogger } from '../lib/logger.js';
 import { capAnswerCount, normalizeAnswerCount } from '../lib/answer-limit.js';
+import { DEFAULT_IMAGE_DIR, normalizeImageDir } from '../lib/image-pack.js';
 
 const Logger = createLogger('[Zhihu-MD Options]');
+
+const IMAGE_DIR_ERRORS = {
+  too_long: '最多 32 个字符',
+  charset: '只能用文字、数字、下划线、短横线和点',
+  dots: '不能以点开头或结尾',
+  reserved: '是系统保留名，请换一个',
+};
+const imageDirNote = (error) => (error ? `不允许使用：${IMAGE_DIR_ERRORS[error] || '请换一个'}` : '');
+
+// 每个提示各用一套定时器。同一帧里更新两条提示时不能互相取消。
+const noteTimers = new WeakMap();
+
+function cancelNote(note) {
+  const pending = noteTimers.get(note);
+  if (!pending) return;
+  clearTimeout(pending.timer);
+  if (pending.frame != null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(pending.frame);
+  noteTimers.delete(note);
+}
 
 /**
  * 设计复核 S6：同一条提示连续出现时读屏也要再播报。
@@ -9,12 +29,30 @@ const Logger = createLogger('[Zhihu-MD Options]');
  */
 export function announceNote(note, text) {
   note.textContent = '';
-  clearTimeout(announceNote.timer);
-  if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(announceNote.frame);
+  cancelNote(note);
   if (!text) return;
-  const write = () => { note.textContent = text; };
-  if (typeof requestAnimationFrame === 'function') announceNote.frame = requestAnimationFrame(write);
-  else announceNote.timer = setTimeout(write, 16);
+  const write = () => {
+    note.textContent = text;
+    noteTimers.delete(note);
+  };
+  if (typeof requestAnimationFrame === 'function') noteTimers.set(note, { frame: requestAnimationFrame(write) });
+  else noteTimers.set(note, { timer: setTimeout(write, 16) });
+}
+
+function showStatus(text, warn = false) {
+  const status = document.getElementById('status');
+  if (!status) return;
+  status.textContent = text;
+  status.classList.toggle('is-warn', warn);
+  status.classList.add('show');
+  clearTimeout(showStatus.hideTimer);
+  showStatus.hideTimer = setTimeout(() => {
+    status.classList.remove('show');
+  }, 2500);
+}
+
+function storageFailed() {
+  return Boolean(chrome.runtime?.lastError);
 }
 
 function saveOptions() {
@@ -24,35 +62,100 @@ function saveOptions() {
 
   document.getElementById('maxAnswerCount').value = validCount;
 
+  // 不写 imageDir。另一个设置页里改过文件夹后，这里的旧输入框不能把它盖回去。
   chrome.storage.sync.set({
     showFloatingBall: showFloatingBall,
     maxAnswerCount: validCount,
     downloadImages: downloadImages
   }, () => {
+    if (storageFailed()) {
+      showStatus('未能保存，请再试一次', true);
+      return;
+    }
     Logger.info('设置已保存:', { showFloatingBall, maxAnswerCount: validCount, downloadImages });
     // 设计 M3：页脚左侧「✓ 已保存」，2.5 秒后淡出；被上限或下限改值时在数字框下方留一行警示，保留到下次修改
     const note = document.getElementById('note-maxAnswerCount');
     if (note) announceNote(note, countNote);
-    const status = document.getElementById('status');
-    status.textContent = '✓ 已保存';
-    status.classList.add('show');
-    clearTimeout(saveOptions.hideTimer);
-    saveOptions.hideTimer = setTimeout(() => {
-      status.classList.remove('show');
-    }, 2500);
+    showStatus('✓ 已保存');
   });
+}
+
+// 读取完成前用户已经改过文件夹，就不能再用存储里的旧值盖掉。
+let imageDirDirty = false;
+// 第一次离开输入框之前不报错。报过错之后，改对了立刻消掉。
+let imageDirBlurred = false;
+
+function setImageDirFeedback(message, committed = false) {
+  if (committed) imageDirBlurred = true;
+  const input = document.getElementById('imageDir');
+  const note = document.getElementById('note-imageDir');
+  if (!input || !note) return;
+  const text = imageDirBlurred ? message : '';
+  announceNote(note, text);
+  const invalid = Boolean(text);
+  input.setAttribute('aria-invalid', invalid ? 'true' : 'false');
+  input.classList.toggle('is-invalid', invalid);
+  const errorId = input.dataset.error;
+  const ids = (input.getAttribute('aria-describedby') || '').split(/\s+/).filter((id) => id && id !== errorId);
+  if (invalid && errorId) ids.push(errorId);
+  input.setAttribute('aria-describedby', ids.join(' '));
 }
 
 function restoreOptions() {
   chrome.storage.sync.get({
     showFloatingBall: true,
     maxAnswerCount: 20,
-    downloadImages: false
+    downloadImages: false,
+    imageDir: DEFAULT_IMAGE_DIR
   }, (items) => {
+    if (storageFailed()) return;
     Logger.info('已读取设置:', items);
     document.getElementById('showFloatingBall').checked = items.showFloatingBall;
     document.getElementById('maxAnswerCount').value = capAnswerCount(items.maxAnswerCount);
     document.getElementById('downloadImages').checked = items.downloadImages;
+    const dirInput = document.getElementById('imageDir');
+    if (!dirInput || imageDirDirty) return;
+    const normalized = normalizeImageDir(items.imageDir);
+    if (!normalized.error) {
+      dirInput.value = normalized.dir;
+      return;
+    }
+    dirInput.value = String(items.imageDir ?? '');
+    setImageDirFeedback(imageDirNote(normalized.error), true);
+  });
+}
+
+function validateImageDir() {
+  imageDirDirty = true;
+  const input = document.getElementById('imageDir');
+  if (!input || !imageDirBlurred) return;
+  setImageDirFeedback(imageDirNote(normalizeImageDir(input.value).error));
+}
+
+function saveImageDir() {
+  const input = document.getElementById('imageDir');
+  if (!input) return;
+  imageDirDirty = true;
+  const submitted = input.value;
+  const imageDir = normalizeImageDir(submitted);
+  if (imageDir.error) {
+    setImageDirFeedback(imageDirNote(imageDir.error), true);
+    showStatus('图片文件夹名未保存', true);
+    return;
+  }
+  setImageDirFeedback('', true);
+  chrome.storage.sync.set({ imageDir: imageDir.dir }, () => {
+    // 失焦之后又改过：这次回调是旧值的，不能把新的提示清掉。
+    if (input.value !== submitted) return;
+    if (storageFailed()) {
+      setImageDirFeedback('未能保存，请再试一次', true);
+      showStatus('图片文件夹名未保存', true);
+      return;
+    }
+    input.value = imageDir.dir;
+    setImageDirFeedback('', true);
+    Logger.info('图片文件夹已保存:', imageDir.dir);
+    showStatus('✓ 已保存');
   });
 }
 
@@ -60,6 +163,11 @@ document.addEventListener('DOMContentLoaded', restoreOptions);
 document.getElementById('showFloatingBall').addEventListener('change', saveOptions);
 document.getElementById('maxAnswerCount').addEventListener('change', saveOptions);
 document.getElementById('downloadImages').addEventListener('change', saveOptions);
+const imageDirInput = document.getElementById('imageDir');
+if (imageDirInput) {
+  imageDirInput.addEventListener('input', validateImageDir);
+  imageDirInput.addEventListener('change', saveImageDir);
+}
 
 
 // Z11：版本号从 manifest 读取，不再写死

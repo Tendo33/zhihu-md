@@ -5,6 +5,7 @@
 
 import { capAnswerCount } from '../../../lib/answer-limit.js';
 import { failureResult } from '../../../lib/failure-reason.js';
+import { DEFAULT_IMAGE_DIR, normalizeImageDir } from '../../../lib/image-pack.js';
 import { partialHint, partialText } from '../../../lib/partial-export.js';
 import { parseHtmlInert } from '../../../lib/safe-dom.js';
 import { ArticleExporter } from './article.js';
@@ -13,9 +14,12 @@ import { PageDetector } from '../detector.js';
 import { createTurndownService, tidyMarkdown } from '../turndown-rules.js';
 import {
   answerIdFromItem,
+  authorHomeLine,
+  authorUrlFromApi,
   cleanText,
   fetchAnswerRecord,
   findAuthorName,
+  findAuthorUrl,
   findExpandButton,
   formatUnixTime,
   pageQuestionFeeds,
@@ -35,6 +39,7 @@ export const QuestionExporter = {
     return {
       id,
       author: findAuthorName(answerItem) || '匿名用户',
+      authorUrl: findAuthorUrl(answerItem),
       createdTime: times.createdTime,
       editedTime: times.editedTime,
       contentEl,
@@ -46,11 +51,18 @@ export const QuestionExporter = {
     return {
       id: record.id,
       author: record.author,
+      authorUrl: record.authorUrl || '',
       createdTime: record.createdTime,
       editedTime: record.editedTime,
       url: answerUrl(questionId, record.id),
       content: turndownService.turndown(clonedContent),
     };
+  },
+
+  /** 页面上没有主页链接时，用接口里的 url_token 补上。已有的页面链接优先。 */
+  attachAuthorUrl(record, authorUrl) {
+    if (!record || record.authorUrl || !authorUrl) return record;
+    return { ...record, authorUrl };
   },
 
   getPageDeclaredAnswerCount() {
@@ -121,11 +133,13 @@ export const QuestionExporter = {
 
     try {
       let maxAnswerCount = CONSTANTS.DEFAULTS.MAX_ANSWER_COUNT;
+      let imageDir = DEFAULT_IMAGE_DIR;
       try {
         const settings = await new Promise((resolve) => {
-          chrome.storage.sync.get({ maxAnswerCount: 20 }, resolve);
+          chrome.storage.sync.get({ maxAnswerCount: 20, imageDir: DEFAULT_IMAGE_DIR }, resolve);
         });
         maxAnswerCount = capAnswerCount(settings.maxAnswerCount); // 旧值或同步来的大数字也截到 1000
+        imageDir = normalizeImageDir(settings.imageDir).dir;
       } catch {
         // Use default
       }
@@ -139,7 +153,7 @@ export const QuestionExporter = {
       const detailEl = await this.expandQuestionDetail();
       await this.expandVisibleAnswers();
 
-      const turndownService = createTurndownService(downloadImages);
+      const turndownService = createTurndownService(downloadImages, imageDir);
       const domById = new Map();
       for (const item of document.querySelectorAll('.AnswerItem')) {
         const record = this.readAnswer(item);
@@ -216,6 +230,7 @@ ${detailMarkdown}
 ## 回答 ${index + 1}
 
 **作者**: ${answer.author}`;
+        if (answer.authorUrl) markdown += authorHomeLine(answer.authorUrl);
         if (answer.createdTime) markdown += `  \n**创建于**: ${answer.createdTime}`;
         if (answer.editedTime) markdown += `  \n**编辑于**: ${answer.editedTime}`;
         if (answer.url) markdown += `  \n**链接**: [查看回答](${answer.url})`;
@@ -245,6 +260,7 @@ ${answer.content}
           filename: cleanFilename(title) + '_多回答.md',
           images,
           downloadImages: downloadImages && images.length > 0,
+          imageDir,
           ...(partial ? { partial } : {}),
           ...(truncated ? { truncated: { exported: answers.length, limit: targetCount, reason: 'limit' } } : {}),
         }
@@ -262,6 +278,8 @@ ${answer.content}
       if (full?.content) source = full;
     }
     const dom = domById.get(id);
+    // 页面作者块没有链接时，用这条回答接口里的 url_token。选正文之前就算好，避免页面正文更长时把主页丢掉。
+    const authorUrl = dom?.authorUrl || authorUrlFromApi(source.author) || '';
     // perf：API 正文只解析一次；只有页面上也有这条回答时才需要比较两边的可见文本长度
     let holder = null;
     if (source.content) {
@@ -270,10 +288,10 @@ ${answer.content}
     const domTextLen = dom ? cleanText(dom.contentEl).length : 0;
     // Visible text, not innerHTML: lazy-image attributes make a short answer look complete.
     if (dom && domTextLen > 0 && domTextLen >= (holder ? cleanText(holder).length : 0)) {
-      return this.renderAnswer(dom, questionId, turndownService);
+      return this.attachAuthorUrl(this.renderAnswer(dom, questionId, turndownService), authorUrl);
     }
     if (!source.content && !source.excerpt) {
-      return dom ? this.renderAnswer(dom, questionId, turndownService) : null;
+      return dom ? this.attachAuthorUrl(this.renderAnswer(dom, questionId, turndownService), authorUrl) : null;
     }
 
     if (!holder) {
@@ -290,6 +308,7 @@ ${answer.content}
     return {
       id,
       author: source.author?.name || dom?.author || '匿名用户',
+      authorUrl,
       createdTime: createdTime || dom?.createdTime || '',
       editedTime: editedTime || dom?.editedTime || '',
       url: answerUrl(questionId, id),

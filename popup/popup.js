@@ -399,6 +399,7 @@ async function handleExport() {
     if (response.data.images && response.data.images.length > 0) {
       msg.images = response.data.images;
       msg.downloadImages = true;
+      msg.imageDir = response.data.imageDir;
     }
     sentToBackground = true; // 之后的失败由 background 记录
     const res = await chrome.runtime.sendMessage(msg);

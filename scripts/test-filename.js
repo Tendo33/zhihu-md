@@ -23,5 +23,9 @@ assert.match(frontMatter, /author: "作者"/);
 assert.match(frontMatter, /url: "https:\/\/zhuanlan\.zhihu\.com\/p\/1"/);
 assert.match(frontMatter, /created: "2020-01-01"/);
 assert.doesNotMatch(frontMatter, /edited:/);
+assert.doesNotMatch(frontMatter, /author_url:/);
+const withAuthor = ArticleExporter.generateFrontMatter('标题', '匿名用户', 'https://www.zhihu.com/question/1/answer/2', '', '', 'https://www.zhihu.com/people/alice');
+assert.match(withAuthor, /author: "匿名用户"\nauthor_url: "https:\/\/www\.zhihu\.com\/people\/alice"\ndate: /);
+assert.doesNotMatch(ArticleExporter.generateFrontMatter('标题', '匿名', 'https://www.zhihu.com/q/1', '', '', ''), /author_url:/);
 
 console.log('filename and front matter assertions passed');

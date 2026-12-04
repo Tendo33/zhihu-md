@@ -150,8 +150,15 @@ export const QuestionExporter = {
         ? Math.min(declared > 0 ? declared : UNLIMITED_CAP, UNLIMITED_CAP)
         : maxAnswerCount;
 
-      const detailEl = await this.expandQuestionDetail();
-      await this.expandVisibleAnswers();
+      const [detailEl, feedState] = await Promise.all([
+        this.expandQuestionDetail().then(async (detail) => {
+          await this.expandVisibleAnswers();
+          return detail;
+        }),
+        questionId && targetCount > 0
+          ? pageQuestionFeeds({ questionId, targetCount })
+          : { rows: [], isEnd: true },
+      ]);
 
       const turndownService = createTurndownService(downloadImages, imageDir);
       const domById = new Map();
@@ -170,16 +177,27 @@ export const QuestionExporter = {
       }
 
       let answers = [];
-      let feedState = { rows: [], isEnd: true };
       if (questionId && targetCount > 0) {
-        feedState = await pageQuestionFeeds({ questionId, targetCount });
         const seen = new Set();
-        for (const target of feedState.rows) {
-          const record = await this.recordFromFeed(target, questionId, turndownService, domById);
-          if (!record || seen.has(record.id)) continue;
-          seen.add(record.id);
-          answers.push(record);
-          if (answers.length >= targetCount) break;
+        // Fetch missing bodies concurrently, then render in feed order so image
+        // filenames and Markdown are independent of network completion order.
+        const rows = feedState.rows;
+        const batchSize = 8;
+        for (let i = 0; i < rows.length && answers.length < targetCount; i += batchSize) {
+          const batch = rows.slice(i, i + batchSize);
+          const sources = await Promise.all(batch.map(resolveFeedSource));
+          let sliceStarted = performance.now();
+          for (const [index, target] of batch.entries()) {
+            if (performance.now() - sliceStarted >= 8) {
+              await sleep(0);
+              sliceStarted = performance.now();
+            }
+            const record = this.renderFeedRecord(target, sources[index], questionId, turndownService, domById);
+            if (!record || seen.has(record.id)) continue;
+            seen.add(record.id);
+            answers.push(record);
+            if (answers.length >= targetCount) break;
+          }
         }
         if (!feedState.isEnd && answers.length > 0 && answers.length < targetCount) {
           for (const record of domById.values()) {
@@ -271,12 +289,12 @@ ${answer.content}
   },
 
   async recordFromFeed(target, questionId, turndownService, domById) {
+    const source = await resolveFeedSource(target);
+    return this.renderFeedRecord(target, source, questionId, turndownService, domById);
+  },
+
+  renderFeedRecord(target, source, questionId, turndownService, domById) {
     const id = String(target.id);
-    let source = target;
-    if (target.content_need_truncated || !target.content) {
-      const full = await fetchAnswerRecord(id);
-      if (full?.content) source = full;
-    }
     const dom = domById.get(id);
     // 页面作者块没有链接时，用这条回答接口里的 url_token。选正文之前就算好，避免页面正文更长时把主页丢掉。
     const authorUrl = dom?.authorUrl || authorUrlFromApi(source.author) || '';
@@ -316,6 +334,14 @@ ${answer.content}
     };
   },
 };
+
+async function resolveFeedSource(target) {
+  if (target.content_need_truncated || !target.content) {
+    const full = await fetchAnswerRecord(String(target.id));
+    if (full?.content) return full;
+  }
+  return target;
+}
 
 function answerUrl(questionId, answerId) {
   if (!questionId || !answerId) return '';

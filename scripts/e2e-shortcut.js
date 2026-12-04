@@ -115,7 +115,8 @@ try {
   console.log(`e2e: ${ver} ${COMMAND} shortcut=${JSON.stringify(c && c.shortcut)} expected=${expected}`);
   if (!c) throw new Error(`命令 ${COMMAND} 不存在`);
   if (!c.shortcut) throw new Error('快捷键为空：Chrome 没有注册建议键（可能被浏览器保留）');
-  if (c.shortcut.replace(/\s/g, '') !== expected) throw new Error(`快捷键 ${c.shortcut} ≠ ${expected}`);
+  const actual = c.shortcut.replace(/\s/g, '').replace(/⌃/g, 'Ctrl+').replace(/⌥/g, 'Alt+').replace(/⇧/g, 'Shift+').replace(/⌘/g, 'Command+');
+  if (actual !== expected) throw new Error(`快捷键 ${c.shortcut} ≠ ${expected}`);
   console.log('e2e shortcut: PASS');
   code = 0;
 } catch (e) {

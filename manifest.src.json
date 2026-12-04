@@ -10,6 +10,7 @@
     "clipboardWrite",
     "contextMenus",
     "downloads",
+    "offscreen",
     "storage"
   ],
   "host_permissions": [

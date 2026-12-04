@@ -44,6 +44,7 @@ try {
   assert.equal(b.status, 0, b.stderr);
   const mf = JSON.parse(fs.readFileSync(path.join(root, 'dist-firefox', 'manifest.json'), 'utf8'));
   assert.deepEqual(mf.background, { scripts: ['background/background.js'] });
+  assert.ok(!mf.permissions.includes('offscreen'), 'Firefox 产物不应包含 offscreen 权限');
   assert.equal(mf.browser_specific_settings?.gecko?.id, 'zhihu-md@tendo33');
   assert.equal(mf.browser_specific_settings?.gecko?.strict_min_version, '140.0');
   const v = run('verify-dist.js', ['dist-firefox', '--target', 'firefox']);

@@ -83,6 +83,10 @@ assert.deepEqual(verifyBackground({ background: {} }, 'chrome'), ['Chrome/Edge �
 assert.deepEqual(verifyBackground({ background: { service_worker: 'bg.js', scripts: ['bg.js'] } }, 'firefox'), ['Firefox 产物不能有 background.service_worker（Firefox 包只用 background.scripts）']);
 assert.deepEqual(verifyBackground({ background: { service_worker: 'bg.js' } }, 'firefox'), ['Firefox 产物缺少 background.scripts（Firefox 包只用 background.scripts）', 'Firefox 产物不能有 background.service_worker（Firefox 包只用 background.scripts）']);
 assert.deepEqual(verifyBackground({ background: { scripts: ['bg.js'] } }, 'firefox'), []);
+assert.deepEqual(
+  verifyBackground({ background: { scripts: ['bg.js'] }, permissions: ['downloads', 'offscreen'] }, 'firefox'),
+  ['Firefox 产物不能声明 offscreen 权限（Firefox 不支持 chrome.offscreen）']
+);
 assert.deepEqual(verifyBackground({ background: { service_worker: 'bg.js' }, browser_specific_settings: { gecko: { id: 'x' } } }, 'chrome'), ['Chrome/Edge 产物不能有 browser_specific_settings']);
 
 // 作为 CLI 直接运行：仓库路径含空格和中文时也必须真的执行检查，缺文件时非零退出

@@ -45,6 +45,9 @@ export function manifestFiles(manifest) {
       if (!f.includes('*')) add(`web_accessible_resources[${i}][${j}]`, f);
     });
   });
+  if (Array.isArray(manifest.permissions) && manifest.permissions.includes('offscreen')) {
+    add('permissions.offscreen', 'offscreen/offscreen.html');
+  }
   if (manifest.default_locale) add('default_locale', `_locales/${manifest.default_locale}/messages.json`);
   return files;
 }
@@ -68,6 +71,9 @@ export function verifyBackground(manifest, target = 'chrome') {
   if (target === 'firefox') {
     if (!Array.isArray(scripts) || !scripts.length) errors.push('Firefox 产物缺少 background.scripts（Firefox 包只用 background.scripts）');
     if (manifest.background?.service_worker) errors.push('Firefox 产物不能有 background.service_worker（Firefox 包只用 background.scripts）');
+    if (Array.isArray(manifest.permissions) && manifest.permissions.includes('offscreen')) {
+      errors.push('Firefox 产物不能声明 offscreen 权限（Firefox 不支持 chrome.offscreen）');
+    }
   } else if (scripts !== undefined) {
     errors.push('Chrome/Edge 产物不能有 background.scripts（MV3 下 Chrome 会报错）');
   }

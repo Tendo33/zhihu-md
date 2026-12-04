@@ -8,8 +8,10 @@ import { createZipWithImages } from '../lib/zip.js';
 import { recordRecent, titleFromFilename } from '../lib/recent-exports.js';
 import { applyImageResults, DEFAULT_IMAGE_DIR, normalizeImageDir, normalizeImageUrl } from '../lib/image-pack.js';
 import { createMenus, handleMenuClick, openAndWait, showLinkFailure } from './context-menu.js';
+import { createBlobDownloader } from './blob-download.js';
 
 const Logger = createLogger('[Zhihu-MD Background]');
+const downloader = createBlobDownloader({ logger: Logger });
 
 Logger.info('==========================================');
 Logger.info('Background service worker 开始加载...');
@@ -70,27 +72,9 @@ function remember(message, ok, info) {
  * @param {string} content 
  */
 async function handleDownload(filename, content) {
+  const safeName = filename || 'zhihu-article.md';
   const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
-  const reader = new FileReader();
-  
-  return new Promise((resolve, reject) => {
-    reader.onload = async () => {
-      try {
-        const dataUrl = reader.result;
-        const downloadId = await chrome.downloads.download({
-          url: dataUrl,
-          filename: filename,
-          saveAs: true
-        });
-        resolve({ downloadId, filename });
-      } catch (error) {
-        reject(error);
-      }
-    };
-    
-    reader.onerror = () => reject(new Error('Failed to read file'));
-    reader.readAsDataURL(blob);
-  });
+  return downloader.downloadBlob(blob, safeName);
 }
 
 /**
@@ -110,29 +94,9 @@ async function handleDownloadWithImages(filename, content, images, imageDir = DE
 
   // Create ZIP file
   const zipBlob = await createZipWithImages(filename, packed.content, packed.files, dir);
-  
-  // Download ZIP
-  const reader = new FileReader();
-  return new Promise((resolve, reject) => {
-    reader.onload = async () => {
-      try {
-        const dataUrl = reader.result;
-        const zipFilename = filename.replace('.md', '') + '_with_images.zip';
-        
-        const downloadId = await chrome.downloads.download({
-          url: dataUrl,
-          filename: zipFilename,
-          saveAs: true
-        });
-        resolve({ downloadId, filename: zipFilename, failedImages: packed.failed, keptImages: packed.kept });
-      } catch (error) {
-        reject(error);
-      }
-    };
-    
-    reader.onerror = () => reject(new Error('Failed to create ZIP'));
-    reader.readAsDataURL(zipBlob);
-  });
+  const zipFilename = (filename || 'zhihu-article.md').replace(/\.md$/i, '') + '_with_images.zip';
+  const info = await downloader.downloadBlob(zipBlob, zipFilename);
+  return { ...info, failedImages: packed.failed, keptImages: packed.kept };
 }
 
 /**

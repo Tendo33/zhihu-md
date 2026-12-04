@@ -23,7 +23,7 @@ const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) =
   return /\.(js|mjs|html)$/.test(d.name) && !d.name.endsWith('.min.js') ? [p] : [];
 });
 const rootPath = new URL('.', root).pathname;
-const files = ['background', 'content', 'lib', 'options', 'popup'].flatMap((d) => walk(path.join(rootPath, d)));
+const files = ['background', 'content', 'lib', 'offscreen', 'options', 'popup'].flatMap((d) => walk(path.join(rootPath, d)));
 assert.ok(files.length > 10, '应扫描到扩展源码');
 for (const f of files) {
   const src = fs.readFileSync(f, 'utf8');

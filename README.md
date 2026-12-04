@@ -145,6 +145,7 @@ flowchart LR
 | `clipboardWrite` | 你选择「复制」时把 Markdown 写入剪贴板 |
 | `contextMenus` | 提供右键菜单入口 |
 | `downloads` | 把 Markdown 或 ZIP 保存到本地 |
+| `offscreen` | Chrome / Edge 下通过本地离屏页触发 Blob 下载，避免其他扩展覆盖导出文件名（变成 `下载.md`） |
 | `storage` | 保存设置、悬浮球位置和最近导出记录 |
 | `*.zhihu.com` | 在知乎页面运行；问题页批量导出时请求知乎回答接口 |
 | `https://*.zhimg.com` | 知乎图片 CDN；开启「下载图片到本地」时下载文中图片打包 |

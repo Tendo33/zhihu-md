@@ -145,6 +145,7 @@ Settings live in `chrome.storage.sync` (synced with your browser account when br
 | `clipboardWrite` | Put Markdown on the clipboard when you choose Copy |
 | `contextMenus` | Right-click menu items |
 | `downloads` | Save Markdown or ZIP files |
+| `offscreen` | Trigger local Blob downloads in Chrome / Edge so other extensions cannot reset exported filenames to `download.md` |
 | `storage` | Settings, ball position and recent exports |
 | `*.zhihu.com` | Run on Zhihu pages; call Zhihu's answer API for question pages |
 | `https://*.zhimg.com` | Zhihu's image CDN; download images when "download images" bundling is on |

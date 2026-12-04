@@ -1,6 +1,6 @@
 # Privacy Policy for Zhihu-md
 
-**Last Updated: October 30, 2026**
+**Last Updated: December 4, 2026**
 
 Zhihu-md ("we", "us", or "our") is a browser extension for exporting Zhihu content into Markdown files. This policy explains what the extension can access, how data is processed, and what is stored locally.
 
@@ -39,6 +39,7 @@ The current extension manifest requests only these permissions:
 - `clipboardWrite`: Write the Markdown you asked to copy onto your device clipboard
 - `contextMenus`: Add right-click menu items (export page, copy page, copy selection, open and export a Zhihu link)
 - `downloads`: Save generated Markdown files or ZIP packages to your device, and show a saved file in its folder when you ask
+- `offscreen` (Chrome / Edge): Open a hidden local extension page to trigger Blob downloads with their intended filenames so other extensions cannot reset exported filenames to `download.md` / `下载.md`
 - `storage`: Save extension settings such as floating button visibility, answer count limit, image download preference, image folder name, the floating button position, and the recent exports list
 
 The extension also declares host access for:

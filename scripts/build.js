@@ -21,14 +21,19 @@ const out = path.join(root, target === 'firefox' ? 'dist-firefox' : 'dist');
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
 
+const entryPoints = {
+  'content/content': 'content/content.js',
+  'popup/popup': 'popup/popup.js',
+  'background/background': 'background/background.js',
+  'options/options': 'options/options.js',
+};
+if (target === 'chrome') {
+  entryPoints['offscreen/offscreen'] = 'offscreen/offscreen.js';
+}
+
 await esbuild.build({
   absWorkingDir: root,
-  entryPoints: {
-    'content/content': 'content/content.js',
-    'popup/popup': 'popup/popup.js',
-    'background/background': 'background/background.js',
-    'options/options': 'options/options.js',
-  },
+  entryPoints,
   bundle: true,
   format: 'iife',
   target: ['chrome109'],
@@ -50,6 +55,9 @@ copyFile('popup/popup.css');
 copyFile('popup/popup.html');
 copyFile('options/options.css');
 copyFile('options/options.html');
+if (target === 'chrome') {
+  copyFile('offscreen/offscreen.html');
+}
 copyFile('lib/ui-v2.css');
 copyFile('lib/series.css');
 // The source manifest references unbundled modules, so it is named
@@ -89,6 +97,9 @@ if (target === 'chrome') {
   delete manifest.browser_specific_settings;
 } else {
   delete manifest.background.service_worker;
+  if (Array.isArray(manifest.permissions)) {
+    manifest.permissions = manifest.permissions.filter((p) => p !== 'offscreen');
+  }
 }
 fs.writeFileSync(path.join(out, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
 

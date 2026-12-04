@@ -1,0 +1,27 @@
+// 弹窗静态文字：[选择器, _locales 键] 换文字，[选择器, 键, 属性名] 换属性。
+// HTML 里的中文就是兜底，必须与 zh_CN/messages.json 逐字一致（scripts/test-page-i18n.js 会比对）。
+export const POPUP_I18N = [
+  ['#settings-btn', 'popSettings', 'aria-label'],
+  ['#settings-btn', 'popSettings', 'title'],
+  ['#article-info', 'popCurrentPage', 'aria-label'],
+  ['#page-status .status-text', 'popDetecting'],
+  ['#article-title', 'popReadingTitle'],
+  ['#article-type', 'popLabelPage'],
+  ['#progress [role=progressbar]', 'popProgressAria', 'aria-label'],
+  ['#progress-text', 'popExporting'],
+  ['#error-message .empty-title', 'popUnsupportedTitle'],
+  ['#error-message .empty-desc', 'popUnsupportedDesc'],
+  ['#export-btn .label', 'popExport'],
+  ['#copy-btn .label', 'popCopy'],
+  ['#action-hint', 'popHintDetecting'],
+  ['#action-ok b', 'popSaved'],
+  ['#open-btn', 'popShowInFolder', 'aria-label'],
+  ['#open-btn', 'popShowInFolder', 'title'],
+  ['#feedback-open', 'popShowInFolder', 'aria-label'],
+  ['#feedback-open', 'popShowInFolder', 'title'],
+  ['#info-text', 'popLoadingInfo'],
+  ['#refresh-btn', 'popRefresh'],
+  ['.sec-h span', 'popRecent'],
+  ['#shortcut-prefix', 'popShortcut'],
+  ['#footer-menu', 'popMenuHint'],
+];

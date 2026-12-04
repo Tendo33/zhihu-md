@@ -1,48 +1,20 @@
-/* 设计验收 R3：设置页改用 lib/ui-v2.css 的 tokens（不再用旧浅蓝/深蓝硬编码配色），旧变量名映射到 v2 */
-body {
-  --text-primary: var(--text);
-  --text-secondary: var(--text-2);
-  --text-tertiary: var(--text-2);
-  --bg-primary: var(--bg);
-  --bg-card: var(--surface);
-  --bg-secondary: var(--surface-2);
-  --bg-hover: var(--state-hover);
-  --border-subtle: var(--border);
-  --accent: var(--brand);
-  --accent-inverse: var(--brand-on);
-  --blue: var(--brand);
-  --focus-ring: var(--focus);
-  font-family: var(--font-sans);
-}
 /**
- * Options Page Styles for Zhihu-md Extension
- * Variables are imported from ../lib/shared.css
+ * 设置页样式（zhihu-md）。
+ * 页面外壳、分组卡片、开关、页脚链接都来自 ../lib/ui-v2.css 和 ../lib/series.css（series.css 三仓库字节相同，不在这里改）。
+ * 这里只放设置页自己的行布局、数字框 / 文本框、保存提示，以及「图片文件夹」从属行的样式。
  */
-
-body {
-  background-color: var(--bg); /* 设计 M7：页面用 --bg，卡片用 --surface（原来反了） */
-  color: var(--text-primary);
-  min-height: 100vh;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start; /* 设计 M2：卡片高度随内容，不再被拉成整屏高 */
-  padding: clamp(20px, 5vw, 40px) 20px;
-}
-
-/* 系列外壳（lib/series.css）：页头、.grp 分组卡片、页脚链接、同系列；这里只让外壳在 flex body 里撑满 720 */
 .sp {
-  width: 100%;
+  --focus-ring: var(--focus);
 }
 
 /* 分组卡片里的行，尺寸同 series.css 的 .it：12/20，标题 14/500 */
-
 .option-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 12px 20px;
-  border-bottom: 1px solid var(--border-subtle);
-  transition: background-color var(--duration-fast) var(--ease-smooth);
+  border-bottom: 1px solid var(--border);
+  transition: background-color var(--dur-fast) var(--ease);
   gap: 16px;
 }
 
@@ -57,15 +29,15 @@ body {
 
 .option-content {
   flex: 1;
-  min-width: 0; /* 设计 M7：去掉与 gap 重复的 padding-right */
+  min-width: 0;
 }
 
 .option-label {
   display: block;
   font-size: 14px;
-  font-weight: 500; /* 系列：行标题 14/500 */
+  font-weight: 500;
   line-height: 1.4;
-  color: var(--text-primary);
+  color: var(--text);
   margin-bottom: 2px;
   cursor: pointer;
 }
@@ -73,76 +45,16 @@ body {
 .option-desc {
   font-size: 13px;
   color: var(--text-2);
-  opacity: 1;
   line-height: 1.5;
-  text-wrap: pretty; /* 设计 M6 */
+  text-wrap: pretty;
 }
 
-/* 设计 M6：数字和单位不断行（「1000 条」） */
+/* 数字和单位不断行（「1000 条」） */
 .nw {
   white-space: nowrap;
 }
 
-/* Controls */
-/* 设计 M1：开关只保留一颗旋钮（沿用 lib/ui-v2.css 的 .switch span::after），删掉原来自画的 before 伪元素那颗。
-   几何：轨道 40×24（无边框），旋钮 18，内边距 3 → translateX = 40 − 18 − 2×3 = 16；上下 (24 − 18) / 2 = 3 */
-.switch {
-  position: relative;
-  display: inline-block;
-  width: 40px;
-  height: 24px;
-  flex: none;
-}
-
-.switch input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  margin: 0;
-  cursor: pointer;
-  z-index: 1;
-}
-
-.switch .slider {
-  border: 0;
-  border-radius: 12px;
-  background: var(--switch-off);
-  box-shadow: inset 0 0 0 1px var(--text-2); /* 关闭态描边 */
-}
-
-.switch .slider::before {
-  content: none;
-}
-
-.switch .slider::after {
-  top: 3px;
-  left: 3px;
-  width: 18px;
-  height: 18px;
-  background: #fff;
-  box-shadow: 0 1px 2px rgb(0 0 0 / .18);
-}
-
-.switch input:checked + .slider {
-  background: var(--brand);
-  box-shadow: none;
-}
-
-.switch input:checked + .slider::after {
-  transform: translateX(16px);
-}
-
-.switch:hover .slider {
-  filter: brightness(1.06);
-}
-
-@media (prefers-color-scheme: dark) {
-  .switch .slider::after { box-shadow: none; }
-}
-
-/* 设计 M5：数字框去掉原生上下箭头，宽 88，右对齐、等宽数字，后接单位「条」 */
+/* 数字框：去掉原生上下箭头，宽 88，右对齐、等宽数字，后接单位「条」 */
 .num {
   display: inline-flex;
   align-items: center;
@@ -158,12 +70,12 @@ body {
   font-variant-numeric: tabular-nums;
   text-align: right;
   background: var(--surface);
-  border: 1px solid var(--text-2); /* 发版审计 B3：WCAG 1.4.11 边界 ≥3:1 */
-  border-radius: var(--radius-md);
-  color: var(--text-primary);
+  border: 1px solid var(--text-2); /* WCAG 1.4.11 边界 ≥3:1 */
+  border-radius: var(--r-md);
+  color: var(--text);
   appearance: textfield;
   -moz-appearance: textfield;
-  transition: background-color var(--duration-fast) var(--ease-smooth), border-color var(--duration-fast) var(--ease-smooth);
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
 }
 
 .number-input::-webkit-inner-spin-button,
@@ -182,7 +94,7 @@ body {
 }
 
 .number-input:focus-visible {
-  border-color: var(--text-2); /* 设计验收 S2：焦点只靠 2px 外圈表示，边框不再变蓝，避免两道蓝圈 */
+  border-color: var(--text-2); /* 焦点只靠 2px 外圈表示，边框不再变蓝，避免两道蓝圈 */
   outline: 2px solid var(--focus);
   outline-offset: 2px;
   box-shadow: none;
@@ -196,9 +108,9 @@ body {
   font: 500 14px/1 var(--font-sans);
   background: var(--surface);
   border: 1px solid var(--text-2);
-  border-radius: var(--radius-md);
-  color: var(--text-primary);
-  transition: background-color var(--duration-fast) var(--ease-smooth), border-color var(--duration-fast) var(--ease-smooth);
+  border-radius: var(--r-md);
+  color: var(--text);
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
 }
 
 .text-input:hover {
@@ -221,19 +133,28 @@ body {
   border-color: var(--warning);
 }
 
+/* 「下载图片到本地」关闭时，图片文件夹不可编辑：灰底、浅字、不显示手形 */
+.text-input:disabled,
+.text-input:disabled:hover {
+  background: var(--surface-2);
+  border-color: var(--border);
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
+
 .num-unit {
   font-size: 14px;
   color: var(--text-2);
 }
 
-/* 设计 M3：保存提示在页脚第一行（不再 position:fixed 浮层）；页脚其余部分见 series.css .sp-ft */
+/* 保存提示在页脚第一行（不是浮层）；页脚其余部分见 series.css .sp-ft */
 .status-msg {
   position: static;
   color: var(--success);
   font-size: 12px;
   font-weight: 600;
   opacity: 0;
-  transition: opacity var(--duration-normal) var(--ease-smooth);
+  transition: opacity var(--dur) var(--ease);
 }
 
 .status-msg.show {
@@ -251,7 +172,7 @@ body {
   color: var(--warning);
 }
 
-/* 设计复核 M2（复核 2f4a629）：输入框和提示包在同一列 .field-col，任何宽度下间距都是 6px */
+/* 输入框和提示包在同一列 .field-col，任何宽度下间距都是 6px */
 .field-col {
   display: flex;
   flex-direction: column;
@@ -270,17 +191,35 @@ body {
 }
 
 @media (max-width: 640px) {
-  body {
-    padding: 24px 16px;
-  }
-
   .option-item {
     padding: 12px 16px;
   }
 }
 
-/* 设计 M2：开关行在任何宽度都与标题、说明同一行、垂直居中（删掉 ≤480 改竖排的规则） */
-/* 设计 M5：只有数字字段那一行在 ≤480 时改成上下排列，字段左对齐、不撑满 */
+/* 从属行：「图片文件夹」只在开启「下载图片到本地」时才有用，所以嵌在上一行下面（缩进、去掉中间分隔线）；
+   上一行关闭时整行变淡，输入框禁用（见 options.js 的 syncImageDirState） */
+.option-item:has(+ .option-item--sub) {
+  border-bottom-color: transparent;
+}
+
+.option-item--sub {
+  padding-top: 0;
+  padding-left: 36px;
+}
+
+.option-item--sub.is-disabled .option-label {
+  color: var(--text-2); /* 只降标题；整行 opacity 会把说明文字压到 AA 以下（约 2.6:1） */
+}
+
+.option-item--sub.is-disabled:hover {
+  background-color: transparent;
+}
+
+.option-item--sub.is-disabled .option-label {
+  cursor: default;
+}
+
+/* 开关行在任何宽度都与标题、说明同一行、垂直居中；只有带输入框的字段行在 ≤480 时改成上下排列，字段左对齐、不撑满 */
 @media (max-width: 480px) {
   .option-item--field {
     flex-direction: column;
@@ -297,16 +236,5 @@ body {
   }
 }
 
-/* Series control and focus rules */
+/* 开关的焦点环：只靠开关自己的 outline，整行不再变色（与 hover 区分） */
 .switch input:focus-visible + .slider { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-/* Z12：焦点只靠开关 outline 表示，整行不再变色（与 hover 区分） */
-
-/* 设计建议 4：深色下浅色阴影无意义 */
-@media (prefers-color-scheme: dark) {
-  .container { box-shadow: none; }
-}
-
-/* v2.1 视觉精修：行悬停更柔、开关过渡；只追加覆盖 */
-.option-item { border-bottom-color: color-mix(in srgb, var(--border-subtle) 75%, transparent); }
-.option-item:hover { background-color: color-mix(in srgb, var(--brand) 3%, transparent); }
-.switch .slider { transition: background-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }

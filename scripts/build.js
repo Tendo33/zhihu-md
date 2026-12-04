@@ -50,7 +50,6 @@ copyFile('popup/popup.css');
 copyFile('popup/popup.html');
 copyFile('options/options.css');
 copyFile('options/options.html');
-copyFile('lib/shared.css');
 copyFile('lib/ui-v2.css');
 copyFile('lib/series.css');
 // The source manifest references unbundled modules, so it is named

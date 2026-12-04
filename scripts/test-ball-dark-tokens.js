@@ -48,4 +48,15 @@ for (const page of ['#191b1f', '#121212']) {
   assert.ok(ratio(sysDark['--text-primary'], bg) >= 4.5, `深色提示框文字对比度 ${ratio(sysDark['--text-primary'], bg).toFixed(2)}`);
 }
 assert.ok(ratio(base['--text-primary'], mix(base['--bg-secondary'], '#ffffff', 0.9)) >= 4.5, '亮色提示框文字对比度');
+// 系统深色（html:not([data-theme="light"])）要有和夜间模式同一组语义色：错误 / 警告提示框文字、错误 / 成功态球上的图标都靠它们过 WCAG AA
+for (const k of ['--accent', '--accent-hover', '--accent-active', '--accent-inverse', '--blue', '--focus-ring', '--success', '--error', '--warning', '--warning-text', '--border-strong']) assert.strictEqual(sysDark[k], nightOld[k], `${k} 系统深色和夜间模式不一致`);
+for (const page of ['#191b1f', '#121212']) {
+  const bg = mix(sysDark['--bg-secondary'], page, 0.9);
+  for (const k of ['--error', '--warning-text']) assert.ok(ratio(sysDark[k], bg) >= 4.5, `系统深色 ${k} 提示框文字对 ${page} 只有 ${ratio(sysDark[k], bg).toFixed(2)}`);
+}
+for (const k of ['--error', '--success']) assert.ok(ratio(sysDark['--accent-inverse'], sysDark[k]) >= 4.5, `系统深色 ${k} 球底上的图标对比度不足 4.5`);
+{
+  const bg = mix(base['--bg-secondary'], '#ffffff', 0.9);
+  for (const k of ['--error', '--warning-text']) assert.ok(ratio(base[k], bg) >= 4.5, `亮色 ${k} 提示框文字对比度不足 4.5`);
+}
 console.log('ball dark token tests passed');

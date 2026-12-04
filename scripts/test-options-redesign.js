@@ -13,19 +13,17 @@ const rule = (sel) => {
 
 // M1：只有一颗旋钮（ui-v2 的 ::after），options.css 不再画 ::before 旋钮
 assert.ok(!/\.slider:before/.test(css), 'M1：不再有 .slider:before');
-assert.match(rule('.switch .slider::before'), /content: none;/, 'M1：显式关掉 ::before');
+assert.ok(!/::before/.test(css), 'M1：设置页不再碰 ::before，旋钮只有 ui-v2 的 ::after 一颗');
 assert.match(ui, /\.switch span::after\{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px/, 'ui-v2 旋钮仍在');
 {
-  const sw = rule('.switch');
-  assert.match(sw, /width: 40px;/); assert.match(sw, /height: 24px;/);
-  const knob = rule('.switch .slider::after');
-  assert.match(knob, /top: 3px;/); assert.match(knob, /left: 3px;/); assert.match(knob, /width: 18px;/); assert.match(knob, /height: 18px;/);
-  assert.match(rule('.switch input:checked + .slider::after'), /transform: translateX\(16px\);/);
-  assert.match(rule('.switch .slider'), /border: 0;/, '轨道无边框，几何按 40 宽算');
+  // 开关几何完全来自 ui-v2.css（轨道 40×24、旋钮 18、内边距 3、打开位移 16）；设置页不再复制一份
+  assert.match(ui, /\.switch\{position:relative;display:inline-block;width:40px;height:24px\}/);
+  assert.match(ui, /\.switch input:checked\+span::after\{transform:translateX\(16px\)\}/);
+  for (const sel of ['.switch', '.switch .slider', '.switch .slider::after', '.switch input:checked + .slider::after']) assert.equal(rule(sel), null, `设置页不再覆盖 ${sel}`);
   // 几何：左右两侧都是 3px
   const W = 40, K = 18, P = 3, X = 16;
   assert.equal(P, (24 - K) / 2); assert.equal(W - (P + X + K), 3);
-  assert.match(css, /@media \(prefers-color-scheme: dark\) \{\s*\.switch \.slider::after \{ box-shadow: none; \}/, '深色下旋钮无阴影');
+  assert.ok(!/prefers-color-scheme/.test(css), '设置页不再有自己的深色覆盖，深色交给 ui-v2 / series 的 tokens');
 }
 console.log('options redesign tests passed');
 
@@ -33,7 +31,10 @@ console.log('options redesign tests passed');
 {
   assert.ok(!/@media \(max-width: 480px\) \{\s*\.option-item \{\s*flex-direction: column/.test(css), 'M2：不再在 ≤480 改竖排');
   assert.match(rule('.option-item'), /align-items: center;/);
-  assert.match(css, /\nbody \{[^}]*min-height: 100vh;[^}]*align-items: flex-start;/, 'M2：卡片不被拉伸');
+  // 页面外壳（min-height、居中、内边距）由 series.css 的 body.sp-body / .sp 负责；设置页不再自带 body 规则（它会被 series.css 压过，是死规则）
+  assert.ok(!/(?:^|\n)body \{/.test(css), 'M2：options.css 不再有 body 规则');
+  assert.match(read('lib/series.css'), /body\.sp-body\{min-height:100vh;/, 'M2：外壳高度来自 series.css');
+  assert.match(read('lib/series.css'), /\.sp\{max-width:720px;margin:0 auto;display:flex;flex-direction:column;/, 'M2：卡片随内容、不被拉伸');
   assert.ok(!/embedded/.test(css), '审查 P2：不再有 .embedded 样式');
   assert.ok(!/markEmbedded|getCurrent/.test(read('options/options.js')), '审查 P2：不再判断嵌入');
   const mf = JSON.parse(read('manifest.src.json'));
@@ -94,7 +95,7 @@ console.log('options redesign tests passed');
 // M7：层级与间距、语义（<label for>、role="switch"、原生 checkbox 不写 aria-checked，审查第 2 条）
 {
   const html = read('options/options.html');
-  assert.match(css, /\nbody \{\s*background-color: var\(--bg\);/, 'M7：页面 --bg');
+  assert.match(read('lib/series.css'), /body\.sp-body\{[^}]*background:var\(--canvas\)/, 'M7：页面底色来自 series.css 的 --canvas，卡片是 --surface');
   // 系列外壳：卡片是 ui-v2 .grp（--surface），页头、分组标题在 series.css；行 12/20、标题 500 与另外两款一致
   assert.match(html, /<section class="grp container" aria-labelledby="sec-page">/, 'M7：分组卡片用 .grp');
   assert.match(html, /<header class="sp-hd header">/);

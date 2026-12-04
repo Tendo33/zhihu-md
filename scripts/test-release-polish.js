@@ -8,8 +8,14 @@ const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
 {
   const popup = read('popup/popup.js');
   const ball = read('content/modules/floating-ball.js');
-  assert.match(popup, /exportLabel\.textContent = '正在导出…';/);
-  assert.match(popup, /updateStatus\('run', '正在导出'\);/);
+  // popup 文案现在走 msg(key, 中文兜底)；兜底仍是原句，并与 zh_CN/messages.json 一致
+  assert.match(popup, /exportLabel\.textContent = msg\('popExporting', '正在导出…'\);/);
+  assert.match(popup, /updateStatus\('run', msg\('popStatusExporting', '正在导出'\)\);/);
+  {
+    const zhPop = JSON.parse(read('_locales/zh_CN/messages.json'));
+    assert.equal(zhPop.popExporting.message, '正在导出…');
+    assert.equal(zhPop.popStatusExporting.message, '正在导出');
+  }
   assert.ok(!popup.includes('转换中'), 'popup 不再出现「转换中」');
   // 悬浮球文案改走 _locales（tooltip i18n）：源码里是 key，中文在 zh_CN/messages.json
   for (const t of ["t('ballLoadingContent')", "t('ballExportingHot')", "downloadImages ? t('ballDownloadingImages') : t('ballExporting')", "t('ballExported')", "t('ballCopying')"]) assert.ok(ball.includes(t), t);

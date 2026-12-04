@@ -1,16 +1,41 @@
 import { createLogger } from '../lib/logger.js';
-import { capAnswerCount, normalizeAnswerCount } from '../lib/answer-limit.js';
+import { capAnswerCount, normalizeAnswerCount, MAX_ANSWER_LIMIT, MIN_ANSWER_NOTE } from '../lib/answer-limit.js';
 import { DEFAULT_IMAGE_DIR, normalizeImageDir } from '../lib/image-pack.js';
+import { applyI18n, msg } from '../lib/page-i18n.js';
+import { OPTIONS_I18N } from './i18n-map.js';
 
 const Logger = createLogger('[Zhihu-MD Options]');
 
+// 文字走 _locales（chrome.i18n），取不到时回退中文（与 zh_CN/messages.json 一致）
 const IMAGE_DIR_ERRORS = {
-  too_long: '最多 32 个字符',
-  charset: '只能用文字、数字、下划线、短横线和点',
-  dots: '不能以点开头或结尾',
-  reserved: '是系统保留名，请换一个',
+  too_long: () => msg('optImageDirErrTooLong', '最多 32 个字符'),
+  charset: () => msg('optImageDirErrCharset', '只能用文字、数字、下划线、短横线和点'),
+  dots: () => msg('optImageDirErrDots', '不能以点开头或结尾'),
+  reserved: () => msg('optImageDirErrReserved', '是系统保留名，请换一个'),
 };
-const imageDirNote = (error) => (error ? `不允许使用：${IMAGE_DIR_ERRORS[error] || '请换一个'}` : '');
+const imageDirNote = (error) => {
+  if (!error) return '';
+  const reason = IMAGE_DIR_ERRORS[error] ? IMAGE_DIR_ERRORS[error]() : msg('optImageDirErrOther', '请换一个');
+  return msg('optImageDirNotAllowed', '不允许使用：$1', reason);
+};
+/** answer-limit.js 返回的是中文提示；按界面语言换成对应文案（中文界面与原文一致） */
+function localizeCountNote(note) {
+  if (!note) return '';
+  if (note === MIN_ANSWER_NOTE) return msg('optCountMin', MIN_ANSWER_NOTE);
+  return msg('optCountOver', '超过上限，已保存为 $1', MAX_ANSWER_LIMIT);
+}
+const savedText = () => msg('optSaved', '✓ 已保存');
+const saveFailedText = () => msg('optSaveFailed', '未能保存，请再试一次');
+const imageDirNotSavedText = () => msg('optImageDirNotSaved', '图片文件夹名未保存');
+
+/** 「图片文件夹」只在开启「下载图片到本地」时才有用：关闭时整行变淡、输入框禁用 */
+function syncImageDirState() {
+  const input = document.getElementById('imageDir');
+  if (!input) return;
+  const enabled = Boolean(document.getElementById('downloadImages')?.checked);
+  input.disabled = !enabled;
+  document.getElementById('row-imageDir')?.classList.toggle('is-disabled', !enabled);
+}
 
 // 每个提示各用一套定时器。同一帧里更新两条提示时不能互相取消。
 const noteTimers = new WeakMap();
@@ -61,6 +86,7 @@ function saveOptions() {
   const downloadImages = document.getElementById('downloadImages').checked;
 
   document.getElementById('maxAnswerCount').value = validCount;
+  syncImageDirState();
 
   // 不写 imageDir。另一个设置页里改过文件夹后，这里的旧输入框不能把它盖回去。
   chrome.storage.sync.set({
@@ -69,14 +95,14 @@ function saveOptions() {
     downloadImages: downloadImages
   }, () => {
     if (storageFailed()) {
-      showStatus('未能保存，请再试一次', true);
+      showStatus(saveFailedText(), true);
       return;
     }
     Logger.info('设置已保存:', { showFloatingBall, maxAnswerCount: validCount, downloadImages });
     // 设计 M3：页脚左侧「✓ 已保存」，2.5 秒后淡出；被上限或下限改值时在数字框下方留一行警示，保留到下次修改
     const note = document.getElementById('note-maxAnswerCount');
-    if (note) announceNote(note, countNote);
-    showStatus('✓ 已保存');
+    if (note) announceNote(note, localizeCountNote(countNote));
+    showStatus(savedText());
   });
 }
 
@@ -113,6 +139,7 @@ function restoreOptions() {
     document.getElementById('showFloatingBall').checked = items.showFloatingBall;
     document.getElementById('maxAnswerCount').value = capAnswerCount(items.maxAnswerCount);
     document.getElementById('downloadImages').checked = items.downloadImages;
+    syncImageDirState();
     const dirInput = document.getElementById('imageDir');
     if (!dirInput || imageDirDirty) return;
     const normalized = normalizeImageDir(items.imageDir);
@@ -140,7 +167,7 @@ function saveImageDir() {
   const imageDir = normalizeImageDir(submitted);
   if (imageDir.error) {
     setImageDirFeedback(imageDirNote(imageDir.error), true);
-    showStatus('图片文件夹名未保存', true);
+    showStatus(imageDirNotSavedText(), true);
     return;
   }
   setImageDirFeedback('', true);
@@ -148,14 +175,14 @@ function saveImageDir() {
     // 失焦之后又改过：这次回调是旧值的，不能把新的提示清掉。
     if (input.value !== submitted) return;
     if (storageFailed()) {
-      setImageDirFeedback('未能保存，请再试一次', true);
-      showStatus('图片文件夹名未保存', true);
+      setImageDirFeedback(saveFailedText(), true);
+      showStatus(imageDirNotSavedText(), true);
       return;
     }
     input.value = imageDir.dir;
     setImageDirFeedback('', true);
     Logger.info('图片文件夹已保存:', imageDir.dir);
-    showStatus('✓ 已保存');
+    showStatus(savedText());
   });
 }
 
@@ -169,6 +196,8 @@ if (imageDirInput) {
   imageDirInput.addEventListener('change', saveImageDir);
 }
 
+
+applyI18n(OPTIONS_I18N);
 
 // Z11：版本号从 manifest 读取，不再写死
 try {

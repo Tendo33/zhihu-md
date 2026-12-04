@@ -4,8 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Zhihu to Markdown 设置</title>
-  <link rel="stylesheet" href="../lib/shared.css">
-  <!-- 设计验收 R3：ui-v2 放在 shared 之后，同名 token（--surface/--border/--danger…）以 v2 为准 -->
   <link rel="stylesheet" href="../lib/ui-v2.css">
   <link rel="stylesheet" href="../lib/series.css">
   <link rel="stylesheet" href="options.css">
@@ -62,13 +60,13 @@
         </span>
       </div>
 
-      <div class="option-item option-item--field">
+      <div class="option-item option-item--field option-item--sub is-disabled" id="row-imageDir">
         <div class="option-content">
           <label class="option-label" id="label-imageDir" for="imageDir">图片文件夹</label>
           <div class="option-desc" id="desc-imageDir"><span class="nw">下载图片到本地时，</span><span class="nw">图片放在 ZIP 里的</span><span class="nw">这个文件夹中。</span><span class="nw">默认是 images。</span><span class="nw">只能用文字、数字、</span><span class="nw">下划线、短横线和点。</span></div>
         </div>
         <div class="field-col">
-          <input type="text" id="imageDir" name="imageDir" value="images" autocomplete="off" spellcheck="false" class="text-input" aria-labelledby="label-imageDir" aria-describedby="desc-imageDir" aria-invalid="false" data-error="note-imageDir">
+          <input type="text" id="imageDir" name="imageDir" value="images" autocomplete="off" spellcheck="false" class="text-input" aria-labelledby="label-imageDir" aria-describedby="desc-imageDir" aria-invalid="false" data-error="note-imageDir" disabled>
           <div class="field-note" id="note-imageDir" role="status" aria-live="polite"></div>
         </div>
       </div>
@@ -76,12 +74,12 @@
 
     <footer class="sp-ft footer">
       <span id="status" class="status-msg" role="status" aria-live="polite" aria-atomic="true"></span>
-      <p>页面内容只在你的浏览器里转换，不上传给开发者或第三方。改动自动保存。</p>
+      <p id="footer-privacy">页面内容只在你的浏览器里转换，不上传给开发者或第三方。改动自动保存。</p>
       <nav class="sp-links" aria-label="相关链接">
         <a href="https://github.com/Tendo33/zhihu-md" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a href="https://github.com/Tendo33/zhihu-md/issues" target="_blank" rel="noopener noreferrer">反馈问题</a>
-        <a href="https://github.com/Tendo33/zhihu-md/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">隐私说明</a>
-        <a href="https://github.com/Tendo33/zhihu-md/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">更新日志</a>
+        <a id="link-issues" href="https://github.com/Tendo33/zhihu-md/issues" target="_blank" rel="noopener noreferrer">反馈问题</a>
+        <a id="link-privacy" href="https://github.com/Tendo33/zhihu-md/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">隐私说明</a>
+        <a id="link-changelog" href="https://github.com/Tendo33/zhihu-md/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">更新日志</a>
       </nav>
       <div class="series">
         <span>同系列</span>

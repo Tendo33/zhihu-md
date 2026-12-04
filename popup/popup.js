@@ -8,9 +8,10 @@ import { checkUrlType } from '../lib/page-detector.js';
 import { copyTextLater } from '../lib/clipboard.js';
 import { describeFailure, ExportFailure } from '../lib/failure-text.js';
 import { shortcutGuide } from '../lib/shortcut-guide.js';
-import { RECENT_KEY, recordRecent, relativeTime } from '../lib/recent-exports.js';
-import { partialHint, partialText, truncatedText } from '../lib/partial-export.js';
-import { IMAGE_KEPT_REASON, IMAGE_KEPT_REASON_SEP, imageFailText, imageFailedKeptText, imageKeptText, imagePartialLine } from '../lib/image-pack.js';
+import { RECENT_KEY, recordRecent } from '../lib/recent-exports.js';
+import { applyI18n, msg } from '../lib/page-i18n.js';
+import { POPUP_I18N } from './i18n-map.js';
+import { failText, partialHint, partialText, truncatedText, imageFailText, imageFailedKeptText, imageKeptText, imagePartialLine, keptReason, keptReasonSep, reasonColon, relativeTime } from './popup-text.js';
 import { svgIcon } from '../lib/safe-dom.js';
 import { splitFilename } from '../lib/filename-split.js';
 
@@ -38,13 +39,18 @@ const settingsBtn = $('settings-btn');
 const exportLabel = exportBtn.querySelector('.label');
 const copyLabel = copyBtn.querySelector('.label');
 
-const PRIMARY = '导出 Markdown';
-const COPY = '复制 Markdown';
+// 文字走 _locales（chrome.i18n），取不到时回退中文（与 zh_CN/messages.json 一致）
+const PRIMARY = msg('popExport', '导出 Markdown');
+const COPY = msg('popCopy', '复制 Markdown');
 const TYPE_LABEL = {
-  column: ['知乎专栏', '专栏文章'], answer: ['知乎回答', '回答'], question: ['知乎问题', '问题'],
-  home: ['知乎首页', '首页推荐'], follow: ['知乎关注', '关注动态'], hot: ['知乎热榜', '热榜'],
+  column: [msg('popBadgeColumn', '知乎专栏'), msg('popLabelColumn', '专栏文章')],
+  answer: [msg('popBadgeAnswer', '知乎回答'), msg('popLabelAnswer', '回答')],
+  question: [msg('popBadgeQuestion', '知乎问题'), msg('popLabelQuestion', '问题')],
+  home: [msg('popBadgeHome', '知乎首页'), msg('popLabelHome', '首页推荐')],
+  follow: [msg('popBadgeFollow', '知乎关注'), msg('popLabelFollow', '关注动态')],
+  hot: [msg('popBadgeHot', '知乎热榜'), msg('popLabelHot', '热榜')],
 };
-let pageBadge = '知乎页面';
+let pageBadge = msg('popBadgePage', '知乎页面');
 let lastDownloadId = null;
 let retryMode = false;
 
@@ -130,22 +136,22 @@ function setImageLine(id, text, withReason = false) {
   if (!text) return;
   el.append(...noWrapNodes(text));
   if (withReason) {
-    el.title = `${text}：${IMAGE_KEPT_REASON}`;
+    el.title = `${text}${reasonColon()}${keptReason()}`;
     const sr = document.createElement('span');
     sr.className = 'sr-only';
-    sr.textContent = `${IMAGE_KEPT_REASON_SEP}${IMAGE_KEPT_REASON}`;
+    sr.textContent = `${keptReasonSep()}${keptReason()}`;
     el.append(sr);
   }
 }
 
 function showArticleInfo(info) {
-  const [badge, label] = TYPE_LABEL[info.type] || ['知乎页面', '页面'];
+  const [badge, label] = TYPE_LABEL[info.type] || [msg('popBadgePage', '知乎页面'), msg('popLabelPage', '页面')];
   pageBadge = badge;
   updateStatus('idle', badge);
-  articleTitle.textContent = info.title || '（无标题）';
+  articleTitle.textContent = info.title || msg('popNoTitle', '（无标题）');
   articleTitle.setAttribute('title', articleTitle.textContent); // 单行省略：title 写完整标题
   articleType.textContent = label;
-  articleAuthor.textContent = info.author || '未知作者';
+  articleAuthor.textContent = info.author || msg('popUnknownAuthor', '未知作者');
   authorWrap.classList.toggle('hidden', !info.author);
   articleInfo.classList.remove('hidden');
   errorMessage.classList.add('hidden');
@@ -155,27 +161,39 @@ function showArticleInfo(info) {
 /** 非知乎页、不支持的知乎页：空状态卡，按钮置灰 */
 function showUnsupported(desc) {
   articleInfo.classList.add('hidden');
-  errorMessage.querySelector('.empty-desc').textContent = desc || '请打开知乎的问题、回答、专栏文章、首页、关注或热榜页';
+  errorMessage.querySelector('.empty-desc').textContent = desc || msg('popUnsupportedDesc', '请打开知乎的问题、回答、专栏文章、首页、关注或热榜页');
   errorMessage.classList.remove('hidden');
-  updateStatus('idle', '不支持此页面');
-  setExportActionsEnabled(false, '这个页面不支持导出');
+  updateStatus('idle', msg('popStatusUnsupported', '不支持此页面'));
+  setExportActionsEnabled(false, msg('popUnsupportedTitle', '这个页面不支持导出'));
 }
 
 /** 内容脚本还没就绪：info alert，按钮置灰，可刷新 */
 function showNotReady(tab, text, showRefresh) {
-  articleTitle.textContent = (tab && tab.title) || '知乎页面';
+  articleTitle.textContent = (tab && tab.title) || msg('popBadgePage', '知乎页面');
   articleTitle.setAttribute('title', articleTitle.textContent); // 单行省略：title 写完整标题
-  updateStatus('idle', '不可用');
+  updateStatus('idle', msg('popStatusUnavailable', '不可用'));
   setStatusText($('info-text'), text);
   refreshBtn.classList.toggle('hidden', !showRefresh);
   actionInfo.classList.remove('hidden');
   setRecentRows(2);
   // 设计复验 S2：原因已在下方状态区提示框里显示（#info-text），按钮的描述不再重复同一句
-  setExportActionsEnabled(false, '暂不可导出，原因见下方提示');
+  setExportActionsEnabled(false, msg('popHintNotReady', '暂不可导出，原因见下方提示'));
 }
 
 /** popup 里主按钮就是「重试」，下一步写短一点（与样稿一致） */
-const POPUP_HINT = { security_check: '在知乎页面完成验证后点「重试」' };
+const popupHint = (reason) => (reason === 'security_check' ? msg('popHintSecurity', '在知乎页面完成验证后点「重试」') : '');
+
+/** 失败原因：判定沿用 describeFailure，文字按界面语言取（中文与 describeFailure 的原文一致） */
+function describeLocalized(error, action) {
+  const { reason } = describeFailure(error, action);
+  return { reason, text: failText(error, action) };
+}
+
+/** 标题和下一步：中文在「：」处分开，英文在第一个句号或冒号处分开；没有分隔符时整句是标题 */
+function splitFeedback(text) {
+  const m = /^(.*?)(?:[：:]\s*|\.\s+)(.*)$/s.exec(text);
+  return m ? [m[1], m[2]] : [text, ''];
+}
 
 /** Z3-3：失败用内联 alert（原因 + 下一步），主按钮变成「重试」 */
 function setFeedbackTone(tone) {
@@ -199,9 +217,9 @@ function showActionFeedback(feedback) {
     setRecentRows(3);
     return;
   }
-  const [title, ...rest] = feedback.text.split(/[：:]/);
-  setStatusText($('feedback-title'), rest.length ? title : feedback.text);
-  setStatusText($('feedback-hint'), POPUP_HINT[feedback.reason] || rest.join('：'));
+  const [title, hint] = splitFeedback(feedback.text);
+  setStatusText($('feedback-title'), title);
+  setStatusText($('feedback-hint'), popupHint(feedback.reason) || hint);
   actionFeedback.dataset.reason = feedback.reason;
   actionFeedback.classList.remove('hidden');
   setRecentRows(2);
@@ -214,18 +232,18 @@ function setExportActionsEnabled(enabled, reason = '') {
   hint.textContent = enabled ? '' : reason;
 }
 
-function setRunning(running, text = '正在导出…') {
+function setRunning(running, text = msg('popExporting', '正在导出…')) {
   exportBtn.querySelector('.btn-icon').classList.toggle('hidden', running);
   exportBtn.querySelector('.spinner').classList.toggle('hidden', !running);
   if (running) {
     exportBtn.setAttribute('aria-busy', 'true');
-    exportLabel.textContent = '正在导出…';
-    updateStatus('run', '正在导出');
+    exportLabel.textContent = msg('popExporting', '正在导出…');
+    updateStatus('run', msg('popStatusExporting', '正在导出'));
     $('progress-text').textContent = text;
     // 设计 R05：进度那行文字隐藏，读屏从 progressbar 的 aria-valuetext 拿到同一句
     progress.querySelector('[role=progressbar]').setAttribute('aria-valuetext', text);
     progress.classList.remove('hidden');
-    setExportActionsEnabled(false, '正在导出，请稍候');
+    setExportActionsEnabled(false, msg('popHintExporting', '正在导出，请稍候'));
   } else {
     exportBtn.removeAttribute('aria-busy');
     progress.querySelector('[role=progressbar]').removeAttribute('aria-valuetext');
@@ -235,7 +253,7 @@ function setRunning(running, text = '正在导出…') {
 
 function setRetry(on) {
   retryMode = on;
-  exportLabel.textContent = on ? '重试' : PRIMARY;
+  exportLabel.textContent = on ? msg('popRetry', '重试') : PRIMARY;
 }
 
 /** 发版审计 N4：出错或未就绪时提示框更高，最近导出收到 2 行，320/360 宽不出内滚动 */
@@ -260,7 +278,7 @@ async function renderRecent() {
     row.className = 'row';
     const b = document.createElement('span');
     b.className = `badge ${it.ok ? 'ok' : 'err'}`;
-    b.setAttribute('aria-label', it.ok ? '成功' : '失败');
+    b.setAttribute('aria-label', it.ok ? msg('popOk', '成功') : msg('popFailed', '失败'));
     b.setAttribute('role', 'img');
     b.append(svgIcon(it.ok ? 'check' : 'alert'));
     const n = document.createElement('span');
@@ -275,8 +293,8 @@ async function renderRecent() {
       const open = document.createElement('button');
       open.type = 'button';
       open.className = 'row-open';
-      open.title = '在文件夹中显示';
-      open.setAttribute('aria-label', `在文件夹中显示：${it.title}`);
+      open.title = msg('popShowInFolder', '在文件夹中显示');
+      open.setAttribute('aria-label', msg('popShowInFolderNamed', '在文件夹中显示：$1', it.title));
       open.append(svgIcon('folder'));
       open.addEventListener('click', () => chrome.downloads.show(it.downloadId));
       row.append(open);
@@ -342,6 +360,7 @@ function renderFooter() {
 }
 
 async function init() {
+  applyI18n(POPUP_I18N);
   renderFooter();
   renderRecent().catch(() => {});
   try {
@@ -356,7 +375,7 @@ async function init() {
     else if (f.isHome) type = 'home';
     else if (f.isFollow) type = 'follow';
     else if (f.isHot) type = 'hot';
-    if (!type) { showUnsupported('请打开知乎的问题、回答、专栏文章、首页、关注或热榜页'); return; }
+    if (!type) { showUnsupported(); return; }
 
     try {
       const response = await safeSendMessage(tab.id, { action: 'getArticleInfo' });
@@ -367,13 +386,13 @@ async function init() {
       }
     } catch (msgError) {
       Logger.warn('getArticleInfo failed:', msgError);
-      const fb = describeFailure(msgError, 'export');
-      if (fb.reason === 'not_loaded') showNotReady(tab, '页面还在加载，加载完即可导出', true);
+      const fb = describeLocalized(msgError, 'export');
+      if (fb.reason === 'not_loaded') showNotReady(tab, msg('popLoadingInfo', '页面还在加载，加载完即可导出'), true);
       else showNotReady(tab, fb.text, true);
     }
   } catch (error) {
     Logger.error('Init Error:', error);
-    showUnsupported('未知错误');
+    showUnsupported(msg('popUnknownError', '未知错误'));
   }
 }
 
@@ -388,27 +407,27 @@ async function handleExport() {
   showActionFeedback(null);
   setRetry(false);
   const settings = await getSettings();
-  setRunning(true, settings.downloadImages ? '正在导出并打包图片…' : '正在导出…');
+  setRunning(true, settings.downloadImages ? msg('popExportingImages', '正在导出并打包图片…') : msg('popExporting', '正在导出…'));
   const title = articleTitle.textContent;
   let sentToBackground = false;
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     const response = await safeSendMessage(tab.id, { action: 'exportMarkdown', downloadImages: settings.downloadImages });
     if (!response || !response.success) throw new ExportFailure(response);
-    const msg = { action: 'download', filename: response.data.filename, content: response.data.content, title };
+    const downloadMsg = { action: 'download', filename: response.data.filename, content: response.data.content, title };
     if (response.data.images && response.data.images.length > 0) {
-      msg.images = response.data.images;
-      msg.downloadImages = true;
-      msg.imageDir = response.data.imageDir;
+      downloadMsg.images = response.data.images;
+      downloadMsg.downloadImages = true;
+      downloadMsg.imageDir = response.data.imageDir;
     }
     sentToBackground = true; // 之后的失败由 background 记录
-    const res = await chrome.runtime.sendMessage(msg);
-    if (res && res.success === false) throw new Error(res.error || '下载失败');
+    const res = await chrome.runtime.sendMessage(downloadMsg);
+    if (res && res.success === false) throw new Error(res.error || msg('popDownloadFailed', '下载失败'));
     lastDownloadId = res && res.downloadId != null ? res.downloadId : null;
     setRunning(false);
     if (response.data.partial) {
       // 发版 QA ZR-02 / 设计 M1：文件已保存但不完整 → 警告样式「部分导出」，同时给出「打开」
-      updateStatus('warn', '部分导出');
+      updateStatus('warn', msg('popStatusPartial', '部分导出'));
       showActionFeedback({ text: partialText(response.data.partial), reason: 'partial' });
       setFeedbackTone('warn');
       setStatusText($('feedback-title'), partialText(response.data.partial));
@@ -432,7 +451,7 @@ async function handleExport() {
       renderRecent().catch(() => {});
       return;
     }
-    updateStatus('ok', '已完成');
+    updateStatus('ok', msg('popStatusDone', '已完成'));
     setSavedFilename((res && res.filename) || response.data.filename);
     openBtn.classList.toggle('hidden', lastDownloadId == null);
     actionOk.classList.remove('hidden');
@@ -467,8 +486,8 @@ async function handleExport() {
   } catch (error) {
     Logger.error('Export Error:', error);
     setRunning(false);
-    updateStatus('err', '失败');
-    const fb = describeFailure(error, 'export');
+    updateStatus('err', msg('popFailed', '失败'));
+    const fb = describeLocalized(error, 'export');
     showActionFeedback(fb);
     setRetry(true);
     setExportActionsEnabled(true);
@@ -480,8 +499,8 @@ async function handleExport() {
 function handleCopy() {
   hideAlerts();
   showActionFeedback(null);
-  setExportActionsEnabled(false, '正在复制');
-  copyLabel.textContent = '正在复制…';
+  setExportActionsEnabled(false, msg('popHintCopying', '正在复制'));
+  copyLabel.textContent = msg('popCopying', '正在复制…');
   const pending = copyTextLater(async () => {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     const response = await safeSendMessage(tab.id, { action: 'exportMarkdown', downloadImages: false });
@@ -489,13 +508,13 @@ function handleCopy() {
     return response.data.content;
   });
   pending.then(() => {
-    copyLabel.textContent = '已复制';
-    updateStatus('ok', '已复制');
+    copyLabel.textContent = msg('popCopied', '已复制');
+    updateStatus('ok', msg('popCopied', '已复制'));
   }).catch((error) => {
     Logger.error('Copy Error:', error);
     copyLabel.textContent = COPY;
-    updateStatus('err', '失败');
-    showActionFeedback(describeFailure(error, 'copy'));
+    updateStatus('err', msg('popFailed', '失败'));
+    showActionFeedback(describeLocalized(error, 'copy'));
   }).finally(() => {
     setExportActionsEnabled(true);
     setTimeout(() => {

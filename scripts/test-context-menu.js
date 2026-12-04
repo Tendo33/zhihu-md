@@ -170,7 +170,8 @@ assert.equal(r.reason, 'unsupported');
 }
 
 const html = fs.readFileSync(new URL('../popup/popup.html', import.meta.url), 'utf8');
-assert.match(html, /· 右键菜单也能导出/);
+// 页脚提示被包进 #footer-menu 以便按界面语言换文字；用户看到的仍是「· 右键菜单也能导出」
+assert.match(html, /· <span id="footer-menu">右键菜单也能导出<\/span>/);
 console.log('context menu tests passed');
 
 // 接线：background.js 把 notifyFailure 接到 chrome.action（showLinkFailure）

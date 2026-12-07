@@ -139,33 +139,99 @@ async function handleDownloadWithImages(filename, content, images, imageDir = DE
   return { ...info, failedImages: packed.failed, keptImages: packed.kept };
 }
 
+const IMAGE_FETCH_CONCURRENCY = 6;
+const IMAGE_FETCH_TIMEOUT_MS = 15000;
+const IMAGE_BATCH_TIMEOUT_MS = 45000;
+
 /**
- * Download all images in parallel and return as array of {filename, data}
- * @param {Array} images 
+ * Download images with URL deduplication, bounded concurrency pool, and overall batch deadline.
+ * Ensures slow CDN images never exceed the MCP RPC timeout; unfinished images fall back cleanly
+ * to their original online URLs in Markdown.
+ * @param {Array} images
  * @returns {Promise<Array>}
  */
 async function downloadImages(images) {
-  const results = await Promise.allSettled(
-    images.map(async (img) => {
-      Logger.debug(`下载图片: ${img.url.substring(0, 50)}...`);
-      const safeUrl = normalizeImageUrl(img.url);
-      if (!safeUrl) return { ok: false, kept: true }; // 不在白名单：不下载，保留在线链接，不算失败
-      // 审查 P3（release-polish-2 ①）：不跟随重定向，避免 zhimg 30x 跳到白名单外的主机
-      const response = await fetch(safeUrl, { redirect: 'error' });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const blob = await response.blob();
-      const arrayBuffer = await blob.arrayBuffer();
-      return { ok: true, data: new Uint8Array(arrayBuffer), contentType: response.headers?.get?.('content-type') || blob.type };
-    })
-  );
+  if (!Array.isArray(images) || images.length === 0) return [];
+  const out = new Array(images.length);
+  const inFlight = new Map();
+  const uniqueJobs = [];
 
-  const out = results.map((result, i) => {
-    if (result.status === 'fulfilled') return result.value;
-    Logger.warn(`图片下载失败: ${images[i].url}`, result.reason);
-    return { ok: false };
-  });
+  for (let i = 0; i < images.length; i += 1) {
+    const safeUrl = normalizeImageUrl(images[i].url);
+    if (!safeUrl) {
+      out[i] = { ok: false, kept: true }; // 不在白名单：不下载，保留在线链接，不算失败
+      continue;
+    }
+    if (!inFlight.has(safeUrl)) {
+      inFlight.set(safeUrl, { indices: [i], url: safeUrl, rawUrl: images[i].url });
+      uniqueJobs.push(safeUrl);
+    } else {
+      inFlight.get(safeUrl).indices.push(i);
+    }
+  }
 
-  Logger.info(`成功下载 ${out.filter((r) => r.ok).length}/${images.length} 张图片`);
+  const batchDeadline = Date.now() + IMAGE_BATCH_TIMEOUT_MS;
+  const batchController = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const batchTimer = batchController
+    ? setTimeout(() => batchController.abort(), IMAGE_BATCH_TIMEOUT_MS)
+    : null;
+
+  let cursor = 0;
+  async function worker() {
+    while (cursor < uniqueJobs.length) {
+      const safeUrl = uniqueJobs[cursor++];
+      const job = inFlight.get(safeUrl);
+      const remainingMs = batchDeadline - Date.now();
+      if (remainingMs <= 0 || batchController?.signal?.aborted) {
+        for (const idx of job.indices) out[idx] = { ok: false };
+        continue;
+      }
+      let res;
+      let perReqTimer = null;
+      try {
+        Logger.debug(`下载图片: ${job.rawUrl.substring(0, 50)}...`);
+        // 审查 P3（release-polish-2 ①）：不跟随重定向，避免 zhimg 30x 跳到白名单外的主机
+        const fetchOpts = { redirect: 'error' };
+        if (typeof AbortController !== 'undefined') {
+          const reqController = new AbortController();
+          const onBatchAbort = () => reqController.abort();
+          batchController?.signal?.addEventListener?.('abort', onBatchAbort, { once: true });
+          perReqTimer = setTimeout(() => reqController.abort(), Math.min(IMAGE_FETCH_TIMEOUT_MS, remainingMs));
+          fetchOpts.signal = reqController.signal;
+          try {
+            const response = await fetch(safeUrl, fetchOpts);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const blob = await response.blob();
+            const arrayBuffer = await blob.arrayBuffer();
+            res = { ok: true, data: new Uint8Array(arrayBuffer), contentType: response.headers?.get?.('content-type') || blob.type };
+          } finally {
+            clearTimeout(perReqTimer);
+            batchController?.signal?.removeEventListener?.('abort', onBatchAbort);
+          }
+        } else {
+          const response = await fetch(safeUrl, fetchOpts);
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const blob = await response.blob();
+          const arrayBuffer = await blob.arrayBuffer();
+          res = { ok: true, data: new Uint8Array(arrayBuffer), contentType: response.headers?.get?.('content-type') || blob.type };
+        }
+      } catch (err) {
+        if (perReqTimer) clearTimeout(perReqTimer);
+        Logger.warn(`图片下载失败: ${job.rawUrl}`, err);
+        res = { ok: false };
+      }
+      for (const idx of job.indices) out[idx] = res;
+    }
+  }
+
+  try {
+    const workers = Math.min(IMAGE_FETCH_CONCURRENCY, uniqueJobs.length);
+    await Promise.all(Array.from({ length: workers }, worker));
+  } finally {
+    if (batchTimer) clearTimeout(batchTimer);
+  }
+
+  Logger.info(`成功下载 ${out.filter((r) => r && r.ok).length}/${images.length} 张图片`);
   return out;
 }
 

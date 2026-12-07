@@ -282,7 +282,9 @@ function renderMcpStatus(status) {
 
   if (st === 'connected') {
     titleEl.textContent = msg('optMcpStateConnected', '已连接到本机 MCP Server');
-    const vaultPart = status.vaultEnabled && status.vaultDirName ? ` · 直存目录: ${status.vaultDirName}` : '';
+    const vaultPart = status.vaultEnabled && status.vaultDirName
+      ? ` · ${msg('optMcpVaultLabel', '直存目录：$1', status.vaultDirName)}`
+      : '';
     descEl.textContent = `ws://127.0.0.1:${status.port || DEFAULT_MCP_PORT}${vaultPart}`;
   } else if (st === 'connecting') {
     titleEl.textContent = msg('optMcpStateConnecting', '正在连接本机 MCP Server…');
@@ -397,6 +399,7 @@ function restoreOptions() {
     syncImageDirState();
     syncCommentsState();
     updateLivePreviews();
+    syncSegmentedIndicators();
 
     const dirInput = document.getElementById('imageDir');
     if (dirInput && !imageDirDirty) {
@@ -491,7 +494,9 @@ document.getElementById('mcp-copy-token')?.addEventListener('click', async () =>
   try {
     await navigator.clipboard.writeText(val);
     showStatus(msg('optCopied', '✓ 已复制'));
-  } catch { /* ignore */ }
+  } catch {
+    showStatus(msg('optCopyFailed', '无法写入剪贴板'), true);
+  }
 });
 document.getElementById('mcp-copy-config')?.addEventListener('click', async () => {
   const text = document.getElementById('mcp-config-json')?.textContent || '';
@@ -499,7 +504,9 @@ document.getElementById('mcp-copy-config')?.addEventListener('click', async () =
   try {
     await navigator.clipboard.writeText(text);
     showStatus(msg('optCopied', '✓ 已复制'));
-  } catch { /* ignore */ }
+  } catch {
+    showStatus(msg('optCopyFailed', '无法写入剪贴板'), true);
+  }
 });
 document.getElementById('mcp-reconnect-btn')?.addEventListener('click', () => {
   if (!chrome.runtime?.sendMessage) return;
@@ -508,9 +515,35 @@ document.getElementById('mcp-reconnect-btn')?.addEventListener('click', () => {
     .catch(() => {});
 });
 
+function syncSegmentedIndicators() {
+  document.querySelectorAll('.segmented').forEach((group) => {
+    const checked = group.querySelector('input:checked');
+    const label = checked?.closest('label');
+    if (!label || !label.offsetWidth) return;
+    group.style.setProperty('--seg-x', `${label.offsetLeft}px`);
+    group.style.setProperty('--seg-w', `${label.offsetWidth}px`);
+    group.classList.add('has-indicator');
+  });
+}
+
+function initSegmentedIndicators() {
+  const groups = document.querySelectorAll('.segmented');
+  if (!groups.length) return;
+  groups.forEach((group) => {
+    group.addEventListener('change', syncSegmentedIndicators);
+    if (typeof ResizeObserver === 'function') {
+      new ResizeObserver(syncSegmentedIndicators).observe(group);
+    }
+  });
+  syncSegmentedIndicators();
+  document.fonts?.ready?.then(syncSegmentedIndicators).catch?.(() => {});
+  document.addEventListener('DOMContentLoaded', () => setTimeout(syncSegmentedIndicators, 0));
+}
+
 applyI18n(OPTIONS_I18N);
 updateLivePreviews();
 updateMcpConfigPreview();
+initSegmentedIndicators();
 
 try {
   const versionEl = document.getElementById('app-version');

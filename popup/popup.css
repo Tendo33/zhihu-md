@@ -137,6 +137,7 @@ html, body {
 .body {
   flex: 1;
   overflow: auto;
+  scrollbar-gutter: stable;
   padding: 12px 14px;
   display: flex;
   flex-direction: column;
@@ -193,12 +194,7 @@ html, body {
 }
 
 .ctx .badge.run::before {
-  animation: zm-pulse 1.1s ease-in-out infinite;
-}
-
-@keyframes zm-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.3; }
+  animation: ui-v3-pulse var(--dur-pulse) ease-in-out infinite;
 }
 
 .ctx .m {

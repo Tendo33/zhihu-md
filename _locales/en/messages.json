@@ -425,7 +425,7 @@
   "popReasonColon": { "message": ": ", "description": "Popup: separator between a message and its reason in a tooltip (colon; keep the trailing space in English)." },
   "popMcpAria": { "message": "Agent / MCP Bridge Settings", "description": "Popup: MCP status pill accessible label and tooltip when disabled." },
   "popMcpConnected": { "message": "MCP Connected", "description": "Popup: MCP status pill tooltip when connected." },
-  "popMcpConnecting": { "message": "MCP Connecting", "description": "Popup: MCP status pill tooltip while connecting." },
+  "popMcpConnecting": { "message": "MCP Connecting…", "description": "Popup: MCP status pill tooltip while connecting." },
   "popMcpError": { "message": "MCP Disconnected", "description": "Popup: MCP status pill tooltip when local server is unreachable." },
   "popQuickAria": { "message": "Quick options", "description": "Popup: accessible name for the quick toggle bar." },
   "popQuickImages": { "message": "Pack images", "description": "Popup: quick toggle label for downloading images." },
@@ -484,5 +484,7 @@
   "popVaultFailed": { "message": "Failed to save to Vault", "description": "Popup fallback error when saving directly to local Vault fails." },
   "popVaultSaveTo": { "message": "Save directly into $1", "description": "Tooltip showing target Vault directory name." },
   "optSplitCollectionLabel": { "message": "Split collection / column into files", "description": "Settings page: label of split collection export toggle." },
-  "optSplitCollectionDesc": { "message": "Generate one .md file per item plus INDEX.md when exporting collections or column directories (ZIP in browser, subfolder in Direct Vault mode).", "description": "Settings page: description of split collection export toggle." }
+  "optSplitCollectionDesc": { "message": "Generate one .md file per item plus INDEX.md when exporting collections or column directories (ZIP in browser, subfolder in Direct Vault mode).", "description": "Settings page: description of split collection export toggle." },
+  "optMcpVaultLabel": { "message": "Vault: $1", "description": "Settings page: suffix showing active Direct Vault directory name." },
+  "optCopyFailed": { "message": "Could not copy to clipboard", "description": "Settings page: error feedback when clipboard write is rejected." }
 }

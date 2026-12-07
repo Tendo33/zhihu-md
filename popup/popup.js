@@ -408,11 +408,13 @@ function refreshMcpStatus() {
         }
         const labels = {
           connected: msg('popMcpConnected', 'MCP 已连接'),
-          connecting: msg('popMcpConnecting', 'MCP 连接中'),
+          connecting: msg('popMcpConnecting', 'MCP 连接中…'),
           error: msg('popMcpError', 'MCP 未连接'),
           disabled: msg('popMcpAria', 'Agent / MCP 桥接设置'),
         };
-        mcpPill.title = labels[st] || labels.disabled;
+        const label = labels[st] || labels.disabled;
+        mcpPill.title = label;
+        mcpPill.setAttribute('aria-label', label);
       })
       .catch(() => {});
   } catch { /* mock env */ }

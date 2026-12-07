@@ -18,6 +18,7 @@ function parseArgs(argv) {
   const out = {
     port: process.env.ZHIHU_MD_PORT || DEFAULT_MCP_PORT,
     token: process.env.ZHIHU_MD_TOKEN || '',
+    vaultDir: process.env.ZHIHU_MD_VAULT_DIR || process.env.TO_MD_VAULT_DIR || '',
     printConfig: false,
   };
   for (let i = 0; i < argv.length; i++) {
@@ -27,6 +28,8 @@ function parseArgs(argv) {
     else if (a.startsWith('--port=')) out.port = a.slice(7);
     else if (a === '--token' && argv[i + 1]) out.token = argv[++i];
     else if (a.startsWith('--token=')) out.token = a.slice(8);
+    else if (a === '--vault-dir' && argv[i + 1]) out.vaultDir = argv[++i];
+    else if (a.startsWith('--vault-dir=')) out.vaultDir = a.slice(12);
   }
   out.port = normalizeMcpPort(out.port).port;
   return out;
@@ -53,6 +56,7 @@ const logger = {
 const bridge = createWsBridgeServer({
   port: args.port,
   token: args.token,
+  vaultDir: args.vaultDir,
   logger,
 });
 
@@ -61,6 +65,9 @@ const mcp = createMcpServer({ bridge });
 try {
   const addr = await bridge.start();
   logger.info(`Local WebSocket bridge listening on ws://${addr.host}:${addr.port}`);
+  if (args.vaultDir) {
+    logger.info(`Direct Vault Save enabled -> ${path.resolve(args.vaultDir)}`);
+  }
   if (!args.token) {
     logger.warn('ZHIHU_MD_TOKEN is empty; set a pairing token from extension Settings for authentication.');
   }

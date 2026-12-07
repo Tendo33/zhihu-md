@@ -23,6 +23,8 @@ export const OPTIONS_I18N = [
   ['#desc-maxAnswerCount', 'optMaxCountDesc'],
   ['#label-minVoteCount', 'optMinVoteLabel'],
   ['#desc-minVoteCount', 'optMinVoteDesc'],
+  ['#label-splitCollectionExport', 'optSplitCollectionLabel'],
+  ['#desc-splitCollectionExport', 'optSplitCollectionDesc'],
   ['.num-unit', 'optUnitItems'],
   ['.num-unit-votes', 'optUnitVotes'],
   ['.num-unit-comments', 'optUnitItems'],

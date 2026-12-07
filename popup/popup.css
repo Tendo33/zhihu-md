@@ -322,6 +322,17 @@ html, body {
   font-size: var(--fs-sm);
 }
 
+.acts .btn-vault {
+  grid-column: 1 / -1;
+  border-color: var(--success-border);
+  color: var(--success);
+  background: var(--success-bg);
+}
+
+.acts .btn-vault:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--success) 14%, var(--surface));
+}
+
 @media (max-width: 367px) {
   html, body { width: 100%; }
 }

@@ -8,6 +8,7 @@ import {
   DEFAULT_EXPORT_OPTIONS,
   buildFrontMatter,
   renderFilename,
+  sanitizeFilenameSegment,
 } from '../../../lib/export-options.js';
 import { failureResult } from '../../../lib/failure-reason.js';
 import { parseHtmlInert } from '../../../lib/safe-dom.js';
@@ -163,6 +164,59 @@ function readCollectionAuthor(doc) {
   return cleanText(el) || '知乎';
 }
 
+/**
+ * Build individual Markdown files (01-title.md, ..., plus INDEX.md) for split collection/column export.
+ * Pure helper exported for Node unit testing.
+ */
+export function buildSplitCollectionFiles({ title, author, sourceUrl, pageType, items, opts = {} }) {
+  const folderName = sanitizeFilenameSegment(title || (pageType === 'collection' ? 'zhihu-collection' : 'zhihu-column'), 80) || 'zhihu-collection';
+  const files = [];
+  const usedNames = new Set(['INDEX.md']);
+  const indexLines = [
+    buildFrontMatter({
+      title: title || folderName,
+      author: author || '知乎',
+      url: sourceUrl || '',
+      type: pageType || 'collection',
+      extra: { count: items.length, split: true },
+    }, opts).trimEnd(),
+    '',
+    `# ${title || folderName}`,
+    '',
+    `> 共拆分导出 ${items.length} 篇独立文档`,
+    '',
+  ];
+
+  const pad = String(Math.max(items.length, 10)).length;
+  items.forEach((item, index) => {
+    const seq = String(index + 1).padStart(pad, '0');
+    const stem = sanitizeFilenameSegment(item.title || `item-${seq}`, 72) || `item-${seq}`;
+    let fileName = `${seq}-${stem}.md`;
+    let suffix = 1;
+    while (usedNames.has(fileName)) {
+      fileName = `${seq}-${stem}_${suffix++}.md`;
+    }
+    usedNames.add(fileName);
+
+    const itemFm = buildFrontMatter({
+      title: item.title || '无标题',
+      author: item.author || '匿名用户',
+      authorUrl: item.authorUrl || '',
+      url: item.url || sourceUrl || '',
+      createdTime: item.time || '',
+      type: item.type || 'article',
+    }, opts);
+    const body = String(item.bodyMd || '').trim();
+    const content = tidyMarkdown(`${itemFm}# ${item.title || '无标题'}\n\n${body ? `${body}\n` : ''}`);
+    files.push({ filename: fileName, content });
+    const authorNote = item.author ? ` — ${item.author}` : '';
+    indexLines.push(`${index + 1}. [${item.title || fileName}](./${encodeURI(fileName)})${authorNote}`);
+  });
+
+  files.unshift({ filename: 'INDEX.md', content: `${indexLines.join('\n')}\n` });
+  return { folderName, files };
+}
+
 export const CollectionExporter = {
   getInfo(pageType, doc = document) {
     const title = readCollectionTitle(doc, pageType);
@@ -255,18 +309,23 @@ export const CollectionExporter = {
       markdown += `# ${title}\n\n`;
       markdown += `> 共导出 ${items.length} 条内容\n\n---\n\n`;
 
-      items.forEach((item, index) => {
+      const renderedItems = items.map((item) => {
+        let bodyMd = '';
+        if (item.contentEl || item.html) {
+          const parsed = item.contentEl || parseHtmlInert(item.html);
+          bodyMd = turndownService.turndown(parsed).trim();
+        }
+        return { ...item, bodyMd };
+      });
+
+      renderedItems.forEach((item, index) => {
         markdown += `## ${index + 1}. ${item.title}\n\n`;
         if (item.url) markdown += `**链接**: ${item.url}  \n`;
         markdown += `**作者**: ${item.author}`;
         markdown += authorHomeLine(item.authorUrl);
         if (item.time) markdown += `  \n**时间**: ${item.time}`;
         markdown += '\n\n';
-        if (item.contentEl || item.html) {
-          const parsed = item.contentEl || parseHtmlInert(item.html);
-          const bodyMd = turndownService.turndown(parsed).trim();
-          if (bodyMd) markdown += `${bodyMd}\n\n`;
-        }
+        if (item.bodyMd) markdown += `${item.bodyMd}\n\n`;
         markdown += '---\n\n';
       });
 
@@ -276,6 +335,10 @@ export const CollectionExporter = {
         author,
         type: pageType,
       });
+
+      const splitBundle = opts.splitCollectionExport
+        ? buildSplitCollectionFiles({ title, author, sourceUrl, pageType, items: renderedItems, opts })
+        : null;
 
       return {
         success: true,
@@ -288,6 +351,7 @@ export const CollectionExporter = {
           count: items.length,
           images: [],
           downloadImages: false,
+          ...(splitBundle ? { splitFiles: splitBundle.files, folderName: splitBundle.folderName } : {}),
           ...(truncated ? { truncated } : {}),
           ...(partial ? { partial } : {}),
         },

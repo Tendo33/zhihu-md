@@ -477,5 +477,12 @@
   "optThemeDark": { "message": "Dark", "description": "Settings page: dark theme option." },
   "optMinVoteLabel": { "message": "Minimum upvotes", "description": "Settings page: label of minimum upvote filter input." },
   "optMinVoteDesc": { "message": "Skip question answers below this upvote threshold during batch export; 0 disables filtering.", "description": "Settings page: help text under minimum upvote filter input." },
-  "optUnitVotes": { "message": "votes", "description": "Unit suffix for upvote threshold input." }
+  "optUnitVotes": { "message": "votes", "description": "Unit suffix for upvote threshold input." },
+  "popQuickSplit": { "message": "Split files", "description": "Popup quick toggle pill for splitting collection/column export into individual files." },
+  "popVaultBtn": { "message": "Save to Vault", "description": "Popup button to save directly into local Obsidian Vault via Bridge." },
+  "popVaultSaving": { "message": "Saving to Vault…", "description": "Popup status while saving directly to local Vault." },
+  "popVaultFailed": { "message": "Failed to save to Vault", "description": "Popup fallback error when saving directly to local Vault fails." },
+  "popVaultSaveTo": { "message": "Save directly into $1", "description": "Tooltip showing target Vault directory name." },
+  "optSplitCollectionLabel": { "message": "Split collection / column into files", "description": "Settings page: label of split collection export toggle." },
+  "optSplitCollectionDesc": { "message": "Generate one .md file per item plus INDEX.md when exporting collections or column directories (ZIP in browser, subfolder in Direct Vault mode).", "description": "Settings page: description of split collection export toggle." }
 }

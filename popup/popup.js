@@ -36,14 +36,17 @@ const openBtn = $('open-btn');
 const feedbackOpen = $('feedback-open'); // 设计复核 935b5b5：部分导出时「打开」放在琥珀提示里
 const exportBtn = $('export-btn');
 const copyBtn = $('copy-btn');
+const vaultBtn = $('vault-btn');
 const settingsBtn = $('settings-btn');
 const mcpPill = $('mcp-pill');
 const quickBar = $('quick-bar');
 const quickImagesBtn = $('quick-images');
 const quickCommentsBtn = $('quick-comments');
 const quickObsidianBtn = $('quick-obsidian');
+const quickSplitBtn = $('quick-split');
 const exportLabel = exportBtn.querySelector('.label');
 const copyLabel = copyBtn.querySelector('.label');
+const vaultLabel = vaultBtn ? vaultBtn.querySelector('.label') : null;
 
 // 文字走 _locales（chrome.i18n），取不到时回退中文（与 zh_CN/messages.json 一致）
 const PRIMARY = msg('popExport', '导出 Markdown');
@@ -156,13 +159,16 @@ function setImageLine(id, text, withReason = false) {
 
 const IMAGE_CAPABLE_TYPES = new Set(['column', 'answer', 'question', 'pin']);
 const COMMENT_CAPABLE_TYPES = new Set(['column', 'answer', 'pin']);
+const SPLIT_CAPABLE_TYPES = new Set(['collection', 'column-list']);
 
 function syncQuickBarVisibility(type) {
   if (!quickBar) return;
   const showImg = IMAGE_CAPABLE_TYPES.has(type);
   const showCmt = COMMENT_CAPABLE_TYPES.has(type);
+  const showSplit = SPLIT_CAPABLE_TYPES.has(type);
   if (quickImagesBtn) quickImagesBtn.classList.toggle('hidden', !showImg);
   if (quickCommentsBtn) quickCommentsBtn.classList.toggle('hidden', !showCmt);
+  if (quickSplitBtn) quickSplitBtn.classList.toggle('hidden', !showSplit);
   quickBar.classList.toggle('hidden', !type);
 }
 
@@ -254,6 +260,7 @@ function showActionFeedback(feedback) {
 function setExportActionsEnabled(enabled, reason = '') {
   exportBtn.disabled = !enabled;
   copyBtn.disabled = !enabled;
+  if (vaultBtn) vaultBtn.disabled = !enabled;
   const hint = $('action-hint');
   hint.textContent = enabled ? '' : reason;
 }
@@ -392,6 +399,13 @@ function refreshMcpStatus() {
       .then((res) => {
         const st = res?.status?.state || 'disabled';
         mcpPill.dataset.state = st;
+        const vaultReady = st === 'connected' && Boolean(res?.status?.vaultEnabled);
+        if (vaultBtn) {
+          vaultBtn.classList.toggle('hidden', !vaultReady);
+          if (vaultReady && res?.status?.vaultDirName) {
+            vaultBtn.title = msg('popVaultSaveTo', '直接保存到 $1', res.status.vaultDirName);
+          }
+        }
         const labels = {
           connected: msg('popMcpConnected', 'MCP 已连接'),
           connecting: msg('popMcpConnecting', 'MCP 连接中'),
@@ -410,11 +424,13 @@ function syncQuickToggles() {
     chrome.storage.sync.get({
       downloadImages: false,
       includeComments: false,
+      splitCollectionExport: false,
       frontMatterStyle: 'standard',
       themePreference: 'auto',
     }, (s) => {
       if (quickImagesBtn) quickImagesBtn.setAttribute('aria-pressed', s.downloadImages ? 'true' : 'false');
       if (quickCommentsBtn) quickCommentsBtn.setAttribute('aria-pressed', s.includeComments ? 'true' : 'false');
+      if (quickSplitBtn) quickSplitBtn.setAttribute('aria-pressed', s.splitCollectionExport ? 'true' : 'false');
       if (quickObsidianBtn) quickObsidianBtn.setAttribute('aria-pressed', s.frontMatterStyle === 'obsidian' ? 'true' : 'false');
       applyThemePreference(s.themePreference);
     });
@@ -467,7 +483,7 @@ async function init() {
 
 function getSettings() {
   return new Promise((resolve) => {
-    chrome.storage.sync.get({ downloadImages: false, maxAnswerCount: 20, includeComments: false }, resolve);
+    chrome.storage.sync.get({ downloadImages: false, maxAnswerCount: 20, includeComments: false, splitCollectionExport: false }, resolve);
   });
 }
 
@@ -485,11 +501,17 @@ async function handleExport() {
     const response = await safeSendMessage(tab.id, {
       action: 'exportMarkdown',
       downloadImages: settings.downloadImages,
-      options: { includeComments: Boolean(settings.includeComments) },
+      options: {
+        includeComments: Boolean(settings.includeComments),
+        splitCollectionExport: Boolean(settings.splitCollectionExport),
+      },
     });
     if (!response || !response.success) throw new ExportFailure(response);
     const downloadMsg = { action: 'download', filename: response.data.filename, content: response.data.content, title };
-    if (response.data.images && response.data.images.length > 0) {
+    if (Array.isArray(response.data.splitFiles) && response.data.splitFiles.length > 0) {
+      downloadMsg.splitFiles = response.data.splitFiles;
+      downloadMsg.folderName = response.data.folderName;
+    } else if (response.data.images && response.data.images.length > 0) {
       downloadMsg.images = response.data.images;
       downloadMsg.downloadImages = true;
       downloadMsg.imageDir = response.data.imageDir;
@@ -619,8 +641,54 @@ function bindQuickToggle(btn, key) {
     }
   });
 }
+async function handleVaultSave() {
+  hideAlerts();
+  showActionFeedback(null);
+  const settings = await getSettings();
+  const useImages = Boolean(settings.downloadImages) && IMAGE_CAPABLE_TYPES.has(currentPageType || 'column');
+  setRunning(true, msg('popVaultSaving', '正在直存知识库…'));
+  if (vaultLabel) vaultLabel.textContent = msg('popVaultSaving', '正在直存知识库…');
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    const response = await safeSendMessage(tab.id, {
+      action: 'exportMarkdown',
+      downloadImages: useImages,
+      options: {
+        includeComments: Boolean(settings.includeComments),
+        splitCollectionExport: Boolean(settings.splitCollectionExport),
+      },
+    });
+    if (!response || !response.success) throw new ExportFailure(response);
+    const res = await chrome.runtime.sendMessage({
+      action: 'mcpSaveToVault',
+      data: response.data,
+      downloadImages: useImages,
+    });
+    if (!res || res.success === false) throw new Error(res?.error || msg('popVaultFailed', '直存知识库失败'));
+    lastDownloadId = null;
+    setRunning(false);
+    updateStatus('ok', msg('popStatusDone', '已完成'));
+    const displayPath = res.vaultDirName ? `${res.vaultDirName}/${res.relativePath}` : (res.relativePath || response.data.filename);
+    setSavedFilename(displayPath);
+    openBtn.classList.add('hidden');
+    actionOk.classList.remove('hidden');
+    if (vaultLabel) vaultLabel.textContent = msg('popVaultBtn', '直存知识库');
+    setExportActionsEnabled(true);
+  } catch (error) {
+    Logger.error('Vault Save Error:', error);
+    setRunning(false);
+    if (vaultLabel) vaultLabel.textContent = msg('popVaultBtn', '直存知识库');
+    updateStatus('err', msg('popFailed', '失败'));
+    showActionFeedback(describeLocalized(error, 'export'));
+    setExportActionsEnabled(true);
+  }
+  renderRecent().catch(() => {});
+}
+
 bindQuickToggle(quickImagesBtn, 'downloadImages');
 bindQuickToggle(quickCommentsBtn, 'includeComments');
+bindQuickToggle(quickSplitBtn, 'splitCollectionExport');
+if (vaultBtn) vaultBtn.addEventListener('click', handleVaultSave);
 if (quickObsidianBtn) {
   quickObsidianBtn.addEventListener('click', () => {
     const next = quickObsidianBtn.getAttribute('aria-pressed') !== 'true';

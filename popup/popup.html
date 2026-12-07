@@ -53,6 +53,10 @@
           <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
           <span id="quick-obsidian-label">Obsidian</span>
         </button>
+        <button id="quick-split" class="chip-toggle hidden" type="button" aria-pressed="false">
+          <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>
+          <span id="quick-split-label">按篇拆分</span>
+        </button>
       </div>
 
       <div class="acts">
@@ -61,6 +65,9 @@
         </button>
         <button id="copy-btn" class="btn btn-secondary" type="button" disabled aria-describedby="action-hint">
           <svg class="btn-icon" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="label">复制 Markdown</span>
+        </button>
+        <button id="vault-btn" class="btn btn-secondary btn-vault hidden" type="button" disabled>
+          <svg class="btn-icon" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/><path d="M12 11v6m0 0-2.5-2.5M12 17l2.5-2.5"/></svg><span class="label">直存知识库</span>
         </button>
       </div>
       <small id="action-hint" class="sr-only">正在检测页面，完成后可导出</small>

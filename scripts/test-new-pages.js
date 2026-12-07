@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { parseHTML } from 'linkedom';
 import { checkUrlType, detectPageTypeFromPathname, hasExportableContent } from '../lib/page-detector.js';
 import { PinExporter } from '../content/modules/exporters/pin.js';
-import { CollectionExporter, fetchCollectionOrColumnItems } from '../content/modules/exporters/collection.js';
+import { CollectionExporter, buildSplitCollectionFiles, fetchCollectionOrColumnItems } from '../content/modules/exporters/collection.js';
 
 // Page detector for new page types
 assert.equal(detectPageTypeFromPathname('/pin/1842399123'), 'pin');
@@ -114,6 +114,33 @@ assert.equal(checkUrlType('https://www.zhihu.com/column/c_123456789').isColumnLi
   assert.equal(exported.data.count, 1);
   assert.match(exported.data.content, /Agent 架构笔记/);
   assert.match(exported.data.content, /内容摘要/);
+
+  // Split per-item export (INDEX.md + 01-xxx.md)
+  const splitExported = await CollectionExporter.exportCollection('column-list', {
+    splitCollectionExport: true,
+    frontMatterStyle: 'obsidian',
+  });
+  assert.equal(splitExported.success, true);
+  assert.equal(splitExported.data.folderName, 'AI_工程收藏夹');
+  assert.equal(splitExported.data.splitFiles.length, 2);
+  assert.equal(splitExported.data.splitFiles[0].filename, 'INDEX.md');
+  assert.equal(splitExported.data.splitFiles[1].filename, '01-Agent_架构笔记.md');
+  assert.match(splitExported.data.splitFiles[0].content, /01-Agent_/);
+  assert.match(splitExported.data.splitFiles[1].content, /source: "zhihu"/);
+
+  const bundle = buildSplitCollectionFiles({
+    title: '测试合集',
+    author: '作者',
+    sourceUrl: 'https://www.zhihu.com/collection/1',
+    pageType: 'collection',
+    items: [
+      { title: '同标题', author: 'A', bodyMd: '正文1' },
+      { title: '同标题', author: 'B', bodyMd: '正文2' },
+    ],
+  });
+  assert.equal(bundle.files.length, 3);
+  assert.equal(bundle.files[1].filename, '01-同标题.md');
+  assert.equal(bundle.files[2].filename, '02-同标题.md');
 }
 
 console.log('new pages (pin, collection, column-list) tests passed');

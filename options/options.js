@@ -151,6 +151,7 @@ function saveOptions() {
   const themePreference = getSelectedThemePreference();
   const { value: validCount, note: countNote } = normalizeAnswerCount(document.getElementById('maxAnswerCount').value);
   const minVoteCount = normalizeMinVoteCount(document.getElementById('minVoteCount')?.value);
+  const splitCollectionExport = Boolean(document.getElementById('splitCollectionExport')?.checked);
   const downloadImages = document.getElementById('downloadImages').checked;
   const includeComments = Boolean(document.getElementById('includeComments')?.checked);
   const maxComments = normalizeCommentCount(document.getElementById('maxComments')?.value);
@@ -173,6 +174,7 @@ function saveOptions() {
     themePreference,
     maxAnswerCount: validCount,
     minVoteCount,
+    splitCollectionExport,
     downloadImages,
     includeComments,
     maxComments,
@@ -280,7 +282,8 @@ function renderMcpStatus(status) {
 
   if (st === 'connected') {
     titleEl.textContent = msg('optMcpStateConnected', '已连接到本机 MCP Server');
-    descEl.textContent = `ws://127.0.0.1:${status.port || DEFAULT_MCP_PORT} · Agent 可随时调用`;
+    const vaultPart = status.vaultEnabled && status.vaultDirName ? ` · 直存目录: ${status.vaultDirName}` : '';
+    descEl.textContent = `ws://127.0.0.1:${status.port || DEFAULT_MCP_PORT}${vaultPart}`;
   } else if (st === 'connecting') {
     titleEl.textContent = msg('optMcpStateConnecting', '正在连接本机 MCP Server…');
     descEl.textContent = `ws://127.0.0.1:${status.port || DEFAULT_MCP_PORT}`;
@@ -376,6 +379,8 @@ function restoreOptions() {
     document.getElementById('maxAnswerCount').value = capAnswerCount(items.maxAnswerCount);
     const minVoteEl = document.getElementById('minVoteCount');
     if (minVoteEl) minVoteEl.value = normalizeMinVoteCount(items.minVoteCount);
+    const splitEl = document.getElementById('splitCollectionExport');
+    if (splitEl) splitEl.checked = Boolean(items.splitCollectionExport);
     document.getElementById('downloadImages').checked = items.downloadImages;
     const incCmt = document.getElementById('includeComments');
     if (incCmt) incCmt.checked = Boolean(items.includeComments);
@@ -447,6 +452,7 @@ document.querySelectorAll('input[name="themePreference"]').forEach((r) => {
 });
 document.getElementById('maxAnswerCount')?.addEventListener('change', saveOptions);
 document.getElementById('minVoteCount')?.addEventListener('change', saveOptions);
+document.getElementById('splitCollectionExport')?.addEventListener('change', saveOptions);
 document.getElementById('downloadImages')?.addEventListener('change', saveOptions);
 document.getElementById('includeComments')?.addEventListener('change', saveOptions);
 document.getElementById('maxComments')?.addEventListener('change', saveOptions);

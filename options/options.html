@@ -132,6 +132,17 @@
 
           <div class="option-item">
             <div class="option-content">
+              <label class="option-label" id="label-splitCollectionExport" for="splitCollectionExport">收藏夹 / 专栏按篇拆分</label>
+              <div class="option-desc" id="desc-splitCollectionExport">导出收藏夹或专栏目录时，为每篇内容生成独立 .md 与 INDEX.md（浏览器模式打成 ZIP，直存知识库模式写入同名子文件夹）。</div>
+            </div>
+            <span class="switch">
+              <input type="checkbox" role="switch" id="splitCollectionExport" aria-labelledby="label-splitCollectionExport" aria-describedby="desc-splitCollectionExport">
+              <span class="slider" aria-hidden="true"></span>
+            </span>
+          </div>
+
+          <div class="option-item">
+            <div class="option-content">
               <label class="option-label" id="label-downloadImages" for="downloadImages">下载图片到本地</label>
               <div class="option-desc" id="desc-downloadImages">把文中图片一起保存，导出为含 .md 和图片文件夹的 ZIP 包；关闭时图片保留在线链接。</div>
             </div>

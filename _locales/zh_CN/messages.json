@@ -477,5 +477,12 @@
   "optThemeDark": { "message": "深色", "description": "Settings page: dark theme option." },
   "optMinVoteLabel": { "message": "最低赞同过滤", "description": "Settings page: label of minimum upvote filter input." },
   "optMinVoteDesc": { "message": "批量导出问题页回答时，跳过赞同数低于此阈值的回答；填 0 表示不过滤。", "description": "Settings page: help text under minimum upvote filter input." },
-  "optUnitVotes": { "message": "赞", "description": "Unit suffix for upvote threshold input." }
+  "optUnitVotes": { "message": "赞", "description": "Unit suffix for upvote threshold input." },
+  "popQuickSplit": { "message": "按篇拆分", "description": "Popup quick toggle pill for splitting collection/column export into individual files." },
+  "popVaultBtn": { "message": "直存知识库", "description": "Popup button to save directly into local Obsidian Vault via Bridge." },
+  "popVaultSaving": { "message": "正在直存知识库…", "description": "Popup status while saving directly to local Vault." },
+  "popVaultFailed": { "message": "直存知识库失败", "description": "Popup fallback error when saving directly to local Vault fails." },
+  "popVaultSaveTo": { "message": "直接保存到 $1", "description": "Tooltip showing target Vault directory name." },
+  "optSplitCollectionLabel": { "message": "收藏夹 / 专栏按篇拆分", "description": "Settings page: label of split collection export toggle." },
+  "optSplitCollectionDesc": { "message": "导出收藏夹或专栏目录时，为每篇内容生成独立 .md 与 INDEX.md（浏览器模式打成 ZIP，直存知识库模式写入同名子文件夹）。", "description": "Settings page: description of split collection export toggle." }
 }

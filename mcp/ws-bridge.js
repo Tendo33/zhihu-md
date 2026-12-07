@@ -7,7 +7,10 @@
 
 import http from 'node:http';
 import crypto from 'node:crypto';
+import path from 'node:path';
 import { DEFAULT_MCP_PORT, MCP_PROTOCOL_VERSION } from '../lib/mcp-protocol.js';
+import { sanitizeFilenameSegment } from '../lib/export-options.js';
+import { saveMarkdownToDisk } from './file-writer.js';
 import { FrameParser, OPCODE, computeAcceptKey, encodeCloseFrame, encodeServerFrame } from './ws-frame.js';
 
 function timingSafeEquals(a, b) {
@@ -29,14 +32,77 @@ export function createWsBridgeServer({
   port = DEFAULT_MCP_PORT,
   token = '',
   host = '127.0.0.1',
+  vaultDir = '',
   requestTimeoutMs = 90000,
   logger = { info() {}, warn() {}, error() {} },
 } = {}) {
+  const resolvedVaultDir = vaultDir && typeof vaultDir === 'string' && vaultDir.trim()
+    ? path.resolve(vaultDir.trim())
+    : '';
+  const vaultDirName = resolvedVaultDir ? path.basename(resolvedVaultDir) : '';
   let server = null;
   let activeSocket = null;
   let extensionInfo = null;
   let nextReqId = 1;
   const pending = new Map();
+
+  function resolveSafeVaultSubdir(subdir) {
+    if (!resolvedVaultDir) throw new Error('Direct Vault Save is not configured (set ZHIHU_MD_VAULT_DIR)');
+    const raw = String(subdir || '').trim();
+    if (!raw) return resolvedVaultDir;
+    const segments = raw
+      .split(/[/\\]+/)
+      .map((s) => sanitizeFilenameSegment(s, 80))
+      .filter((s) => s && s !== '.' && s !== '..');
+    const targetDir = segments.length > 0 ? path.resolve(resolvedVaultDir, ...segments) : resolvedVaultDir;
+    if (targetDir !== resolvedVaultDir && !targetDir.startsWith(resolvedVaultDir + path.sep)) {
+      throw new Error('Refusing to write outside allowlisted vaultDir');
+    }
+    return targetDir;
+  }
+
+  async function handleVaultSave(payload = {}) {
+    const targetDir = resolveSafeVaultSubdir(payload.subdir);
+    const overwrite = payload.overwrite === true;
+
+    if (Array.isArray(payload.files) && payload.files.length > 0) {
+      const written = [];
+      for (const file of payload.files) {
+        if (!file || !file.filename) continue;
+        const saved = await saveMarkdownToDisk({
+          outputDir: targetDir,
+          filename: file.filename,
+          content: String(file.content ?? ''),
+          overwrite,
+        });
+        written.push(saved.markdownPath);
+      }
+      const primary = written[0] || targetDir;
+      return {
+        markdownPath: primary,
+        relativePath: path.relative(resolvedVaultDir, targetDir) || path.basename(primary),
+        savedImages: 0,
+        savedFiles: written.length,
+        vaultDirName,
+      };
+    }
+
+    const saved = await saveMarkdownToDisk({
+      outputDir: targetDir,
+      filename: payload.filename || 'zhihu-article.md',
+      content: String(payload.content ?? ''),
+      images: Array.isArray(payload.images) ? payload.images : [],
+      imageDir: payload.imageDir || 'images',
+      overwrite,
+    });
+    return {
+      markdownPath: saved.markdownPath,
+      relativePath: path.relative(resolvedVaultDir, saved.markdownPath),
+      savedImages: saved.savedImages.length,
+      savedFiles: 1,
+      vaultDirName,
+    };
+  }
 
   function sendJson(socket, obj) {
     if (!socket || socket.destroyed) return false;
@@ -144,7 +210,12 @@ export function createWsBridgeServer({
               capabilities: Array.isArray(msg.capabilities) ? msg.capabilities : [],
               connectedAt: Date.now(),
             };
-            sendJson(socket, { type: 'welcome', serverVersion: MCP_PROTOCOL_VERSION });
+            sendJson(socket, {
+              type: 'welcome',
+              serverVersion: MCP_PROTOCOL_VERSION,
+              vaultEnabled: Boolean(resolvedVaultDir),
+              vaultDirName,
+            });
             logger.info('Zhihu-MD extension connected, v' + extensionInfo.extensionVersion);
           } else {
             clearTimeout(authTimer);
@@ -161,6 +232,23 @@ export function createWsBridgeServer({
           continue;
         }
         if (msg.type === 'pong') continue;
+
+        if (msg.type === 'vault_save' && msg.id != null) {
+          Promise.resolve()
+            .then(() => handleVaultSave(msg))
+            .then((result) => {
+              sendJson(socket, { type: 'vault_save_result', id: msg.id, ok: true, result });
+            })
+            .catch((error) => {
+              sendJson(socket, {
+                type: 'vault_save_result',
+                id: msg.id,
+                ok: false,
+                error: error?.message || 'Vault save failed',
+              });
+            });
+          continue;
+        }
 
         if (msg.type === 'response' && msg.id != null) {
           const entry = pending.get(msg.id);
@@ -196,6 +284,8 @@ export function createWsBridgeServer({
       res.end(JSON.stringify({
         service: 'zhihu-md-mcp-bridge',
         connected: Boolean(activeSocket),
+        vaultEnabled: Boolean(resolvedVaultDir),
+        vaultDirName,
         extension: extensionInfo,
       }));
     });

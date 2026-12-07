@@ -101,7 +101,8 @@ try {
   assert.equal(path.basename(saved2.markdownPath), 'escape_attempt_1.md');
 
   // 5. Full End-to-End Integration: Node MCP Server <-> Real Loopback WS Bridge <-> Extension Bridge
-  const wsServer = createWsBridgeServer({ port: 0, token, requestTimeoutMs: 5000 });
+  const vaultRoot = path.join(tmpDir, 'obsidian-vault');
+  const wsServer = createWsBridgeServer({ port: 0, token, vaultDir: vaultRoot, requestTimeoutMs: 5000 });
   const addr = await wsServer.start();
   assert.equal(addr.host, '127.0.0.1');
 
@@ -211,6 +212,34 @@ try {
     },
   });
   assert.match(htmlRes.result.content[0].text, /正文内容/);
+
+  // 6. Direct Vault Save (Extension -> Server) with uncompressed images & split subfolder + traversal protection
+  const bridgeStatus = extBridge.getStatus();
+  assert.equal(bridgeStatus.vaultEnabled, true);
+  assert.equal(bridgeStatus.vaultDirName, 'obsidian-vault');
+
+  const vaultSingle = await extBridge.saveToVault({
+    filename: 'Vault_直存测试.md',
+    content: '# Vault 直存\n\n![img](images/pic1.png)\n',
+    images: [{ filename: 'pic1.png', base64: pngBytes.toString('base64') }],
+    imageDir: 'images',
+    subdir: '../../Inbox/Zhihu',
+    overwrite: true,
+  });
+  assert.equal(vaultSingle.savedFiles, 1);
+  assert.equal(vaultSingle.savedImages, 1);
+  assert.ok(vaultSingle.markdownPath.startsWith(vaultRoot + path.sep), 'must remain inside allowlisted vaultDir');
+  assert.match(await fs.readFile(vaultSingle.markdownPath, 'utf8'), /Vault 直存/);
+
+  const vaultSplit = await extBridge.saveExportToVault({
+    folderName: '我的收藏夹',
+    splitFiles: [
+      { filename: 'INDEX.md', content: '# 我的收藏夹\n' },
+      { filename: '01-第一篇.md', content: '# 第一篇\n' },
+    ],
+  });
+  assert.equal(vaultSplit.savedFiles, 2);
+  assert.equal(await fs.readFile(path.join(vaultRoot, '我的收藏夹', '01-第一篇.md'), 'utf8'), '# 第一篇\n');
 
   // Cleanup
   extBridge.stop();

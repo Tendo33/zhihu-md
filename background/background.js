@@ -4,7 +4,7 @@
  */
 
 import { createLogger } from '../lib/logger.js';
-import { createZipWithImages } from '../lib/zip.js';
+import { createZipWithImages, createZipWithFiles } from '../lib/zip.js';
 import { recordRecent, titleFromFilename } from '../lib/recent-exports.js';
 import { applyImageResults, DEFAULT_IMAGE_DIR, normalizeImageDir, normalizeImageUrl } from '../lib/image-pack.js';
 import { createMenus, handleMenuClick, openAndWait, showLinkFailure } from './context-menu.js';
@@ -31,8 +31,22 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.action === 'download') {
     Logger.info('处理下载请求，文件名:', message.filename);
     
-    // Check if we need to download images
-    if (message.downloadImages && message.images && message.images.length > 0) {
+    // Multi-file split export (collection / column-list split into individual .md files + INDEX.md)
+    if (Array.isArray(message.splitFiles) && message.splitFiles.length > 0) {
+      const zipBlob = createZipWithFiles(message.splitFiles);
+      const zipFilename = (message.folderName || (message.filename || 'zhihu-collection').replace(/\.md$/i, '')) + '.zip';
+      downloader.downloadBlob(zipBlob, zipFilename)
+        .then((info) => {
+          Logger.success('拆分多文件 ZIP 下载完成');
+          remember(message, true, info);
+          sendResponse({ success: true, ...info, splitCount: message.splitFiles.length });
+        })
+        .catch((error) => {
+          Logger.error('拆分下载失败:', error);
+          remember(message, false);
+          sendResponse({ success: false, error: error.message });
+        });
+    } else if (message.downloadImages && message.images && message.images.length > 0) {
       handleDownloadWithImages(message.filename, message.content, message.images, message.imageDir)
         .then((info) => {
           Logger.success('带图片下载完成');
@@ -68,6 +82,17 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     mcpBridge.start()
       .then((status) => sendResponse({ success: true, status }))
       .catch((error) => sendResponse({ success: false, error: error?.message || 'Reconnect failed' }));
+    return true;
+  } else if (message.action === 'mcpSaveToVault') {
+    mcpBridge.saveExportToVault(message.data || message, Boolean(message.downloadImages))
+      .then((result) => {
+        remember(message.data || message, true);
+        sendResponse({ success: true, ...result });
+      })
+      .catch((error) => {
+        remember(message.data || message, false);
+        sendResponse({ success: false, error: error?.message || 'Vault save failed' });
+      });
     return true;
   } else {
     Logger.warn('未知的消息类型:', message.action);

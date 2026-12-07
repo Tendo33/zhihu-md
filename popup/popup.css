@@ -322,8 +322,11 @@ html, body {
   font-size: var(--fs-sm);
 }
 
-@media (max-width: 339px) {
+@media (max-width: 367px) {
   html, body { width: 100%; }
+}
+
+@media (max-width: 339px) {
   .acts { grid-template-columns: 1fr; }
 }
 

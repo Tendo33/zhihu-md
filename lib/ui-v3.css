@@ -1,13 +1,13 @@
 /**
  * ui-v3.css — Linear / Raycast inspired refined utility design system
- * Shared foundation for popup, options, and future sibling extensions (zhihu / arxiv / journal).
- * Brand overrides only touch --brand-* via <html data-brand="zhihu|arxiv|journal">.
+ * Shared foundation for popup, options/settings, and sibling extensions (zhihu / arxiv / journal).
+ * Default brand is arXiv crimson; overrides only touch --brand-* via <html data-brand="zhihu|arxiv|journal">.
  * All text/surface pairs meet WCAG AA (>= 4.5:1) and non-text UI controls >= 3:1 in both Light & Dark.
  */
 
 :root {
   /* Typography */
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   --font-mono: ui-monospace, "SF Mono", SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
   --fs-2xs: 11px;
   --fs-xs: 12px;
@@ -90,7 +90,8 @@
   --brand-soft: #fdecec;
   --brand-text: #a11717;
   --brand-glow: rgba(179, 27, 27, 0.22);
-  --focus: var(--brand);
+  /* Neutral high-contrast focus ring (distinct from arXiv crimson & error red) */
+  --focus: #2563eb;
   --select: var(--brand);
   --select-on: var(--brand-on);
   --knob: #ffffff;
@@ -98,6 +99,7 @@
   /* Shadows */
   --shadow-1: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 1px rgba(15, 23, 42, 0.02);
   --shadow-2: 0 8px 24px -6px rgba(15, 23, 42, 0.12), 0 2px 6px -2px rgba(15, 23, 42, 0.05);
+  --shadow-3: var(--shadow-2);
   --shadow-btn: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 2px rgba(15, 23, 42, 0.14);
 }
 
@@ -110,7 +112,7 @@
   --brand-soft: rgba(21, 98, 214, 0.1);
   --brand-text: #1357c2;
   --brand-glow: rgba(21, 98, 214, 0.28);
-  --focus: #1562d6;
+  --focus: var(--brand);
 }
 
 [data-brand="journal"] {
@@ -171,6 +173,7 @@
 
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35);
   --shadow-2: 0 10px 28px -8px rgba(0, 0, 0, 0.65);
+  --shadow-3: var(--shadow-2);
   --shadow-btn: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 1px 2px rgba(0, 0, 0, 0.45);
   color-scheme: dark;
 }
@@ -190,9 +193,10 @@
   --brand: #14b8a6;
   --brand-hover: #2dd4bf;
   --brand-press: #0d9488;
-  --brand-on: #042f2e;
+  --brand-on: #041d1c;
   --brand-soft: rgba(20, 184, 166, 0.16);
   --brand-text: #5eead4;
+  --brand-glow: rgba(20, 184, 166, 0.34);
   --focus: #5eead4;
 }
 
@@ -243,6 +247,7 @@
 
     --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35);
     --shadow-2: 0 10px 28px -8px rgba(0, 0, 0, 0.65);
+    --shadow-3: var(--shadow-2);
     --shadow-btn: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 1px 2px rgba(0, 0, 0, 0.45);
     color-scheme: dark;
   }
@@ -262,9 +267,10 @@
     --brand: #14b8a6;
     --brand-hover: #2dd4bf;
     --brand-press: #0d9488;
-    --brand-on: #042f2e;
+    --brand-on: #041d1c;
     --brand-soft: rgba(20, 184, 166, 0.16);
     --brand-text: #5eead4;
+    --brand-glow: rgba(20, 184, 166, 0.34);
     --focus: #5eead4;
   }
 }
@@ -281,7 +287,7 @@ html, body {
   text-rendering: optimizeLegibility;
 }
 
-.hidden { display: none !important; }
+.hidden, [hidden] { display: none !important; }
 .sr-only {
   position: absolute;
   width: 1px;
@@ -320,6 +326,7 @@ html, body {
 .chip-toggle:focus-visible,
 .nav-item:focus-visible,
 .field:focus-visible,
+.switch input:focus-visible + span,
 .switch input:focus-visible + .slider {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
@@ -385,9 +392,9 @@ html, body {
   border: 2px solid currentColor;
   border-right-color: transparent;
   border-radius: 50%;
-  animation: zm-spin 0.75s linear infinite;
+  animation: ui-v3-spin 0.75s linear infinite;
 }
-@keyframes zm-spin { to { transform: rotate(1turn); } }
+@keyframes ui-v3-spin { to { transform: rotate(1turn); } }
 
 .icon-btn {
   width: var(--hit-min);
@@ -440,13 +447,14 @@ html, body {
   align-items: flex-start;
   gap: 9px;
   padding: 10px 12px;
+  margin: 0;
   border-radius: var(--r-md);
   border: 1px solid transparent;
   font-size: var(--fs-xs);
   line-height: 1.5;
-  animation: zm-fade var(--dur) var(--ease);
+  animation: ui-v3-fade var(--dur) var(--ease);
 }
-@keyframes zm-fade { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: none; } }
+@keyframes ui-v3-fade { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: none; } }
 .alert b { display: block; font-weight: 600; color: inherit; }
 .alert .x { margin-left: auto; display: flex; align-items: center; gap: 4px; flex: none; }
 .alert.ok { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
@@ -470,6 +478,7 @@ html, body {
   cursor: pointer;
   z-index: 1;
 }
+.switch > span,
 .switch .slider {
   position: absolute;
   inset: 0;
@@ -477,6 +486,7 @@ html, body {
   background: var(--text-disabled);
   transition: background-color var(--dur) var(--ease);
 }
+.switch > span::after,
 .switch .slider::after {
   content: "";
   position: absolute;
@@ -489,9 +499,11 @@ html, body {
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
   transition: transform var(--dur) var(--ease);
 }
+.switch input:checked + span,
 .switch input:checked + .slider {
   background: var(--select);
 }
+.switch input:checked + span::after,
 .switch input:checked + .slider::after {
   transform: translateX(16px);
   background: var(--knob);
@@ -501,6 +513,7 @@ html, body {
 .segmented {
   display: inline-flex;
   align-items: center;
+  margin: 0;
   padding: 3px;
   gap: 2px;
   border-radius: var(--r-md);
@@ -562,7 +575,7 @@ html, body {
 
 kbd {
   font: 500 var(--fs-2xs)/1 var(--font-mono);
-  padding: 3px 6px;
+  padding: 2px 6px;
   border: 1px solid var(--border);
   border-radius: var(--r-xs);
   background: var(--surface-2);

@@ -102,13 +102,108 @@ function normalizeCommentRow(row) {
   };
 }
 
+function parseLikeCount(raw) {
+  const text = String(raw || '').replace(/,/g, '').trim();
+  const match = text.match(/(\d+(?:\.\d+)?)\s*([kKwW万])?/);
+  if (!match) return 0;
+  const num = Number(match[1]);
+  if (!Number.isFinite(num)) return 0;
+  const unit = match[2];
+  if (unit === '万' || unit === 'w' || unit === 'W') return Math.round(num * 10000);
+  if (unit === 'k' || unit === 'K') return Math.round(num * 1000);
+  return Math.round(num);
+}
+
+function normalizeProfileHref(href) {
+  const raw = String(href || '').trim();
+  if (!raw) return '';
+  const m = raw.match(/(?:https?:\/\/www\.zhihu\.com)?(\/(?:people|org)\/[^/?#]+)/i);
+  return m ? `https://www.zhihu.com${m[1]}` : '';
+}
+
+/**
+ * Extract rendered comments directly from Zhihu DOM when /api/v4/comment_v5 is blocked by anti-bot checks.
+ * Pure DOM-injectable helper so unit tests can run with linkedom in Node.
+ * @param {Document|Element|null} doc
+ * @param {number} [limit]
+ * @returns {Array}
+ */
+export function extractCommentsFromDom(doc, limit = DEFAULT_MAX_COMMENTS) {
+  if (!doc || typeof doc.querySelectorAll !== 'function') return [];
+  const cap = normalizeCommentCount(limit);
+  const rows = [];
+  const seen = new Set();
+
+  const contentNodes = doc.querySelectorAll(
+    '.CommentContent, .CommentItemV2-content, [class*="CommentContent"]'
+  );
+  for (const contentEl of contentNodes) {
+    const content = htmlCommentToText(contentEl.innerHTML || contentEl.textContent || '');
+    if (!content) continue;
+    const item = contentEl.closest?.(
+      '[data-id], .CommentItemV2, .NestComment, [data-za-detail-view-element_name="Comment"], li'
+    ) || contentEl.parentElement;
+    if (!item) continue;
+
+    // Find author name + profile URL without picking up empty avatar anchors
+    let author = '';
+    let authorUrl = '';
+    const profileLinks = item.querySelectorAll('a[href*="/people/"], a[href*="/org/"], .UserLink-link');
+    for (const a of profileLinks) {
+      const url = normalizeProfileHref(a.getAttribute('href'));
+      const name = String(a.textContent || '').trim();
+      if (url && !authorUrl) authorUrl = url;
+      if (name && !author) {
+        author = name;
+        if (url) authorUrl = url;
+        break;
+      }
+    }
+    if (!author) author = '知乎用户';
+
+    let likes = 0;
+    const likeEl = item.querySelector(
+      'button[aria-label*="赞"], [class*="LikeButton"], .CommentItemV2-likeBtn'
+    );
+    if (likeEl) {
+      likes = parseLikeCount(likeEl.textContent || likeEl.getAttribute('aria-label'));
+    }
+
+    const timeEl = item.querySelector('time, .CommentItemV2-time, [class*="CommentTime"]');
+    const createdTime = String(timeEl?.textContent || '').trim();
+    const id = String(item.getAttribute?.('data-id') || '').trim();
+    const key = id || `${author}:${content.slice(0, 40)}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    rows.push({
+      id,
+      author,
+      authorUrl,
+      content,
+      likes,
+      createdTime,
+      childComments: [],
+    });
+    if (rows.length >= cap) break;
+  }
+
+  return rows;
+}
+
 /**
  * Fetch top root comments for an article, answer, or pin.
- * Gracefully returns [] if Zhihu returns an error or empty list.
- * @param {{ resourceType: string, resourceId: string, limit?: number, fetchImpl?: typeof fetch }} params
+ * Falls back to extracting already-rendered DOM comments if Zhihu's API rejects unsigned requests.
+ * @param {{ resourceType: string, resourceId: string, limit?: number, fetchImpl?: typeof fetch, doc?: Document|Element|null }} params
  * @returns {Promise<Array>}
  */
-export async function fetchTopComments({ resourceType, resourceId, limit = DEFAULT_MAX_COMMENTS, fetchImpl = fetch }) {
+export async function fetchTopComments({
+  resourceType,
+  resourceId,
+  limit = DEFAULT_MAX_COMMENTS,
+  fetchImpl = fetch,
+  doc = typeof document !== 'undefined' ? document : null,
+}) {
   const apiType = RESOURCE_MAP[resourceType];
   if (!apiType || !resourceId) return [];
   const cap = normalizeCommentCount(limit);
@@ -156,6 +251,10 @@ export async function fetchTopComments({ resourceType, resourceId, limit = DEFAU
     }
 
     if (endpointOk) break;
+  }
+
+  if (rows.length === 0 && doc) {
+    return extractCommentsFromDom(doc, cap);
   }
 
   return rows;

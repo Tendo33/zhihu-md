@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { parseHTML } from 'linkedom';
 import {
+  extractCommentsFromDom,
   fetchTopComments,
   formatCommentsMarkdown,
   htmlCommentToText,
@@ -59,10 +61,46 @@ assert.match(md, /\[热评网友\]\(https:\/\/www\.zhihu\.com\/people\/hot-user\
 assert.match(md, /补充一个细节 & 案例/);
 assert.match(md, /> \*\*作者本人\*\* 回复 \*\*热评网友\*\*（👍 12）：感谢补充！/);
 
-// Graceful degradation on API failure
+// Graceful degradation on API failure without DOM
 const failFetch = async () => ({ ok: false, status: 403 });
 const empty = await fetchTopComments({ resourceType: 'answers', resourceId: '999', fetchImpl: failFetch });
 assert.deepEqual(empty, []);
 assert.equal(formatCommentsMarkdown([]), '');
+
+// DOM fallback when Zhihu comment_v5 API returns 403/40362
+const { document: domDoc } = parseHTML(`
+  <div class="Comments-container">
+    <div data-id="dom-1">
+      <a href="/people/alice"><img src="avatar.png" /></a>
+      <a class="UserLink-link" href="https://www.zhihu.com/people/alice">Alice</a>
+      <div class="CommentContent"><p>API 被拦截时也能从 DOM 兜底提取！</p></div>
+      <span class="CommentTime">2026-12-06</span>
+      <button aria-label="赞同">1.2万</button>
+    </div>
+    <div data-id="dom-2">
+      <a href="/org/zhihu-team">知乎官方</a>
+      <div class="CommentContent"><p>第二条热评</p></div>
+      <button class="LikeButton">42</button>
+    </div>
+  </div>
+`);
+const domOnly = extractCommentsFromDom(domDoc, 10);
+assert.equal(domOnly.length, 2);
+assert.equal(domOnly[0].author, 'Alice');
+assert.equal(domOnly[0].authorUrl, 'https://www.zhihu.com/people/alice');
+assert.equal(domOnly[0].likes, 12000);
+assert.equal(domOnly[0].createdTime, '2026-12-06');
+assert.equal(domOnly[1].authorUrl, 'https://www.zhihu.com/org/zhihu-team');
+assert.equal(domOnly[1].likes, 42);
+
+const fallbackRows = await fetchTopComments({
+  resourceType: 'articles',
+  resourceId: '123',
+  limit: 10,
+  fetchImpl: failFetch,
+  doc: domDoc,
+});
+assert.equal(fallbackRows.length, 2);
+assert.match(formatCommentsMarkdown(fallbackRows), /\[Alice\]\(https:\/\/www\.zhihu\.com\/people\/alice\) · 👍 12000 · 2026-12-06/);
 
 console.log('comments tests passed');

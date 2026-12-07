@@ -225,7 +225,7 @@ export function createMcpBridge({
 
       // Reuse already-open tab with the same URL if available, otherwise open a background tab and close it after export
       let createdTabId = null;
-      let targetTabId = null;
+      let targetTabId;
       try {
         const existingTabs = typeof tabs.query === 'function' ? await tabs.query({ url: url.split('#')[0] }) : [];
         if (existingTabs && existingTabs.length > 0 && existingTabs[0].id != null) {

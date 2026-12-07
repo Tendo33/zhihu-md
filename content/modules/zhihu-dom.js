@@ -106,7 +106,7 @@ export function authorUrlFromApi(author) {
 }
 
 function canonicalProfileUrl(kind, token) {
-  let decoded = token;
+  let decoded;
   try {
     decoded = decodeURIComponent(token);
   } catch {

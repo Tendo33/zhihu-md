@@ -52,7 +52,7 @@ const fill = (text, subs) => String(text).replace(/\$(\d)/g, (_, i) => String(su
 
 /** @param {string} key  @param {...(string|number)} subs  $1..$n 替换值 */
 export function t(key, ...subs) {
-  let msg = '';
+  let msg;
   try { msg = globalThis.chrome?.i18n?.getMessage?.(key, subs.map(String)) || ''; } catch { msg = ''; }
   return msg || fill(ZH_FALLBACK[key] ?? key, subs);
 }

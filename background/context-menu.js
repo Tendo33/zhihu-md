@@ -58,7 +58,7 @@ export function isExportableLink(url) {
 
 /** Z85-01：菜单文字走 chrome.i18n（_locales 的 menu* 条目）；取不到时用中文 title 兜底 */
 export function menuTitle(item, getMessage = globalThis.chrome?.i18n?.getMessage?.bind(globalThis.chrome.i18n)) {
-  let msg = '';
+  let msg;
   try { msg = getMessage ? getMessage(item.messageKey) : ''; } catch { msg = ''; }
   return msg || item.title;
 }

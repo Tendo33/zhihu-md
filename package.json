@@ -39,7 +39,7 @@
     "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
     "archiver": "^7.0.1",
     "esbuild": "^0.25.10",
-    "eslint": "^8.57.1",
+    "eslint": "^10.16.0",
     "linkedom": "^0.18.12"
   },
   "overrides": {

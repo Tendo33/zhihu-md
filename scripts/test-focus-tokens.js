@@ -3,14 +3,11 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
-const v2 = read('lib/ui-v2.css');
-const DARK = [
-  '[data-theme=dark][data-brand=zhihu]{--brand:#60a5fa;--brand-hover:#82b8fb;--brand-press:#3b8ef5;--brand-on:#06142b;--brand-soft:#152a47;--brand-text:#7cb2ff;--focus:#93c5fd}',
-  ':root[data-brand=zhihu]:not([data-theme=light]){--brand:#60a5fa;--brand-hover:#82b8fb;--brand-press:#3b8ef5;--brand-on:#06142b;--brand-soft:#152a47;--brand-text:#7cb2ff;--focus:#93c5fd}',
-];
-for (const line of DARK) assert.ok(v2.split('\n').includes(line), `ui-v2.css 应有整行：${line}`);
-assert.match(v2, /--focus:var\(--brand\);/, '浅色 --focus 不变');
-const css = { 'lib/ui-v2.css': v2, 'popup/popup.css': read('popup/popup.css'), 'options/options.css': read('options/options.css') };
+const v3 = read('lib/ui-v3.css');
+assert.match(v3, /\[data-theme="dark"\]\[data-brand="zhihu"\][\s\S]*?--focus:\s*#93c5fd;/);
+assert.match(v3, /:root\[data-brand="zhihu"\]:not\(\[data-theme="light"\]\)[\s\S]*?--focus:\s*#93c5fd;/);
+assert.match(v3, /--focus:\s*var\(--brand\);/, '浅色 --focus 指向 --brand');
+const css = { 'lib/ui-v3.css': v3, 'popup/popup.css': read('popup/popup.css'), 'options/options.css': read('options/options.css') };
 for (const [f, s] of Object.entries(css)) {
   for (const m of s.matchAll(/([^{}]*focus[^{}]*)\{([^}]*)\}/g)) {
     const body = m[2];
@@ -20,15 +17,14 @@ for (const [f, s] of Object.entries(css)) {
     if (/outline\s*:\s*2px/.test(body)) assert.match(body, /outline\s*:\s*2px solid var\(--focus(-ring)?\)/, `${f} ${m[1].trim()}`);
   }
 }
-assert.match(css['options/options.css'], /--focus-ring: var\(--focus\);/);
 console.log('focus token tests passed');
-// L-07 悬浮球：深色 --focus-ring #93c5fd（≠ --accent #60a5fa），单层 2px outline、偏移 2px；
+// 悬浮球：深色 --focus-ring #93c5fd（≠ --accent #60a5fa），单层 2px outline、偏移 2px；
 // 聚焦规则里不写 box-shadow，收边状态的 :focus-visible 也不并进换投影的规则组
 const ct = read('content/content.css');
 const darkBall = ct.match(/html\[data-theme="dark"\] #zhihu-md-floating-ball \{([^}]*)\}/)[1];
 assert.match(darkBall, /--focus-ring: #93c5fd;/, '悬浮球深色 --focus-ring');
 assert.match(darkBall, /--accent: #60a5fa;/);
-assert.match(ct, /\n {2}--focus-ring: #0a5fd1;\n/, '浅色 --focus-ring 不变');
+assert.match(ct, /\n {2}--focus-ring: #1562d6;\n/, '浅色 --focus-ring 与 v3 品牌色一致');
 const ballFv = ct.match(/#zhihu-md-floating-ball#zhihu-md-floating-ball:focus-visible \{([^}]*)\}/)[1];
 assert.match(ballFv, /outline: 2px solid var\(--focus-ring\) !important;/);
 assert.match(ballFv, /outline-offset: 2px !important;/);

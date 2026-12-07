@@ -1,12 +1,26 @@
 import { createLogger } from '../lib/logger.js';
 import { capAnswerCount, normalizeAnswerCount, MAX_ANSWER_LIMIT, MIN_ANSWER_NOTE } from '../lib/answer-limit.js';
 import { DEFAULT_IMAGE_DIR, normalizeImageDir } from '../lib/image-pack.js';
+import {
+  DEFAULT_EXPORT_OPTIONS,
+  buildFrontMatter,
+  normalizeCommentCount,
+  normalizeFilenameTemplate,
+  normalizeFrontMatterStyle,
+  renderFilename,
+} from '../lib/export-options.js';
+import {
+  DEFAULT_MCP_PORT,
+  MCP_STORAGE_DEFAULTS,
+  buildMcpClientConfig,
+  generateMcpToken,
+  normalizeMcpPort,
+} from '../lib/mcp-protocol.js';
 import { applyI18n, msg } from '../lib/page-i18n.js';
 import { OPTIONS_I18N } from './i18n-map.js';
 
 const Logger = createLogger('[Zhihu-MD Options]');
 
-// 文字走 _locales（chrome.i18n），取不到时回退中文（与 zh_CN/messages.json 一致）
 const IMAGE_DIR_ERRORS = {
   too_long: () => msg('optImageDirErrTooLong', '最多 32 个字符'),
   charset: () => msg('optImageDirErrCharset', '只能用文字、数字、下划线、短横线和点'),
@@ -18,7 +32,6 @@ const imageDirNote = (error) => {
   const reason = IMAGE_DIR_ERRORS[error] ? IMAGE_DIR_ERRORS[error]() : msg('optImageDirErrOther', '请换一个');
   return msg('optImageDirNotAllowed', '不允许使用：$1', reason);
 };
-/** answer-limit.js 返回的是中文提示；按界面语言换成对应文案（中文界面与原文一致） */
 function localizeCountNote(note) {
   if (!note) return '';
   if (note === MIN_ANSWER_NOTE) return msg('optCountMin', MIN_ANSWER_NOTE);
@@ -28,13 +41,20 @@ const savedText = () => msg('optSaved', '✓ 已保存');
 const saveFailedText = () => msg('optSaveFailed', '未能保存，请再试一次');
 const imageDirNotSavedText = () => msg('optImageDirNotSaved', '图片文件夹名未保存');
 
-/** 「图片文件夹」只在开启「下载图片到本地」时才有用：关闭时整行变淡、输入框禁用 */
 function syncImageDirState() {
   const input = document.getElementById('imageDir');
   if (!input) return;
   const enabled = Boolean(document.getElementById('downloadImages')?.checked);
   input.disabled = !enabled;
   document.getElementById('row-imageDir')?.classList.toggle('is-disabled', !enabled);
+}
+
+function syncCommentsState() {
+  const input = document.getElementById('maxComments');
+  if (!input) return;
+  const enabled = Boolean(document.getElementById('includeComments')?.checked);
+  input.disabled = !enabled;
+  document.getElementById('row-maxComments')?.classList.toggle('is-disabled', !enabled);
 }
 
 // 每个提示各用一套定时器。同一帧里更新两条提示时不能互相取消。
@@ -49,8 +69,7 @@ function cancelNote(note) {
 }
 
 /**
- * 设计复核 S6：同一条提示连续出现时读屏也要再播报。
- * 先清空，下一帧再写入，live region 才会认为内容变了。
+ * 同一条提示连续出现时读屏也要再播报：先清空，下一帧再写入。
  */
 export function announceNote(note, text) {
   note.textContent = '';
@@ -80,35 +99,108 @@ function storageFailed() {
   return Boolean(chrome.runtime?.lastError);
 }
 
+function getSelectedFrontMatterStyle() {
+  const checked = document.querySelector('input[name="frontMatterStyle"]:checked');
+  return normalizeFrontMatterStyle(checked?.value);
+}
+
+function updateLivePreviews() {
+  const fnEl = document.getElementById('filename-preview');
+  const tplInput = document.getElementById('filenameTemplate');
+  if (fnEl && tplInput) {
+    fnEl.textContent = renderFilename(tplInput.value, {
+      title: '如何用 Markdown 整理阅读笔记',
+      author: '示例作者',
+      type: 'column',
+    });
+  }
+
+  const fmEl = document.getElementById('frontmatter-preview');
+  if (fmEl) {
+    const style = getSelectedFrontMatterStyle();
+    const customTags = document.getElementById('customTags')?.value || '';
+    fmEl.textContent = buildFrontMatter({
+      title: '如何用 Markdown 整理阅读笔记',
+      author: '示例作者',
+      authorUrl: 'https://www.zhihu.com/people/example',
+      url: 'https://zhuanlan.zhihu.com/p/123456',
+      createdTime: '2026-10-20 09:30',
+      type: 'column',
+    }, { frontMatterStyle: style, customTags }).trim();
+  }
+}
+
+function updateMcpConfigPreview() {
+  const codeEl = document.getElementById('mcp-config-json');
+  if (!codeEl) return;
+  const port = normalizeMcpPort(document.getElementById('mcpPort')?.value).port;
+  const token = document.getElementById('mcpToken')?.value || '';
+  codeEl.textContent = buildMcpClientConfig({ port, token });
+}
+
 function saveOptions() {
   const showFloatingBall = document.getElementById('showFloatingBall').checked;
   const { value: validCount, note: countNote } = normalizeAnswerCount(document.getElementById('maxAnswerCount').value);
   const downloadImages = document.getElementById('downloadImages').checked;
+  const includeComments = Boolean(document.getElementById('includeComments')?.checked);
+  const maxComments = normalizeCommentCount(document.getElementById('maxComments')?.value);
+  const frontMatterStyle = getSelectedFrontMatterStyle();
+  const customTags = String(document.getElementById('customTags')?.value || '').trim();
 
   document.getElementById('maxAnswerCount').value = validCount;
+  const maxCmtEl = document.getElementById('maxComments');
+  if (maxCmtEl) maxCmtEl.value = maxComments;
   syncImageDirState();
+  syncCommentsState();
+  updateLivePreviews();
 
-  // 不写 imageDir。另一个设置页里改过文件夹后，这里的旧输入框不能把它盖回去。
+  // 不写 imageDir 与 filenameTemplate（独立校验保存）
   chrome.storage.sync.set({
-    showFloatingBall: showFloatingBall,
+    showFloatingBall,
     maxAnswerCount: validCount,
-    downloadImages: downloadImages
+    downloadImages,
+    includeComments,
+    maxComments,
+    frontMatterStyle,
+    customTags,
   }, () => {
     if (storageFailed()) {
       showStatus(saveFailedText(), true);
       return;
     }
-    Logger.info('设置已保存:', { showFloatingBall, maxAnswerCount: validCount, downloadImages });
-    // 设计 M3：页脚左侧「✓ 已保存」，2.5 秒后淡出；被上限或下限改值时在数字框下方留一行警示，保留到下次修改
+    Logger.info('设置已保存:', { showFloatingBall, maxAnswerCount: validCount, downloadImages, includeComments, maxComments, frontMatterStyle });
     const note = document.getElementById('note-maxAnswerCount');
     if (note) announceNote(note, localizeCountNote(countNote));
     showStatus(savedText());
   });
 }
 
+function saveFilenameTemplate() {
+  const input = document.getElementById('filenameTemplate');
+  const note = document.getElementById('note-filenameTemplate');
+  if (!input) return;
+  const res = normalizeFilenameTemplate(input.value);
+  if (res.error) {
+    const errText = res.error === 'slash'
+      ? msg('optTplErrSlash', '文件名模板不能包含路径分隔符')
+      : msg('optTplErrTooLong', '模板最多 120 个字符');
+    if (note) announceNote(note, errText);
+    input.classList.add('is-invalid');
+    showStatus(errText, true);
+    return;
+  }
+  input.classList.remove('is-invalid');
+  if (note) announceNote(note, '');
+  input.value = res.template;
+  updateLivePreviews();
+  chrome.storage.sync.set({ filenameTemplate: res.template }, () => {
+    if (storageFailed()) { showStatus(saveFailedText(), true); return; }
+    showStatus(savedText());
+  });
+}
+
 // 读取完成前用户已经改过文件夹，就不能再用存储里的旧值盖掉。
 let imageDirDirty = false;
-// 第一次离开输入框之前不报错。报过错之后，改对了立刻消掉。
 let imageDirBlurred = false;
 
 function setImageDirFeedback(message, committed = false) {
@@ -125,31 +217,6 @@ function setImageDirFeedback(message, committed = false) {
   const ids = (input.getAttribute('aria-describedby') || '').split(/\s+/).filter((id) => id && id !== errorId);
   if (invalid && errorId) ids.push(errorId);
   input.setAttribute('aria-describedby', ids.join(' '));
-}
-
-function restoreOptions() {
-  chrome.storage.sync.get({
-    showFloatingBall: true,
-    maxAnswerCount: 20,
-    downloadImages: false,
-    imageDir: DEFAULT_IMAGE_DIR
-  }, (items) => {
-    if (storageFailed()) return;
-    Logger.info('已读取设置:', items);
-    document.getElementById('showFloatingBall').checked = items.showFloatingBall;
-    document.getElementById('maxAnswerCount').value = capAnswerCount(items.maxAnswerCount);
-    document.getElementById('downloadImages').checked = items.downloadImages;
-    syncImageDirState();
-    const dirInput = document.getElementById('imageDir');
-    if (!dirInput || imageDirDirty) return;
-    const normalized = normalizeImageDir(items.imageDir);
-    if (!normalized.error) {
-      dirInput.value = normalized.dir;
-      return;
-    }
-    dirInput.value = String(items.imageDir ?? '');
-    setImageDirFeedback(imageDirNote(normalized.error), true);
-  });
 }
 
 function validateImageDir() {
@@ -172,7 +239,6 @@ function saveImageDir() {
   }
   setImageDirFeedback('', true);
   chrome.storage.sync.set({ imageDir: imageDir.dir }, () => {
-    // 失焦之后又改过：这次回调是旧值的，不能把新的提示清掉。
     if (input.value !== submitted) return;
     if (storageFailed()) {
       setImageDirFeedback(saveFailedText(), true);
@@ -186,20 +252,235 @@ function saveImageDir() {
   });
 }
 
+// --- MCP Local Bridge settings (stored in chrome.storage.local, never synced across devices) ---
+function renderMcpStatus(status) {
+  const st = status?.state || 'disabled';
+  const banner = document.getElementById('mcp-status-banner');
+  const titleEl = document.getElementById('mcp-status-title');
+  const descEl = document.getElementById('mcp-status-desc');
+  const dot = document.getElementById('sidebar-mcp-dot');
+  if (banner) banner.dataset.state = st;
+  if (dot) dot.dataset.state = st;
+  if (!titleEl || !descEl) return;
+
+  if (st === 'connected') {
+    titleEl.textContent = msg('optMcpStateConnected', '已连接到本机 MCP Server');
+    descEl.textContent = `ws://127.0.0.1:${status.port || DEFAULT_MCP_PORT} · Agent 可随时调用`;
+  } else if (st === 'connecting') {
+    titleEl.textContent = msg('optMcpStateConnecting', '正在连接本机 MCP Server…');
+    descEl.textContent = `ws://127.0.0.1:${status.port || DEFAULT_MCP_PORT}`;
+  } else if (st === 'error') {
+    titleEl.textContent = msg('optMcpStateError', '未检测到本机 MCP Server');
+    descEl.textContent = status.lastError || msg('optMcpStateErrorDesc', '请确认已在 Claude Code / Cursor 中配置并启动 node mcp/bin.js');
+  } else {
+    titleEl.textContent = msg('optMcpStateDisabled', '未启用本地桥接');
+    descEl.textContent = msg('optMcpStateDisabledDesc', '仅在本机 127.0.0.1 通信，零额外浏览器权限');
+  }
+}
+
+function pollMcpStatus() {
+  if (!chrome.runtime?.sendMessage) return;
+  try {
+    Promise.resolve(chrome.runtime.sendMessage({ action: 'mcpGetStatus' }))
+      .then((res) => { if (res?.status) renderMcpStatus(res.status); })
+      .catch(() => {});
+  } catch { /* non-extension env */ }
+}
+
+function saveMcpOptions({ regenToken = false } = {}) {
+  if (!chrome.storage?.local?.set) return;
+  const enabled = Boolean(document.getElementById('mcpEnabled')?.checked);
+  const portInput = document.getElementById('mcpPort');
+  const portNote = document.getElementById('note-mcpPort');
+  const tokenInput = document.getElementById('mcpToken');
+  const parsedPort = normalizeMcpPort(portInput?.value);
+
+  if (parsedPort.error) {
+    if (portNote) announceNote(portNote, msg('optMcpPortErr', '端口需在 1024–65535 之间，已重置为 17389'));
+  } else if (portNote) {
+    announceNote(portNote, '');
+  }
+  if (portInput) portInput.value = parsedPort.port;
+
+  let token = tokenInput?.value?.trim() || '';
+  if (regenToken || (enabled && !token)) {
+    token = generateMcpToken();
+    if (tokenInput) tokenInput.value = token;
+  }
+
+  updateMcpConfigPreview();
+  chrome.storage.local.set({
+    mcpEnabled: enabled,
+    mcpPort: parsedPort.port,
+    mcpToken: token,
+  }, () => {
+    if (storageFailed()) { showStatus(saveFailedText(), true); return; }
+    showStatus(savedText());
+    setTimeout(pollMcpStatus, 250);
+  });
+}
+
+function restoreMcpOptions() {
+  if (!chrome.storage?.local?.get) {
+    updateMcpConfigPreview();
+    return;
+  }
+  chrome.storage.local.get({ ...MCP_STORAGE_DEFAULTS }, (items) => {
+    if (storageFailed()) return;
+    const enabledEl = document.getElementById('mcpEnabled');
+    const portEl = document.getElementById('mcpPort');
+    const tokenEl = document.getElementById('mcpToken');
+    if (enabledEl) enabledEl.checked = Boolean(items.mcpEnabled);
+    if (portEl) portEl.value = normalizeMcpPort(items.mcpPort).port;
+    let token = items.mcpToken || '';
+    if (!token) {
+      token = generateMcpToken();
+      chrome.storage.local.set({ mcpToken: token });
+    }
+    if (tokenEl) tokenEl.value = token;
+    updateMcpConfigPreview();
+    pollMcpStatus();
+  });
+}
+
+function restoreOptions() {
+  chrome.storage.sync.get({
+    showFloatingBall: true,
+    maxAnswerCount: 20,
+    downloadImages: false,
+    imageDir: DEFAULT_IMAGE_DIR,
+    ...DEFAULT_EXPORT_OPTIONS,
+  }, (items) => {
+    if (storageFailed()) return;
+    Logger.info('已读取设置:', items);
+    document.getElementById('showFloatingBall').checked = items.showFloatingBall;
+    document.getElementById('maxAnswerCount').value = capAnswerCount(items.maxAnswerCount);
+    document.getElementById('downloadImages').checked = items.downloadImages;
+    const incCmt = document.getElementById('includeComments');
+    if (incCmt) incCmt.checked = Boolean(items.includeComments);
+    const maxCmt = document.getElementById('maxComments');
+    if (maxCmt) maxCmt.value = normalizeCommentCount(items.maxComments);
+    const tplEl = document.getElementById('filenameTemplate');
+    if (tplEl) tplEl.value = normalizeFilenameTemplate(items.filenameTemplate).template;
+    const tagsEl = document.getElementById('customTags');
+    if (tagsEl) tagsEl.value = String(items.customTags || '');
+    const style = normalizeFrontMatterStyle(items.frontMatterStyle);
+    const radio = document.querySelector(`input[name="frontMatterStyle"][value="${style}"]`);
+    if (radio) radio.checked = true;
+
+    syncImageDirState();
+    syncCommentsState();
+    updateLivePreviews();
+
+    const dirInput = document.getElementById('imageDir');
+    if (dirInput && !imageDirDirty) {
+      const normalized = normalizeImageDir(items.imageDir);
+      if (!normalized.error) {
+        dirInput.value = normalized.dir;
+      } else {
+        dirInput.value = String(items.imageDir ?? '');
+        setImageDirFeedback(imageDirNote(normalized.error), true);
+      }
+    }
+  });
+  restoreMcpOptions();
+}
+
+// --- Sidebar tab switching + hash deep-linking ---
+function activateTab(tabName) {
+  const valid = ['general', 'export', 'mcp', 'about'];
+  const target = valid.includes(tabName) ? tabName : 'general';
+  document.querySelectorAll('.nav-item').forEach((btn) => {
+    const active = btn.dataset.tab === target;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  document.querySelectorAll('.panel').forEach((panel) => {
+    panel.classList.toggle('is-active', panel.dataset.panel === target);
+  });
+  if (target === 'mcp') pollMcpStatus();
+}
+
+document.querySelectorAll('.nav-item').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const tab = btn.dataset.tab;
+    activateTab(tab);
+    try { history.replaceState(null, '', `#${tab}`); } catch { /* ignore */ }
+  });
+});
+
+function initHashTab() {
+  const hash = String(globalThis.window?.location?.hash || '').replace(/^#/, '');
+  if (hash) activateTab(hash);
+}
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('hashchange', initHashTab);
+}
+initHashTab();
+
+// Event bindings
 document.addEventListener('DOMContentLoaded', restoreOptions);
-document.getElementById('showFloatingBall').addEventListener('change', saveOptions);
-document.getElementById('maxAnswerCount').addEventListener('change', saveOptions);
-document.getElementById('downloadImages').addEventListener('change', saveOptions);
+document.getElementById('showFloatingBall')?.addEventListener('change', saveOptions);
+document.getElementById('maxAnswerCount')?.addEventListener('change', saveOptions);
+document.getElementById('downloadImages')?.addEventListener('change', saveOptions);
+document.getElementById('includeComments')?.addEventListener('change', saveOptions);
+document.getElementById('maxComments')?.addEventListener('change', saveOptions);
+document.getElementById('customTags')?.addEventListener('input', updateLivePreviews);
+document.getElementById('customTags')?.addEventListener('change', saveOptions);
+document.querySelectorAll('input[name="frontMatterStyle"]').forEach((r) => {
+  r.addEventListener('change', saveOptions);
+});
+
+const tplInput = document.getElementById('filenameTemplate');
+if (tplInput) {
+  tplInput.addEventListener('input', updateLivePreviews);
+  tplInput.addEventListener('change', saveFilenameTemplate);
+}
+document.querySelectorAll('.preset-chip').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    if (!tplInput) return;
+    tplInput.value = btn.dataset.tpl || '{title}';
+    saveFilenameTemplate();
+  });
+});
+
 const imageDirInput = document.getElementById('imageDir');
 if (imageDirInput) {
   imageDirInput.addEventListener('input', validateImageDir);
   imageDirInput.addEventListener('change', saveImageDir);
 }
 
+// MCP Bridge controls
+document.getElementById('mcpEnabled')?.addEventListener('change', () => saveMcpOptions());
+document.getElementById('mcpPort')?.addEventListener('change', () => saveMcpOptions());
+document.getElementById('mcp-regen-token')?.addEventListener('click', () => saveMcpOptions({ regenToken: true }));
+document.getElementById('mcp-copy-token')?.addEventListener('click', async () => {
+  const val = document.getElementById('mcpToken')?.value || '';
+  if (!val) return;
+  try {
+    await navigator.clipboard.writeText(val);
+    showStatus(msg('optCopied', '✓ 已复制'));
+  } catch { /* ignore */ }
+});
+document.getElementById('mcp-copy-config')?.addEventListener('click', async () => {
+  const text = document.getElementById('mcp-config-json')?.textContent || '';
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    showStatus(msg('optCopied', '✓ 已复制'));
+  } catch { /* ignore */ }
+});
+document.getElementById('mcp-reconnect-btn')?.addEventListener('click', () => {
+  if (!chrome.runtime?.sendMessage) return;
+  Promise.resolve(chrome.runtime.sendMessage({ action: 'mcpReconnect' }))
+    .then((res) => { if (res?.status) renderMcpStatus(res.status); })
+    .catch(() => {});
+});
 
 applyI18n(OPTIONS_I18N);
+updateLivePreviews();
+updateMcpConfigPreview();
 
-// Z11：版本号从 manifest 读取，不再写死
 try {
   const versionEl = document.getElementById('app-version');
   if (versionEl && typeof chrome !== 'undefined' && chrome.runtime?.getManifest) {

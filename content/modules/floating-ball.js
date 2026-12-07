@@ -7,6 +7,8 @@ import { ArticleExporter } from './exporters/article.js';
 import { FeedExporter } from './exporters/feed.js';
 import { HotExporter } from './exporters/hot.js';
 import { QuestionExporter } from './exporters/question.js';
+import { PinExporter } from './exporters/pin.js';
+import { CollectionExporter } from './exporters/collection.js';
 import { PageDetector } from './detector.js';
 import { copyText, copyTextLater } from '../../lib/clipboard.js';
 import { selectionToMarkdown } from './selection-md.js';
@@ -180,7 +182,7 @@ export const FloatingBall = {
     const settings = await this.getSettings();
     const downloadImages = settings.downloadImages;
 
-    if (pageType === 'question' || pageType === 'home' || pageType === 'follow') {
+    if (pageType === 'question' || pageType === 'home' || pageType === 'follow' || pageType === 'collection' || pageType === 'column-list') {
       this.setMessage(ball, t('ballLoadingContent'));
     } else if (pageType === 'hot') {
       this.setMessage(ball, t('ballExportingHot'));
@@ -192,6 +194,10 @@ export const FloatingBall = {
       let result;
       if (pageType === 'question') {
         result = await QuestionExporter.exportMultipleAnswers(downloadImages);
+      } else if (pageType === 'pin') {
+        result = await PinExporter.exportPin(downloadImages);
+      } else if (pageType === 'collection' || pageType === 'column-list') {
+        result = await CollectionExporter.exportCollection(pageType);
       } else if (pageType === 'home' || pageType === 'follow') {
         result = await FeedExporter.exportFeedItems(pageType);
       } else if (pageType === 'hot') {
@@ -292,6 +298,8 @@ export const FloatingBall = {
       const pageType = PageDetector.detectPageType();
       let result;
       if (pageType === 'question') result = await QuestionExporter.exportMultipleAnswers();
+      else if (pageType === 'pin') result = await PinExporter.exportPin(false);
+      else if (pageType === 'collection' || pageType === 'column-list') result = await CollectionExporter.exportCollection(pageType);
       else if (pageType === 'home' || pageType === 'follow') result = await FeedExporter.exportFeedItems(pageType);
       else if (pageType === 'hot') result = await HotExporter.exportHotList();
       else result = await ArticleExporter.exportMarkdown(false);

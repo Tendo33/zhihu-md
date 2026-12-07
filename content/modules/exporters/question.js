@@ -4,6 +4,13 @@
  */
 
 import { capAnswerCount } from '../../../lib/answer-limit.js';
+import {
+  DEFAULT_EXPORT_OPTIONS,
+  DEFAULT_FILENAME_TEMPLATE,
+  buildFrontMatter,
+  normalizeFrontMatterStyle,
+  renderFilename,
+} from '../../../lib/export-options.js';
 import { failureResult } from '../../../lib/failure-reason.js';
 import { DEFAULT_IMAGE_DIR, normalizeImageDir } from '../../../lib/image-pack.js';
 import { partialHint, partialText } from '../../../lib/partial-export.js';
@@ -125,23 +132,34 @@ export const QuestionExporter = {
     }
   },
 
-  async exportMultipleAnswers(downloadImages = false) {
+  async exportMultipleAnswers(downloadImages = false, overrides = {}) {
     const pageType = PageDetector.detectPageType();
     if (pageType !== 'question') {
-      return ArticleExporter.exportMarkdown(downloadImages);
+      return ArticleExporter.exportMarkdown(downloadImages, overrides);
     }
 
     try {
       let maxAnswerCount = CONSTANTS.DEFAULTS.MAX_ANSWER_COUNT;
       let imageDir = DEFAULT_IMAGE_DIR;
+      let exportOpts = { ...DEFAULT_EXPORT_OPTIONS };
       try {
         const settings = await new Promise((resolve) => {
-          chrome.storage.sync.get({ maxAnswerCount: 20, imageDir: DEFAULT_IMAGE_DIR }, resolve);
+          chrome.storage.sync.get({
+            maxAnswerCount: 20,
+            imageDir: DEFAULT_IMAGE_DIR,
+            ...DEFAULT_EXPORT_OPTIONS,
+          }, resolve);
         });
         maxAnswerCount = capAnswerCount(settings.maxAnswerCount); // 旧值或同步来的大数字也截到 1000
         imageDir = normalizeImageDir(settings.imageDir).dir;
+        exportOpts = { ...exportOpts, ...settings };
       } catch {
         // Use default
+      }
+      if (overrides && typeof overrides === 'object') {
+        if (overrides.maxAnswerCount != null) maxAnswerCount = capAnswerCount(overrides.maxAnswerCount);
+        if (overrides.imageDir) imageDir = normalizeImageDir(overrides.imageDir).dir;
+        exportOpts = { ...exportOpts, ...overrides };
       }
 
       const questionId = window.location.pathname.match(/\/question\/(\d+)/)?.[1] || '';
@@ -224,7 +242,16 @@ export const QuestionExporter = {
         return failureResult();
       }
 
-      let markdown = `---
+      const useCustomFm = normalizeFrontMatterStyle(exportOpts.frontMatterStyle) === 'obsidian' || Boolean(exportOpts.customTags);
+      let markdown = useCustomFm
+        ? `${buildFrontMatter({
+          title,
+          url: window.location.href,
+          date,
+          type: 'question',
+          extra: { answer_count: answers.length, ...(truncated ? { truncated: true } : {}) },
+        }, exportOpts)}# ${title}\n\n`
+        : `---
 title: ${yamlQuote(title)}
 url: ${yamlQuote(window.location.href)}
 date: ${date}
@@ -270,12 +297,19 @@ ${answer.content}
       const images = downloadImages && turndownService.imageCollector
         ? turndownService.imageCollector.images
         : [];
+      const customTpl = exportOpts.filenameTemplate && exportOpts.filenameTemplate !== DEFAULT_FILENAME_TEMPLATE;
+      const filename = customTpl
+        ? renderFilename(exportOpts.filenameTemplate, { title, author: 'zhihu', type: 'question' })
+        : `${cleanFilename(title)}_多回答.md`;
 
       return {
         success: true,
         data: {
           content: markdown,
-          filename: cleanFilename(title) + '_多回答.md',
+          filename,
+          title,
+          author: '知乎',
+          type: 'question',
           images,
           downloadImages: downloadImages && images.length > 0,
           imageDir,

@@ -36,6 +36,10 @@ const feedbackOpen = $('feedback-open'); // 设计复核 935b5b5：部分导出�
 const exportBtn = $('export-btn');
 const copyBtn = $('copy-btn');
 const settingsBtn = $('settings-btn');
+const mcpPill = $('mcp-pill');
+const quickBar = $('quick-bar');
+const quickImagesBtn = $('quick-images');
+const quickCommentsBtn = $('quick-comments');
 const exportLabel = exportBtn.querySelector('.label');
 const copyLabel = copyBtn.querySelector('.label');
 
@@ -46,11 +50,15 @@ const TYPE_LABEL = {
   column: [msg('popBadgeColumn', '知乎专栏'), msg('popLabelColumn', '专栏文章')],
   answer: [msg('popBadgeAnswer', '知乎回答'), msg('popLabelAnswer', '回答')],
   question: [msg('popBadgeQuestion', '知乎问题'), msg('popLabelQuestion', '问题')],
+  pin: [msg('popBadgePin', '知乎想法'), msg('popLabelPin', '想法')],
+  collection: [msg('popBadgeCollection', '知乎收藏'), msg('popLabelCollection', '收藏夹')],
+  'column-list': [msg('popBadgeColumnList', '专栏目录'), msg('popLabelColumnList', '文章列表')],
   home: [msg('popBadgeHome', '知乎首页'), msg('popLabelHome', '首页推荐')],
   follow: [msg('popBadgeFollow', '知乎关注'), msg('popLabelFollow', '关注动态')],
   hot: [msg('popBadgeHot', '知乎热榜'), msg('popLabelHot', '热榜')],
 };
 let pageBadge = msg('popBadgePage', '知乎页面');
+let currentPageType = null;
 let lastDownloadId = null;
 let retryMode = false;
 
@@ -144,7 +152,20 @@ function setImageLine(id, text, withReason = false) {
   }
 }
 
+const IMAGE_CAPABLE_TYPES = new Set(['column', 'answer', 'question', 'pin']);
+const COMMENT_CAPABLE_TYPES = new Set(['column', 'answer', 'pin']);
+
+function syncQuickBarVisibility(type) {
+  if (!quickBar) return;
+  const showImg = IMAGE_CAPABLE_TYPES.has(type);
+  const showCmt = COMMENT_CAPABLE_TYPES.has(type);
+  if (quickImagesBtn) quickImagesBtn.classList.toggle('hidden', !showImg);
+  if (quickCommentsBtn) quickCommentsBtn.classList.toggle('hidden', !showCmt);
+  quickBar.classList.toggle('hidden', !showImg && !showCmt);
+}
+
 function showArticleInfo(info) {
+  currentPageType = info.type;
   const [badge, label] = TYPE_LABEL[info.type] || [msg('popBadgePage', '知乎页面'), msg('popLabelPage', '页面')];
   pageBadge = badge;
   updateStatus('idle', badge);
@@ -155,13 +176,16 @@ function showArticleInfo(info) {
   authorWrap.classList.toggle('hidden', !info.author);
   articleInfo.classList.remove('hidden');
   errorMessage.classList.add('hidden');
+  syncQuickBarVisibility(info.type);
   setExportActionsEnabled(true);
 }
 
 /** 非知乎页、不支持的知乎页：空状态卡，按钮置灰 */
 function showUnsupported(desc) {
+  currentPageType = null;
   articleInfo.classList.add('hidden');
-  errorMessage.querySelector('.empty-desc').textContent = desc || msg('popUnsupportedDesc', '请打开知乎的问题、回答、专栏文章、首页、关注或热榜页');
+  if (quickBar) quickBar.classList.add('hidden');
+  errorMessage.querySelector('.empty-desc').textContent = desc || msg('popUnsupportedDesc', '请打开知乎的问题、回答、专栏文章、想法、收藏夹、首页、关注或热榜页');
   errorMessage.classList.remove('hidden');
   updateStatus('idle', msg('popStatusUnsupported', '不支持此页面'));
   setExportActionsEnabled(false, msg('popUnsupportedTitle', '这个页面不支持导出'));
@@ -359,22 +383,58 @@ function renderFooter() {
   }
 }
 
+function refreshMcpStatus() {
+  if (!mcpPill || !chrome.runtime?.sendMessage) return;
+  try {
+    Promise.resolve(chrome.runtime.sendMessage({ action: 'mcpGetStatus' }))
+      .then((res) => {
+        const st = res?.status?.state || 'disabled';
+        mcpPill.dataset.state = st;
+        const labels = {
+          connected: msg('popMcpConnected', 'MCP 已连接'),
+          connecting: msg('popMcpConnecting', 'MCP 连接中'),
+          error: msg('popMcpError', 'MCP 未连接'),
+          disabled: msg('popMcpAria', 'Agent / MCP 桥接设置'),
+        };
+        mcpPill.title = labels[st] || labels.disabled;
+      })
+      .catch(() => {});
+  } catch { /* mock env */ }
+}
+
+function syncQuickToggles() {
+  if (!chrome.storage?.sync?.get) return;
+  try {
+    chrome.storage.sync.get({ downloadImages: false, includeComments: false }, (s) => {
+      if (quickImagesBtn) quickImagesBtn.setAttribute('aria-pressed', s.downloadImages ? 'true' : 'false');
+      if (quickCommentsBtn) quickCommentsBtn.setAttribute('aria-pressed', s.includeComments ? 'true' : 'false');
+    });
+  } catch { /* mock env */ }
+}
+
 async function init() {
   applyI18n(POPUP_I18N);
   renderFooter();
+  refreshMcpStatus();
+  syncQuickToggles();
   renderRecent().catch(() => {});
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab || !tab.url) { showUnsupported(); return; }
     const f = checkUrlType(tab.url);
     if (!f || !f.isZhihu) { showUnsupported(); return; }
-    let type = null;
-    if (f.isColumn) type = 'column';
-    else if (f.isAnswer) type = 'answer';
-    else if (f.isQuestion) type = 'question';
-    else if (f.isHome) type = 'home';
-    else if (f.isFollow) type = 'follow';
-    else if (f.isHot) type = 'hot';
+    let type = f.pageType || null;
+    if (!type) {
+      if (f.isColumn) type = 'column';
+      else if (f.isAnswer) type = 'answer';
+      else if (f.isQuestion) type = 'question';
+      else if (f.isPin) type = 'pin';
+      else if (f.isCollection) type = 'collection';
+      else if (f.isColumnList) type = 'column-list';
+      else if (f.isHome) type = 'home';
+      else if (f.isFollow) type = 'follow';
+      else if (f.isHot) type = 'hot';
+    }
     if (!type) { showUnsupported(); return; }
 
     try {
@@ -398,7 +458,7 @@ async function init() {
 
 function getSettings() {
   return new Promise((resolve) => {
-    chrome.storage.sync.get({ downloadImages: false, maxAnswerCount: 20 }, resolve);
+    chrome.storage.sync.get({ downloadImages: false, maxAnswerCount: 20, includeComments: false }, resolve);
   });
 }
 
@@ -407,12 +467,17 @@ async function handleExport() {
   showActionFeedback(null);
   setRetry(false);
   const settings = await getSettings();
-  setRunning(true, settings.downloadImages ? msg('popExportingImages', '正在导出并打包图片…') : msg('popExporting', '正在导出…'));
+  const useImages = Boolean(settings.downloadImages) && IMAGE_CAPABLE_TYPES.has(currentPageType || 'column');
+  setRunning(true, useImages ? msg('popExportingImages', '正在导出并打包图片…') : msg('popExporting', '正在导出…'));
   const title = articleTitle.textContent;
   let sentToBackground = false;
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    const response = await safeSendMessage(tab.id, { action: 'exportMarkdown', downloadImages: settings.downloadImages });
+    const response = await safeSendMessage(tab.id, {
+      action: 'exportMarkdown',
+      downloadImages: settings.downloadImages,
+      options: { includeComments: Boolean(settings.includeComments) },
+    });
     if (!response || !response.success) throw new ExportFailure(response);
     const downloadMsg = { action: 'download', filename: response.data.filename, content: response.data.content, title };
     if (response.data.images && response.data.images.length > 0) {
@@ -528,6 +593,25 @@ settingsBtn.addEventListener('click', () => {
   if (chrome.runtime.openOptionsPage) chrome.runtime.openOptionsPage();
   else window.open(chrome.runtime.getURL('options/options.html'));
 });
+if (mcpPill) {
+  mcpPill.addEventListener('click', () => {
+    const url = chrome.runtime?.getURL ? chrome.runtime.getURL('options/options.html#mcp') : 'options/options.html#mcp';
+    if (chrome.tabs?.create) chrome.tabs.create({ url });
+    else if (chrome.runtime?.openOptionsPage) chrome.runtime.openOptionsPage();
+  });
+}
+function bindQuickToggle(btn, key) {
+  if (!btn) return;
+  btn.addEventListener('click', () => {
+    const next = btn.getAttribute('aria-pressed') !== 'true';
+    btn.setAttribute('aria-pressed', next ? 'true' : 'false');
+    if (chrome.storage?.sync?.set) {
+      chrome.storage.sync.set({ [key]: next });
+    }
+  });
+}
+bindQuickToggle(quickImagesBtn, 'downloadImages');
+bindQuickToggle(quickCommentsBtn, 'includeComments');
 exportBtn.addEventListener('click', handleExport);
 copyBtn.addEventListener('click', handleCopy);
 function openLastDownload() {

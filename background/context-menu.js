@@ -12,14 +12,25 @@
 export const PAGE_PATTERNS = [
   '*://zhuanlan.zhihu.com/p/*',
   '*://www.zhihu.com/question/*',
+  '*://www.zhihu.com/pin/*',
+  '*://www.zhihu.com/collection/*',
+  '*://www.zhihu.com/column/*',
+  '*://www.zhihu.com/people/*/posts',
+  '*://www.zhihu.com/people/*/posts?*',
   '*://www.zhihu.com/hot',
   '*://www.zhihu.com/hot?*',
   '*://www.zhihu.com/follow',
   '*://www.zhihu.com/follow?*',
   '*://www.zhihu.com/',
 ];
-// 链接菜单只看链接目标：任意网站上指向问题 / 回答 / 专栏文章的链接都会出现（有意保留，见文件头）
-export const LINK_PATTERNS = ['*://www.zhihu.com/question/*', '*://zhuanlan.zhihu.com/p/*'];
+// 链接菜单只看链接目标：任意网站上指向问题 / 回答 / 专栏文章 / 想法 / 收藏夹 / 专栏目录的链接都会出现
+export const LINK_PATTERNS = [
+  '*://www.zhihu.com/question/*',
+  '*://zhuanlan.zhihu.com/p/*',
+  '*://www.zhihu.com/pin/*',
+  '*://www.zhihu.com/collection/*',
+  '*://www.zhihu.com/column/*',
+];
 
 export const MENU_ITEMS = [
   { id: 'zm-page-export', messageKey: 'menuPageExport', title: '导出本页为 Markdown', contexts: ['page'], documentUrlPatterns: PAGE_PATTERNS },
@@ -28,12 +39,17 @@ export const MENU_ITEMS = [
   { id: 'zm-link-export', messageKey: 'menuLinkExport', title: '导出链接指向的知乎页面为 Markdown', contexts: ['link'], targetUrlPatterns: LINK_PATTERNS },
 ];
 
-/** 链接是否指向可导出的知乎页面（文章 / 问题 / 回答） */
+/** 链接是否指向可导出的知乎页面（文章 / 问题 / 回答 / 想法 / 收藏夹 / 专栏目录） */
 export function isExportableLink(url) {
   try {
     const u = new URL(url);
     if (u.hostname === 'zhuanlan.zhihu.com') return /^\/p\/\d+/.test(u.pathname);
-    if (u.hostname === 'www.zhihu.com') return /^\/question\/\d+/.test(u.pathname);
+    if (u.hostname === 'www.zhihu.com') {
+      return /^\/question\/\d+/.test(u.pathname)
+        || /^\/pin\/\d+/.test(u.pathname)
+        || /^\/collection\/\d+/.test(u.pathname)
+        || /^\/column\/[^/]+/.test(u.pathname);
+    }
     return false;
   } catch {
     return false;

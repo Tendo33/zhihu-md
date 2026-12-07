@@ -1,6 +1,8 @@
 // 弹窗静态文字：[选择器, _locales 键] 换文字，[选择器, 键, 属性名] 换属性。
 // HTML 里的中文就是兜底，必须与 zh_CN/messages.json 逐字一致（scripts/test-page-i18n.js 会比对）。
 export const POPUP_I18N = [
+  ['#mcp-pill', 'popMcpAria', 'aria-label'],
+  ['#mcp-pill', 'popMcpAria', 'title'],
   ['#settings-btn', 'popSettings', 'aria-label'],
   ['#settings-btn', 'popSettings', 'title'],
   ['#article-info', 'popCurrentPage', 'aria-label'],
@@ -11,6 +13,9 @@ export const POPUP_I18N = [
   ['#progress-text', 'popExporting'],
   ['#error-message .empty-title', 'popUnsupportedTitle'],
   ['#error-message .empty-desc', 'popUnsupportedDesc'],
+  ['#quick-bar', 'popQuickAria', 'aria-label'],
+  ['#quick-images-label', 'popQuickImages'],
+  ['#quick-comments-label', 'popQuickComments'],
   ['#export-btn .label', 'popExport'],
   ['#copy-btn .label', 'popCopy'],
   ['#action-hint', 'popHintDetecting'],

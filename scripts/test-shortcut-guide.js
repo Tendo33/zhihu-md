@@ -87,7 +87,7 @@ for (const [b, ua] of Object.entries(UA)) {
   }
 }
 const css = fs.readFileSync(new URL('../popup/popup.css', import.meta.url), 'utf8');
-assert.match(css, /\.sc-guide\{[^}]*gap:4px/); assert.match(css, /\.sc-link\{[^}]*margin-left:-4px[^}]*min-height:24px/);
+assert.match(css, /\.sc-guide\s*\{[^}]*gap:\s*4px/); assert.match(css, /\.sc-link\s*\{[^}]*margin-left:\s*-4px[^}]*min-height:\s*24px/);
 const manifest = JSON.parse(fs.readFileSync(new URL('../manifest.src.json', import.meta.url), 'utf8'));
 assert.ok(!manifest.permissions.includes('tabs'), '不新增 tabs 权限');
 console.log('shortcut guide: 5 UA × 空/非空 (pure + DOM) passed');

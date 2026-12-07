@@ -29,20 +29,19 @@ const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
 {
   const html = read('options/options.html');
   assert.match(html, /id="label-showFloatingBall" for="showFloatingBall">悬浮球</);
-  assert.equal(descText(html, 'showFloatingBall'), '在知乎首页、关注、热榜、问题、回答和专栏页显示悬浮球：点击下载，右键复制。');
+  assert.equal(descText(html, 'showFloatingBall'), '在知乎首页、关注、热榜、问题、回答、专栏、想法与收藏夹页显示悬浮球：点击下载，右键复制。');
   assert.ok(!html.includes('悬浮导出按钮') && !html.includes('知乎文章页面'));
 }
-// B3：数字输入框边框用 --text-2（即 --text-tertiary，非文本对比度 ≥3:1；设置页重做 M5 直接写 v2 token）
+// B3：输入框边框来自 ui-v3.css .field token
 {
-  const css = read('options/options.css');
-  const rule = css.match(/\.number-input \{([^}]*)\}/)[1];
-  assert.match(rule, /border: 1px solid var\(--text-2\);/);
+  const ui = read('lib/ui-v3.css');
+  assert.match(ui, /\.field\s*\{[\s\S]*?border:\s*1px solid var\(--border-strong\);/);
 }
-// N2：悬浮球提示与球本体同一中文字体栈
+// N2：悬浮球提示与球本体同一字体栈
 {
   const css = read('content/content.css');
   const tip = css.match(/#zhihu-md-floating-ball \.tooltip \{([^}]*)\}/)[1];
-  assert.match(tip, /font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans", sans-serif;/);
+  assert.match(tip, /font-family:[^;]+"PingFang SC"[^;]+"Microsoft YaHei",\s*sans-serif;/);
 }
 // N3：成功态提示不依赖悬停
 {

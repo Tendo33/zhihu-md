@@ -9,15 +9,22 @@ import { recordRecent, titleFromFilename } from '../lib/recent-exports.js';
 import { applyImageResults, DEFAULT_IMAGE_DIR, normalizeImageDir, normalizeImageUrl } from '../lib/image-pack.js';
 import { createMenus, handleMenuClick, openAndWait, showLinkFailure } from './context-menu.js';
 import { createBlobDownloader } from './blob-download.js';
+import { createMcpBridge } from './mcp-bridge.js';
 
 const Logger = createLogger('[Zhihu-MD Background]');
 const downloader = createBlobDownloader({ logger: Logger });
+const mcpBridge = createMcpBridge({
+  logger: Logger,
+  openAndWaitFn: (props) => openAndWait(chrome.tabs, props),
+  downloadImagesFn: (images) => downloadImages(images),
+});
+mcpBridge.start().catch?.((e) => Logger.warn('MCP Bridge 启动跳过', e && e.message));
 
 Logger.info('==========================================');
 Logger.info('Background service worker 开始加载...');
 Logger.info('==========================================');
 
-// Listen for download requests
+// Listen for download and bridge status requests
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   Logger.info('收到消息:', message);
   
@@ -54,6 +61,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   } else if (message.action === 'recordExport') {
     // 悬浮球导出失败时也记进「最近导出」
     remember(message, !!message.ok);
+  } else if (message.action === 'mcpGetStatus') {
+    sendResponse({ success: true, status: mcpBridge.getStatus() });
+    return false;
+  } else if (message.action === 'mcpReconnect') {
+    mcpBridge.start()
+      .then((status) => sendResponse({ success: true, status }))
+      .catch((error) => sendResponse({ success: false, error: error?.message || 'Reconnect failed' }));
+    return true;
   } else {
     Logger.warn('未知的消息类型:', message.action);
   }

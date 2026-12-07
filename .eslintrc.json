@@ -60,6 +60,7 @@
     {
       "files": [
         "scripts/**/*.js",
+        "mcp/**/*.js",
         "tools/**/*.mjs"
       ],
       "env": {

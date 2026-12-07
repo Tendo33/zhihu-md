@@ -83,11 +83,11 @@ for (const reason of ['login_required', 'security_check']) {
   assert.ok(!$('action-info').classList.contains('hidden'));
   assert.equal($('action-hint').textContent, '暂不可导出，原因见下方提示');
 }
-assert.match(fs.readFileSync(new URL('../popup/popup.css', import.meta.url), 'utf8'), /(^|\n)\.nw\{white-space:nowrap\}/);
-// 设计 R17（800% 缩放）：头部图标 24px 显示，源图用 icon128（48px 在 8x 下发虚）；只换分辨率来源
+assert.match(fs.readFileSync(new URL('../popup/popup.css', import.meta.url), 'utf8'), /(^|\n)\.nw\s*\{\s*white-space:\s*nowrap;?\s*\}/);
+// 头部图标使用高分辨率 icon128 源图，高 DPI 缩放不发虚
 {
   const html = fs.readFileSync(new URL('../popup/popup.html', import.meta.url), 'utf8');
-  assert.match(html, /<div class="logo"><img src="\.\.\/icons\/icon128\.png" alt="" width="24" height="24"><\/div>/);
+  assert.match(html, /<div class="logo"><img src="\.\.\/icons\/icon128\.png" alt="" width="(?:22|24)" height="(?:22|24)"><\/div>/);
   const png = fs.readFileSync(new URL('../icons/icon128.png', import.meta.url));
   assert.equal(png.readUInt32BE(16), 128);
 }

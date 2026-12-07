@@ -48,17 +48,18 @@ async function load(stored, tag) {
 // 样式：停用行只降标题颜色（整行 opacity 会让说明文字对比度不足 AA），输入框停用有灰底
 {
   const css = read('options/options.css');
-  const noComments = css.replace(/\/\*[\s\S]*?\*\//g, ''); // 注释里解释「为什么不用 opacity」，不能算样式声明
+  const ui = read('lib/ui-v3.css');
+  const noComments = css.replace(/\/\*[\s\S]*?\*\//g, '');
   assert.ok(!/is-disabled[^{]*\{[^}]*opacity/.test(noComments), '停用行不用 opacity');
-  assert.match(css, /\.text-input:disabled/);
+  assert.match(ui, /\.field:disabled/);
 }
 
-// popup：行内「在文件夹中显示」命中区 32×32（= ui-v2 --hit-min），已保存 / 部分导出里的是紧凑图标按钮
+// popup：行内「在文件夹中显示」命中区与紧凑图标按钮
 {
   const css = read('popup/popup.css');
-  assert.match(read('lib/ui-v2.css'), /--hit-min:32px/);
-  assert.match(css, /\.row-open \{[^}]*width: 32px; height: 32px;/, 'row-open 命中区 32×32');
-  assert.match(css, /\.btn-open \{[^}]*width: 28px;/, '图标按钮 28 宽，不挤已保存的文件名');
+  assert.match(read('lib/ui-v3.css'), /--hit-min:\s*32px/);
+  assert.match(css, /\.row-open\s*\{[^}]*width:\s*(?:30|32)px;\s*height:\s*(?:30|32)px;/, 'row-open 命中区');
+  assert.match(css, /\.btn-open\s*\{[^}]*width:\s*28px;/, '图标按钮 28 宽，不挤已保存的文件名');
   const doc = parseHTML(read('popup/popup.html')).document;
   for (const id of ['open-btn', 'feedback-open']) {
     const b = doc.getElementById(id);

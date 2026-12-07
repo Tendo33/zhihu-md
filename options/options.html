@@ -4,90 +4,295 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Zhihu to Markdown 设置</title>
-  <link rel="stylesheet" href="../lib/ui-v2.css">
-  <link rel="stylesheet" href="../lib/series.css">
+  <link rel="stylesheet" href="../lib/ui-v3.css">
   <link rel="stylesheet" href="options.css">
 </head>
-<body class="sp-body">
-  <div class="sp">
-    <header class="sp-hd header">
-      <img class="brand-logo" src="../icons/icon128.png" alt="" width="40" height="40">
-      <div class="sp-ttl brand-text">
-        <h1>Zhihu to Markdown</h1>
-        <p class="brand-sub">设置</p>
-      </div>
-      <div class="sp-acts"><span id="app-version" class="chip"></span></div>
-    </header>
+<body class="opt-body">
+  <div class="opt-shell">
+    <aside class="opt-sidebar" aria-label="设置导航">
+      <header class="sidebar-hd">
+        <img class="brand-logo" src="../icons/icon128.png" alt="" width="34" height="34">
+        <div class="brand-text">
+          <h1>Zhihu to Markdown</h1>
+          <div class="brand-meta">
+            <span class="brand-sub">设置</span>
+            <span id="app-version" class="chip">v</span>
+          </div>
+        </div>
+      </header>
 
-    <section class="grp container" aria-labelledby="sec-page">
-      <h2 id="sec-page">页面</h2>
-      <div class="option-item">
-        <div class="option-content">
-          <label class="option-label" id="label-showFloatingBall" for="showFloatingBall">悬浮球</label>
-          <div class="option-desc" id="desc-showFloatingBall"><span class="nw">在知乎首页、</span><span class="nw">关注、</span><span class="nw">热榜、</span><span class="nw">问题、</span><span class="nw">回答和专栏页</span><span class="nw">显示悬浮球：</span><span class="nw">点击下载，</span><span class="nw">右键复制。</span></div>
-        </div>
-        <span class="switch">
-          <input type="checkbox" role="switch" id="showFloatingBall" aria-labelledby="label-showFloatingBall" aria-describedby="desc-showFloatingBall">
-          <span class="slider" aria-hidden="true"></span>
-        </span>
-      </div>
-    </section>
-
-    <section class="grp container" aria-labelledby="sec-export">
-      <h2 id="sec-export">导出</h2>
-      <div class="option-item option-item--field">
-        <div class="option-content">
-          <label class="option-label" id="label-maxAnswerCount" for="maxAnswerCount">最多导出条数</label>
-          <div class="option-desc" id="desc-maxAnswerCount"><span class="nw">问题页的回答，</span><span class="nw">以及首页、</span><span class="nw">关注信息流</span><span class="nw">都按这个数量导出。</span><span class="nw">填 0 表示尽量全部导出</span><span class="nw">（最多 1000 条）；</span><span class="nw">没导完时</span><span class="nw">文件会标注已截断。</span></div>
-        </div>
-        <div class="field-col">
-        <div class="num">
-          <input type="number" id="maxAnswerCount" name="maxAnswerCount" min="0" max="1000" value="20" inputmode="numeric" autocomplete="off" class="number-input" aria-labelledby="label-maxAnswerCount" aria-describedby="desc-maxAnswerCount note-maxAnswerCount">
-          <span class="num-unit" aria-hidden="true">条</span>
-        </div>
-        <div class="field-note" id="note-maxAnswerCount" role="status" aria-live="polite"></div>
-        </div>
-      </div>
-
-      <div class="option-item">
-        <div class="option-content">
-          <label class="option-label" id="label-downloadImages" for="downloadImages">下载图片到本地</label>
-          <div class="option-desc" id="desc-downloadImages"><span class="nw">把文中图片</span><span class="nw">一起保存，</span><span class="nw">导出为含 .md</span> <span class="nw">和图片文件夹的</span> <span class="nw">ZIP 包；</span><span class="nw">关闭时图片</span><span class="nw">保留在线链接。</span></div>
-        </div>
-        <span class="switch">
-          <input type="checkbox" role="switch" id="downloadImages" aria-labelledby="label-downloadImages" aria-describedby="desc-downloadImages">
-          <span class="slider" aria-hidden="true"></span>
-        </span>
-      </div>
-
-      <div class="option-item option-item--field option-item--sub is-disabled" id="row-imageDir">
-        <div class="option-content">
-          <label class="option-label" id="label-imageDir" for="imageDir">图片文件夹</label>
-          <div class="option-desc" id="desc-imageDir"><span class="nw">下载图片到本地时，</span><span class="nw">图片放在 ZIP 里的</span><span class="nw">这个文件夹中。</span><span class="nw">默认是 images。</span><span class="nw">只能用文字、数字、</span><span class="nw">下划线、短横线和点。</span></div>
-        </div>
-        <div class="field-col">
-          <input type="text" id="imageDir" name="imageDir" value="images" autocomplete="off" spellcheck="false" class="text-input" aria-labelledby="label-imageDir" aria-describedby="desc-imageDir" aria-invalid="false" data-error="note-imageDir" disabled>
-          <div class="field-note" id="note-imageDir" role="status" aria-live="polite"></div>
-        </div>
-      </div>
-    </section>
-
-    <footer class="sp-ft footer">
-      <span id="status" class="status-msg" role="status" aria-live="polite" aria-atomic="true"></span>
-      <p id="footer-privacy">页面内容只在你的浏览器里转换，不上传给开发者或第三方。改动自动保存。</p>
-      <nav class="sp-links" aria-label="相关链接">
-        <a href="https://github.com/Tendo33/zhihu-md" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a id="link-issues" href="https://github.com/Tendo33/zhihu-md/issues" target="_blank" rel="noopener noreferrer">反馈问题</a>
-        <a id="link-privacy" href="https://github.com/Tendo33/zhihu-md/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">隐私说明</a>
-        <a id="link-changelog" href="https://github.com/Tendo33/zhihu-md/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">更新日志</a>
+      <nav class="sidebar-nav" role="tablist" aria-label="设置分组">
+        <button class="nav-item is-active" type="button" role="tab" aria-selected="true" data-tab="general" id="tab-general">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18"/></svg>
+          <span id="nav-general">页面与交互</span>
+        </button>
+        <button class="nav-item" type="button" role="tab" aria-selected="false" data-tab="export" id="tab-export">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg>
+          <span id="nav-export">导出与格式</span>
+        </button>
+        <button class="nav-item" type="button" role="tab" aria-selected="false" data-tab="mcp" id="tab-mcp">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"/><path d="m6.8 14-3.5 2"/><path d="m20.7 16-3.5-2"/><path d="M6.8 10 3.3 8"/><path d="m20.7 8-3.5 2"/><circle cx="12" cy="12" r="4"/><path d="M12 18v4"/></svg>
+          <span id="nav-mcp">Agent / MCP</span>
+          <span id="sidebar-mcp-dot" class="nav-dot" aria-hidden="true"></span>
+        </button>
+        <button class="nav-item" type="button" role="tab" aria-selected="false" data-tab="about" id="tab-about">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+          <span id="nav-about">关于与系列</span>
+        </button>
       </nav>
-      <div class="series">
-        <span>同系列</span>
-        <a data-p="arxiv" href="https://chromewebstore.google.com/detail/arxiv-to-markdown/pphdggfbjddgdljndgdablkhbdpbfnbd" target="_blank" rel="noopener noreferrer">arXiv to Markdown</a>
-        <a data-p="journal" href="https://github.com/Tendo33/journal-md" target="_blank" rel="noopener noreferrer">Journal to Markdown</a>
+
+      <div class="sidebar-ft">
+        <span id="status" class="status-msg" role="status" aria-live="polite" aria-atomic="true"></span>
       </div>
-      <p>© 2025–2026 SimonSun</p>
-    </footer>
+    </aside>
+
+    <main class="opt-main">
+      <!-- Panel 1: General & Page -->
+      <section class="panel is-active" data-panel="general" aria-labelledby="sec-page">
+        <div class="panel-hd">
+          <h2 id="sec-page">页面</h2>
+          <p class="panel-sub" id="sec-page-sub">控制扩展在知乎页面上的入口表现与覆盖范围。</p>
+        </div>
+
+        <div class="grp">
+          <div class="option-item">
+            <div class="option-content">
+              <label class="option-label" id="label-showFloatingBall" for="showFloatingBall">悬浮球</label>
+              <div class="option-desc" id="desc-showFloatingBall">在知乎首页、关注、热榜、问题、回答、专栏、想法与收藏夹页显示悬浮球：点击下载，右键复制。</div>
+            </div>
+            <span class="switch">
+              <input type="checkbox" role="switch" id="showFloatingBall" aria-labelledby="label-showFloatingBall" aria-describedby="desc-showFloatingBall">
+              <span class="slider" aria-hidden="true"></span>
+            </span>
+          </div>
+        </div>
+
+        <div class="grp info-card">
+          <div class="grp-title" id="sec-supported-title">支持的知乎页面</div>
+          <div class="tag-grid">
+            <span class="page-pill">专栏文章 <code>/p/*</code></span>
+            <span class="page-pill">单条回答 <code>/answer/*</code></span>
+            <span class="page-pill">问题批量 <code>/question/*</code></span>
+            <span class="page-pill">知乎想法 <code>/pin/*</code></span>
+            <span class="page-pill">收藏夹 <code>/collection/*</code></span>
+            <span class="page-pill">专栏目录 <code>/column/*</code></span>
+            <span class="page-pill">首页推荐 <code>/</code></span>
+            <span class="page-pill">关注动态 <code>/follow</code></span>
+            <span class="page-pill">知乎热榜 <code>/hot</code></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Panel 2: Export & Format -->
+      <section class="panel" data-panel="export" aria-labelledby="sec-export">
+        <div class="panel-hd">
+          <h2 id="sec-export">导出</h2>
+          <p class="panel-sub" id="sec-export-sub">自定义批量上限、图片打包、热评附带、文件名模板与 YAML Front Matter。</p>
+        </div>
+
+        <div class="grp">
+          <div class="option-item option-item--field">
+            <div class="option-content">
+              <label class="option-label" id="label-maxAnswerCount" for="maxAnswerCount">最多导出条数</label>
+              <div class="option-desc" id="desc-maxAnswerCount">问题页的回答、收藏夹、专栏目录，以及首页、关注信息流都按这个数量导出。填 0 表示尽量全部导出（最多 1000 条）；没导完时文件会标注已截断。</div>
+            </div>
+            <div class="field-col">
+              <div class="num">
+                <input type="number" id="maxAnswerCount" name="maxAnswerCount" min="0" max="1000" value="20" inputmode="numeric" autocomplete="off" class="field number-input" aria-labelledby="label-maxAnswerCount" aria-describedby="desc-maxAnswerCount note-maxAnswerCount">
+                <span class="num-unit" aria-hidden="true">条</span>
+              </div>
+              <div class="field-note" id="note-maxAnswerCount" role="status" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <div class="option-item">
+            <div class="option-content">
+              <label class="option-label" id="label-downloadImages" for="downloadImages">下载图片到本地</label>
+              <div class="option-desc" id="desc-downloadImages">把文中图片一起保存，导出为含 .md 和图片文件夹的 ZIP 包；关闭时图片保留在线链接。</div>
+            </div>
+            <span class="switch">
+              <input type="checkbox" role="switch" id="downloadImages" aria-labelledby="label-downloadImages" aria-describedby="desc-downloadImages">
+              <span class="slider" aria-hidden="true"></span>
+            </span>
+          </div>
+
+          <div class="option-item option-item--field option-item--sub is-disabled" id="row-imageDir">
+            <div class="option-content">
+              <label class="option-label" id="label-imageDir" for="imageDir">图片文件夹</label>
+              <div class="option-desc" id="desc-imageDir">下载图片到本地时，图片放在 ZIP 里的这个文件夹中。默认是 images。只能用文字、数字、下划线、短横线和点。</div>
+            </div>
+            <div class="field-col">
+              <input type="text" id="imageDir" name="imageDir" value="images" autocomplete="off" spellcheck="false" class="field text-input" aria-labelledby="label-imageDir" aria-describedby="desc-imageDir" aria-invalid="false" data-error="note-imageDir" disabled>
+              <div class="field-note" id="note-imageDir" role="status" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <div class="option-item">
+            <div class="option-content">
+              <label class="option-label" id="label-includeComments" for="includeComments">附带精选热评</label>
+              <div class="option-desc" id="desc-includeComments">导出专栏文章、单条回答或想法时，在文末附带按热度排序的精选评论。</div>
+            </div>
+            <span class="switch">
+              <input type="checkbox" role="switch" id="includeComments" aria-labelledby="label-includeComments" aria-describedby="desc-includeComments">
+              <span class="slider" aria-hidden="true"></span>
+            </span>
+          </div>
+
+          <div class="option-item option-item--field option-item--sub is-disabled" id="row-maxComments">
+            <div class="option-content">
+              <label class="option-label" id="label-maxComments" for="maxComments">最多评论条数</label>
+              <div class="option-desc" id="desc-maxComments">单篇最多附带的顶级评论数量（1–100，默认 20）。</div>
+            </div>
+            <div class="field-col">
+              <div class="num">
+                <input type="number" id="maxComments" name="maxComments" min="1" max="100" value="20" inputmode="numeric" autocomplete="off" class="field number-input" aria-labelledby="label-maxComments" aria-describedby="desc-maxComments" disabled>
+                <span class="num-unit-comments" aria-hidden="true">条</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grp">
+          <div class="option-item option-item--stack">
+            <div class="option-row-top">
+              <div class="option-content">
+                <label class="option-label" id="label-filenameTemplate" for="filenameTemplate">文件名模板</label>
+                <div class="option-desc" id="desc-filenameTemplate">支持变量 <code>{title}</code>、<code>{author}</code>、<code>{date}</code>、<code>{type}</code>，默认 <code>{title}</code>。</div>
+              </div>
+              <div class="field-col">
+                <input type="text" id="filenameTemplate" name="filenameTemplate" value="{title}" autocomplete="off" spellcheck="false" class="field text-input text-input--wide" aria-labelledby="label-filenameTemplate" aria-describedby="desc-filenameTemplate">
+                <div class="field-note" id="note-filenameTemplate" role="status" aria-live="polite"></div>
+              </div>
+            </div>
+            <div class="preset-row">
+              <button type="button" class="preset-chip" data-tpl="{title}">{title}</button>
+              <button type="button" class="preset-chip" data-tpl="{date}-{title}">{date}-{title}</button>
+              <button type="button" class="preset-chip" data-tpl="{author}-{title}">{author}-{title}</button>
+              <button type="button" class="preset-chip" data-tpl="{date}_{type}_{title}">{date}_{type}_{title}</button>
+            </div>
+            <div class="live-preview">
+              <span class="preview-tag" id="preview-fn-label">预览</span>
+              <code id="filename-preview">如何用_Markdown_整理阅读笔记.md</code>
+            </div>
+          </div>
+
+          <div class="option-item option-item--stack">
+            <div class="option-row-top">
+              <div class="option-content">
+                <div class="option-label" id="label-frontMatterStyle">Front Matter 风格</div>
+                <div class="option-desc" id="desc-frontMatterStyle">标准模式保持精简元数据；Obsidian 模式额外写入 <code>tags</code>、<code>aliases</code>、<code>saved_at</code> 与 <code>source</code>。</div>
+              </div>
+              <div class="segmented" role="radiogroup" aria-labelledby="label-frontMatterStyle">
+                <label><input type="radio" name="frontMatterStyle" value="standard" checked><span id="fm-standard-label">标准</span></label>
+                <label><input type="radio" name="frontMatterStyle" value="obsidian"><span id="fm-obsidian-label">Obsidian</span></label>
+              </div>
+            </div>
+
+            <div class="option-row-top option-sub-row">
+              <div class="option-content">
+                <label class="option-label" id="label-customTags" for="customTags">自定义标签</label>
+                <div class="option-desc" id="desc-customTags">可选，用逗号分隔（如 <code>reading, AI</code>），自动写入 YAML <code>tags</code>。</div>
+              </div>
+              <input type="text" id="customTags" name="customTags" placeholder="reading, tech" autocomplete="off" spellcheck="false" class="field text-input text-input--wide" aria-labelledby="label-customTags" aria-describedby="desc-customTags">
+            </div>
+
+            <pre class="code-preview"><code id="frontmatter-preview"></code></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- Panel 3: Agent / MCP Bridge -->
+      <section class="panel" data-panel="mcp" aria-labelledby="sec-mcp">
+        <div class="panel-hd">
+          <h2 id="sec-mcp">Agent / MCP 桥接</h2>
+          <p class="panel-sub" id="sec-mcp-sub">让 Claude Code、Cursor、Claude Desktop 等本机 AI Agent 通过当前浏览器登录态读取或直接保存知乎内容到指定目录。</p>
+        </div>
+
+        <div class="mcp-status-banner" id="mcp-status-banner" data-state="disabled">
+          <div class="mcp-status-left">
+            <span class="mcp-status-dot" aria-hidden="true"></span>
+            <div>
+              <b id="mcp-status-title">未启用本地桥接</b>
+              <span id="mcp-status-desc">仅在本机 127.0.0.1 通信，零额外浏览器权限</span>
+            </div>
+          </div>
+          <button id="mcp-reconnect-btn" class="btn btn-secondary btn-xs" type="button">重新连接</button>
+        </div>
+
+        <div class="grp">
+          <div class="option-item">
+            <div class="option-content">
+              <label class="option-label" id="label-mcpEnabled" for="mcpEnabled">启用本地 MCP 桥接</label>
+              <div class="option-desc" id="desc-mcpEnabled">开启后扩展会连接本机 <code>ws://127.0.0.1</code> 上运行的 <code>mcp/bin.js</code>，响应 Agent 的读取与落盘保存请求。</div>
+            </div>
+            <span class="switch">
+              <input type="checkbox" role="switch" id="mcpEnabled" aria-labelledby="label-mcpEnabled" aria-describedby="desc-mcpEnabled">
+              <span class="slider" aria-hidden="true"></span>
+            </span>
+          </div>
+
+          <div class="option-item option-item--field">
+            <div class="option-content">
+              <label class="option-label" id="label-mcpPort" for="mcpPort">本机桥接端口</label>
+              <div class="option-desc" id="desc-mcpPort">固定绑定 <code>127.0.0.1</code>，范围 1024–65535，默认 17389。</div>
+            </div>
+            <div class="field-col">
+              <input type="number" id="mcpPort" name="mcpPort" min="1024" max="65535" value="17389" inputmode="numeric" autocomplete="off" class="field number-input" aria-labelledby="label-mcpPort" aria-describedby="desc-mcpPort">
+              <div class="field-note" id="note-mcpPort" role="status" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <div class="option-item option-item--stack">
+            <div class="option-row-top">
+              <div class="option-content">
+                <label class="option-label" id="label-mcpToken" for="mcpToken">Pairing Token</label>
+                <div class="option-desc" id="desc-mcpToken">本机安全校验密钥，需与 MCP Server 的 <code>ZHIHU_MD_TOKEN</code> 一致。</div>
+              </div>
+              <div class="token-actions">
+                <input type="text" id="mcpToken" name="mcpToken" readonly class="field text-input token-input" aria-labelledby="label-mcpToken" aria-describedby="desc-mcpToken">
+                <button id="mcp-copy-token" class="btn btn-secondary btn-xs" type="button">复制</button>
+                <button id="mcp-regen-token" class="btn btn-ghost btn-xs" type="button">重新生成</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grp code-card">
+          <div class="code-card-hd">
+            <div>
+              <b id="mcp-config-title">MCP 客户端配置（Claude Code / Cursor / Claude Desktop）</b>
+              <span class="code-card-sub" id="mcp-config-sub">将 <code>args</code> 中的路径替换为你本机的 <code>zhihu-md/mcp/bin.js</code> 绝对路径。</span>
+            </div>
+            <button id="mcp-copy-config" class="btn btn-primary btn-xs" type="button">复制配置</button>
+          </div>
+          <pre class="code-preview"><code id="mcp-config-json"></code></pre>
+        </div>
+      </section>
+
+      <!-- Panel 4: About & Series -->
+      <section class="panel" data-panel="about" aria-labelledby="sec-about">
+        <div class="panel-hd">
+          <h2 id="sec-about">关于与系列</h2>
+          <p class="panel-sub" id="sec-about-sub">隐私承诺、开源仓库与「to Markdown」同系列扩展。</p>
+        </div>
+
+        <div class="grp about-card">
+          <p id="footer-privacy">页面内容只在你的浏览器里转换，不上传给开发者或第三方。改动自动保存。</p>
+          <nav class="sp-links" aria-label="相关链接">
+            <a href="https://github.com/Tendo33/zhihu-md" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <a id="link-issues" href="https://github.com/Tendo33/zhihu-md/issues" target="_blank" rel="noopener noreferrer">反馈问题</a>
+            <a id="link-privacy" href="https://github.com/Tendo33/zhihu-md/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">隐私说明</a>
+            <a id="link-changelog" href="https://github.com/Tendo33/zhihu-md/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">更新日志</a>
+          </nav>
+          <div class="series">
+            <span>同系列</span>
+            <a data-p="arxiv" href="https://chromewebstore.google.com/detail/arxiv-to-markdown/pphdggfbjddgdljndgdablkhbdpbfnbd" target="_blank" rel="noopener noreferrer">arXiv to Markdown</a>
+            <a data-p="journal" href="https://github.com/Tendo33/journal-md" target="_blank" rel="noopener noreferrer">Journal to Markdown</a>
+          </div>
+          <p class="copyright">© 2025–2026 SimonSun</p>
+        </div>
+      </section>
+    </main>
   </div>
 
   <script src="../lib/logger.js"></script>

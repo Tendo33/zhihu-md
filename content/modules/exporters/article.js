@@ -3,12 +3,18 @@
  * Handles export for single column articles and answers
  */
 
+import {
+  DEFAULT_EXPORT_OPTIONS,
+  buildFrontMatter,
+  renderFilename,
+} from '../../../lib/export-options.js';
 import { failureResult } from '../../../lib/failure-reason.js';
 import { DEFAULT_IMAGE_DIR, normalizeImageDir } from '../../../lib/image-pack.js';
 import { parseHtmlInert } from '../../../lib/safe-dom.js';
-import { CONSTANTS, cleanFilename, querySelectorAny } from '../constants.js';
+import { CONSTANTS, querySelectorAny } from '../constants.js';
 import { PageDetector } from '../detector.js';
 import { createTurndownService, tidyMarkdown } from '../turndown-rules.js';
+import { fetchTopComments, formatCommentsMarkdown, parseCommentTarget } from '../comments.js';
 import {
   authorUrlFromApi,
   fetchAnswerRecord,
@@ -17,7 +23,6 @@ import {
   findAuthorUrl,
   formatUnixTime,
   parseZhihuTime,
-  yamlQuote,
 } from '../zhihu-dom.js';
 
 export const ArticleExporter = {
@@ -121,25 +126,16 @@ export const ArticleExporter = {
    * @param {string} authorUrl
    * @returns {string}
    */
-  generateFrontMatter(title, author, url, createdTime = '', editedTime = '', authorUrl = '') {
-    const date = new Date().toISOString().split('T')[0];
-    let frontMatter = `---
-title: ${yamlQuote(title)}
-url: ${yamlQuote(url)}
-author: ${yamlQuote(author || '未知')}`;
-    // 回答被删后有时还能从作者主页找回，所以有链接才写，匿名不留空字段
-    if (authorUrl) frontMatter += `\nauthor_url: ${yamlQuote(authorUrl)}`;
-    frontMatter += `\ndate: ${date}`;
-
-    if (createdTime) {
-      frontMatter += `\ncreated: ${yamlQuote(createdTime)}`;
-    }
-    if (editedTime) {
-      frontMatter += `\nedited: ${yamlQuote(editedTime)}`;
-    }
-
-    frontMatter += `\n---\n\n`;
-    return frontMatter;
+  generateFrontMatter(title, author, url, createdTime = '', editedTime = '', authorUrl = '', options = {}) {
+    return buildFrontMatter({
+      title,
+      author,
+      authorUrl,
+      url,
+      createdTime,
+      editedTime,
+      type: options.type || 'article',
+    }, options);
   },
 
   /**
@@ -195,6 +191,27 @@ author: ${yamlQuote(author || '未知')}`;
     }
   },
 
+  /** 读取输出定制与评论配置，允许调用方（如 MCP / 弹窗快捷开关）按次覆盖 */
+  async getExportOptions(overrides = {}) {
+    let stored = {};
+    try {
+      if (typeof chrome !== 'undefined' && chrome.storage?.sync) {
+        stored = await new Promise((resolve) => {
+          chrome.storage.sync.get({
+            ...DEFAULT_EXPORT_OPTIONS,
+            imageDir: DEFAULT_IMAGE_DIR,
+          }, resolve);
+        });
+      }
+    } catch { /* 测试环境回退默认值 */ }
+    return {
+      ...DEFAULT_EXPORT_OPTIONS,
+      imageDir: DEFAULT_IMAGE_DIR,
+      ...stored,
+      ...overrides,
+    };
+  },
+
   /**
    * Get article info (for popup display)
    * @returns {Object}
@@ -244,9 +261,10 @@ author: ${yamlQuote(author || '未知')}`;
   /**
    * Export article as Markdown
    * @param {boolean} downloadImages - Whether to download images locally
+   * @param {object} [overrides] - Optional per-export overrides (filenameTemplate, frontMatterStyle, customTags, includeComments, maxComments, imageDir)
    * @returns {Object}
    */
-  async exportMarkdown(downloadImages = false) {
+  async exportMarkdown(downloadImages = false, overrides = {}) {
     const pageType = PageDetector.detectPageType();
     if (!pageType) {
       return { success: false, error: '不是有效的知乎文章页面' };
@@ -278,16 +296,36 @@ author: ${yamlQuote(author || '未知')}`;
     }
 
     try {
-      const imageDir = downloadImages ? await this.getImageDir() : DEFAULT_IMAGE_DIR;
+      const opts = await this.getExportOptions(overrides);
+      const imageDir = downloadImages ? normalizeImageDir(opts.imageDir).dir : DEFAULT_IMAGE_DIR;
       const clonedContainer = this.preprocessContainer(container);
       const turndownService = createTurndownService(downloadImages, imageDir);
 
-      let markdown = turndownService.turndown(clonedContainer);
-      const frontMatter = this.generateFrontMatter(title, author, sourceUrl, createdTime, editedTime, authorUrl);
-      markdown = frontMatter + markdown;
+      let body = turndownService.turndown(clonedContainer);
+
+      if (opts.includeComments) {
+        const target = parseCommentTarget(window.location.pathname, pageType);
+        if (target) {
+          const comments = await fetchTopComments({
+            ...target,
+            limit: opts.maxComments,
+          });
+          body += formatCommentsMarkdown(comments);
+        }
+      }
+
+      const frontMatter = this.generateFrontMatter(title, author, sourceUrl, createdTime, editedTime, authorUrl, {
+        ...opts,
+        type: pageType,
+      });
+      let markdown = frontMatter + body;
       markdown = tidyMarkdown(markdown);
 
-      const filename = cleanFilename(title || 'zhihu-article') + '.md';
+      const filename = renderFilename(opts.filenameTemplate, {
+        title: title || 'zhihu-article',
+        author: author || '未知',
+        type: pageType,
+      });
 
       const images = downloadImages && turndownService.imageCollector
         ? turndownService.imageCollector.images
@@ -298,6 +336,9 @@ author: ${yamlQuote(author || '未知')}`;
         data: {
           content: markdown,
           filename: filename,
+          title: title || '未知标题',
+          author: author || '未知作者',
+          type: pageType,
           images: images,
           downloadImages: downloadImages,
           imageDir

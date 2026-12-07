@@ -58,8 +58,7 @@ copyFile('options/options.html');
 if (target === 'chrome') {
   copyFile('offscreen/offscreen.html');
 }
-copyFile('lib/ui-v2.css');
-copyFile('lib/series.css');
+copyFile('lib/ui-v3.css');
 // The source manifest references unbundled modules, so it is named
 // manifest.src.json to stop Chrome from loading the repo root by mistake.
 fs.copyFileSync(path.join(root, 'manifest.src.json'), path.join(out, 'manifest.json'));

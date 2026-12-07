@@ -15,9 +15,9 @@ assert.deepEqual(splitFilename(undefined), ['', '']);
 for (const n of ['x_with_images.zip', '很长的标题 v2.0 说明.md', 'a']) assert.equal(splitFilename(n).join(''), n, '拼回原名');
 
 const css = fs.readFileSync(new URL('../popup/popup.css', import.meta.url), 'utf8');
-assert.match(css, /#ok-file\{display:flex;min-width:0\}/);
-assert.match(css, /#ok-file \.fn-stem\{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis\}/);
-assert.match(css, /#ok-file \.fn-suffix\{flex:none;white-space:nowrap\}/);
+assert.match(css, /#ok-file\s*\{\s*display:\s*flex;\s*min-width:\s*0;/);
+assert.match(css, /#ok-file \.fn-stem\s*\{\s*flex:\s*1 1 auto;\s*min-width:\s*0;\s*overflow:\s*hidden;\s*white-space:\s*nowrap;\s*text-overflow:\s*ellipsis;?\s*\}/);
+assert.match(css, /#ok-file \.fn-suffix\s*\{\s*flex:\s*none;\s*white-space:\s*nowrap;?\s*\}/);
 
 const flush = async () => { for (let i = 0; i < 12; i++) await new Promise((r) => setImmediate(r)); };
 let n = 0;

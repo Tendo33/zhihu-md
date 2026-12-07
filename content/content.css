@@ -1,21 +1,19 @@
-/* 悬浮球容器 */
+/* Floating Ball v3 — Linear / Raycast precision orb */
 #zhihu-md-floating-ball {
-  /* Round 2 品牌色 #0a5fd1（深色 #60a5fa），中性色与 arXiv2MD 同一套 token */
-  --accent: #0a5fd1;
-  --accent-hover: #0852b5;
-  --accent-active: #06449a;
-  --accent-inverse: #FFFFFF;
-  --success: #0f7a3d; /* Z3-2：与 ui-v2.css --success / --danger 一致 */
-  --error: #b42318;
-  --warning: #f59e0b; /* 设计 M1：部分导出警告态 */
+  --accent: #1562d6;
+  --accent-hover: #1052b8;
+  --accent-active: #0c439a;
+  --accent-inverse: #ffffff;
+  --success: #0d7a3e;
+  --error: #b91c1c;
+  --warning: #f59e0b;
   --on-warning: #1f1300;
-  --warning-text: #8a5200;
-  --blue: #0a5fd1;
-  --focus-ring: #0a5fd1;
-  --bg-secondary: #FFFFFF;
-  --border-subtle: #e8e8ec; /* 系列视觉 v3：中性色与 popup / 设置页同一套 */
-  --text-primary: #17181c;
-  /* 球本体底色/字色单独成变量：深色下改为设计裁定的 #1a6ae0 + 白字（R13） */
+  --warning-text: #8f4f00;
+  --blue: #1562d6;
+  --focus-ring: #1562d6;
+  --bg-secondary: #ffffff;
+  --border-subtle: rgba(15, 23, 42, 0.1);
+  --text-primary: #0f172a;
   --ball-bg: var(--accent);
   --ball-bg-hover: var(--accent-hover);
   --ball-bg-active: var(--accent-active);
@@ -30,75 +28,73 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  
-  /* Zhihu Blue Theme */
-  /* Zhihu Blue Theme */
+
   background: var(--ball-bg);
-  /* Removed border to eliminate 'light blue ring' effect */
-  border: none;
-  
-  /* Neutral shadow for cleaner look */
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12); /* Z3-2：mockup .fab 阴影 */
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 6px 18px -4px rgba(15, 23, 42, 0.24),
+    0 2px 6px -1px rgba(15, 23, 42, 0.12);
   color: var(--ball-fg);
-  font: 700 14px/1 system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans", sans-serif; /* 设计验收 R3：M↓ 700/14 统一字体栈 */
-  letter-spacing: 0;
+  font: 700 13.5px/1 "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  letter-spacing: -0.02em;
   cursor: pointer;
   z-index: 2147483647;
   display: flex;
   align-items: center;
   justify-content: center;
-  
-  /* Optimize Transition */
-  transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease, border-radius 0.2s ease, opacity 0.2s ease;
+
+  transition:
+    transform 0.18s cubic-bezier(0.2, 0, 0, 1),
+    background-color 0.18s cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 0.18s cubic-bezier(0.2, 0, 0, 1),
+    border-radius 0.18s cubic-bezier(0.2, 0, 0, 1),
+    opacity 0.18s cubic-bezier(0.2, 0, 0, 1);
   will-change: transform;
-  
+
   user-select: none;
   -webkit-user-select: none;
   touch-action: none;
-  transform: translate3d(0, 0, 0); /* Force GPU acceleration */
+  transform: translate3d(0, 0, 0);
 }
 
-/* ZF-01：知乎页面自带 `:focus{outline:none !important}`（以及 `*:focus{outline:0!important}` 一类重置），
-   这里用 !important + 提高优先级（html body + 双 id）压过它们；只用单层 outline，不用 box-shadow 模拟 */
+/* Override Zhihu global :focus{outline:none !important} */
 html body #zhihu-md-floating-ball#zhihu-md-floating-ball:focus-visible {
-  /* 设计验收 R3 / L-07：单层 2px 焦点环，偏移 2px；聚焦不叠加、不改投影（沿用当前状态的投影） */
   outline: 2px solid var(--focus-ring) !important;
   outline-offset: 2px !important;
 }
 
-/* Hover State - Normal */
 #zhihu-md-floating-ball:hover {
-  transform: translateY(-2px);
+  transform: translateY(-2px) scale(1.03);
   background: var(--ball-bg-hover);
-  box-shadow: 
-    0 12px 32px rgba(0, 0, 0, 0.2), 
-    0 4px 12px rgba(0, 0, 0, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 12px 26px -6px rgba(21, 98, 214, 0.36),
+    0 4px 10px -2px rgba(15, 23, 42, 0.16);
 }
 
-/* Active/Click State */
 #zhihu-md-floating-ball:active {
-  transform: translateY(0);
+  transform: translateY(0) scale(0.97);
   background: var(--ball-bg-active);
-  box-shadow: 0 2px 8px color-mix(in oklab, var(--accent) 30%, transparent);
-  transition-duration: 0.1s;
+  box-shadow: 0 2px 8px color-mix(in oklab, var(--accent) 32%, transparent);
+  transition-duration: 0.08s;
 }
 
-/* Dragging State */
 #zhihu-md-floating-ball.dragging {
-  transition: none; /* Disable transition during drag for responsiveness */
+  transition: none;
   cursor: move;
   background: var(--ball-bg);
   box-shadow: 0 16px 32px color-mix(in oklab, var(--accent) 40%, transparent);
-  opacity: 0.95;
+  opacity: 0.96;
 }
 
-/* Docked Left - Preview visible */
+/* Docked Left */
 #zhihu-md-floating-ball.docked-left {
   transform: translateX(-40%);
-  opacity: 0.85;
-  border-radius: 0 50% 50% 0; /* Semi-circle look */
+  opacity: 0.88;
+  border-radius: 0 50% 50% 0;
   box-shadow: 4px 0 12px color-mix(in oklab, var(--accent) 20%, transparent);
-  left: 0 !important; /* Ensure it sticks to left */
+  left: 0 !important;
   right: auto !important;
 }
 
@@ -109,12 +105,9 @@ html body #zhihu-md-floating-ball#zhihu-md-floating-ball:focus-visible {
   transform: translateX(0);
   opacity: 1;
   border-radius: 50%;
-  box-shadow: 0 4px 16px color-mix(in oklab, var(--accent) 40%, transparent);
+  box-shadow: 0 6px 18px color-mix(in oklab, var(--accent) 36%, transparent);
 }
 
-/* L-07：收边时键盘聚焦只把球展开，不换投影（保持收边时的投影，尺寸不变）
-   设计验收 2026-10-29 必改 1：聚焦时离视口边正好 4px（offset 2px + 线宽 2px），环四边完整可见；
-   right:0 已按 clientWidth（不含滚动条）；只在 :focus-visible 生效，平时位置不动 */
 #zhihu-md-floating-ball.docked-left:focus-visible,
 #zhihu-md-floating-ball.docked-right:focus-visible {
   opacity: 1;
@@ -123,13 +116,13 @@ html body #zhihu-md-floating-ball#zhihu-md-floating-ball:focus-visible {
 #zhihu-md-floating-ball.docked-left:focus-visible { transform: translateX(4px); }
 #zhihu-md-floating-ball.docked-right:focus-visible { transform: translateX(-4px); }
 
-/* Docked Right - Preview visible */
+/* Docked Right */
 #zhihu-md-floating-ball.docked-right {
   transform: translateX(40%);
-  opacity: 0.85;
-  border-radius: 50% 0 0 50%; /* Semi-circle look */
+  opacity: 0.88;
+  border-radius: 50% 0 0 50%;
   box-shadow: -4px 0 12px color-mix(in oklab, var(--accent) 20%, transparent);
-  right: 0 !important; /* Ensure it sticks to right */
+  right: 0 !important;
   left: auto !important;
 }
 
@@ -140,18 +133,22 @@ html body #zhihu-md-floating-ball#zhihu-md-floating-ball:focus-visible {
   transform: translateX(0);
   opacity: 1;
   border-radius: 50%;
-  box-shadow: 0 4px 16px color-mix(in oklab, var(--accent) 40%, transparent);
+  box-shadow: 0 6px 18px color-mix(in oklab, var(--accent) 36%, transparent);
 }
 
-/* Icon styling */
+/* Face & Icon */
 #zhihu-md-floating-ball .icon {
   width: 16px;
   height: 16px;
   color: var(--ball-fg);
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.1));
 }
 
-/* Loading State：Z3-2 保持品牌底色，外圈 3px 进度环转动 */
+#zhihu-md-floating-ball .glyph {
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* Loading ring */
 #zhihu-md-floating-ball.loading {
   pointer-events: none;
 }
@@ -160,18 +157,13 @@ html body #zhihu-md-floating-ball#zhihu-md-floating-ball:focus-visible {
   position: absolute;
   inset: -4px;
   border-radius: 50%;
-  border: 3px solid transparent;
+  border: 2.5px solid transparent;
   pointer-events: none;
 }
 
 #zhihu-md-floating-ball.loading .ring {
   border-color: var(--accent) transparent transparent transparent;
-  animation: zhihu-md-spin 1s linear infinite;
-}
-
-#zhihu-md-floating-ball .glyph {
-  pointer-events: none;
-  white-space: nowrap;
+  animation: zhihu-md-spin 0.85s linear infinite;
 }
 
 @keyframes zhihu-md-spin {
@@ -179,94 +171,82 @@ html body #zhihu-md-floating-ball#zhihu-md-floating-ball:focus-visible {
   to { transform: rotate(360deg); }
 }
 
-/* Success State */
+/* Semantic States */
 #zhihu-md-floating-ball.success {
   background: var(--success);
   color: var(--accent-inverse);
 }
+#zhihu-md-floating-ball.success .icon { color: var(--accent-inverse); }
 
-#zhihu-md-floating-ball.success .icon {
-  color: var(--accent-inverse);
-}
-
-/* Error State */
 #zhihu-md-floating-ball.error {
   background: var(--error);
   color: var(--accent-inverse);
 }
+#zhihu-md-floating-ball.error .icon { color: var(--accent-inverse); }
 
-#zhihu-md-floating-ball.error .icon {
-  color: var(--accent-inverse);
-}
-
-/* Warning State（设计 M1：部分导出；浅色白底上加 1px #b45309 描边过 3:1） */
 #zhihu-md-floating-ball.warning {
   background: var(--warning);
-  box-shadow: 0 0 0 1px #b45309, 0 4px 12px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 0 0 1px #b45309, 0 6px 16px rgba(0, 0, 0, 0.16);
 }
-
-#zhihu-md-floating-ball.warning .icon {
-  color: var(--on-warning);
-}
+#zhihu-md-floating-ball.warning .icon { color: var(--on-warning); }
 
 #zhihu-md-floating-ball.docked-left.warning,
 #zhihu-md-floating-ball.docked-right.warning {
-  box-shadow: 0 0 0 1px #b45309, 0 4px 12px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 0 0 1px #b45309, 0 6px 16px rgba(0, 0, 0, 0.16);
 }
 
 html[data-theme="dark"] #zhihu-md-floating-ball.warning,
 html[data-theme="dark"] #zhihu-md-floating-ball.docked-left.warning,
 html[data-theme="dark"] #zhihu-md-floating-ball.docked-right.warning {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
 }
 
-/* Tooltip */
-/* R12：空闲提示的两个短语各自不换行，只在「·」后的空格处折行 */
-#zhihu-md-floating-ball .tooltip .nw {
-  white-space: nowrap;
-}
+/* Glassmorphic Precision Tooltip */
+#zhihu-md-floating-ball .tooltip .nw { white-space: nowrap; }
 
 #zhihu-md-floating-ball .tooltip {
   position: absolute;
-  right: 60px; /* Position to the left；有 JS 时由 tooltip-layout.js 改写 left/top/max-width */
+  right: 58px;
   top: 50%;
-  transform: translateY(var(--tip-ty, -50%)) translateX(var(--tip-tx, 8px));
+  transform: translateY(var(--tip-ty, -50%)) translateX(var(--tip-tx, 6px));
   padding: 6px 10px;
-  background: color-mix(in oklab, var(--bg-secondary) 90%, transparent);
+  background: color-mix(in oklab, var(--bg-secondary) 92%, transparent);
   color: var(--text-primary);
   font-size: 12px;
   font-weight: 500;
-  border-radius: 10px;
+  border-radius: 9px;
   border: 1px solid var(--border-subtle);
-  /* R12：不再整行 nowrap；空间不够时只在两个 .nw 短语之间折行，四边到视口 ≥8px */
   white-space: normal;
   width: max-content;
-  max-width: calc(100vw - 68px - 16px - 8px); /* 球 44 + 右边距 24、间距 16、边距 8；JS 定位后写内联值 */
+  max-width: calc(100vw - 68px - 16px - 8px);
   box-sizing: border-box;
   line-height: 18px;
   text-align: left;
-  
+
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  
-  transition: background-color 0.2s cubic-bezier(0.25, 0.1, 0.25, 1), color 0.2s cubic-bezier(0.25, 0.1, 0.25, 1), box-shadow 0.2s cubic-bezier(0.25, 0.1, 0.25, 1), transform 0.2s cubic-bezier(0.25, 0.1, 0.25, 1);
-  font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans", sans-serif; /* 发版审计 N2：与球本体同一字体栈 */
-  box-shadow: 0 12px 32px -8px rgba(17, 18, 22, 0.22), 0 2px 6px -2px rgba(17, 18, 22, 0.08);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+
+  transition:
+    opacity 0.16s cubic-bezier(0.2, 0, 0, 1),
+    transform 0.16s cubic-bezier(0.2, 0, 0, 1),
+    background-color 0.16s ease,
+    color 0.16s ease;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  box-shadow: 0 10px 28px -6px rgba(15, 23, 42, 0.22), 0 2px 6px -2px rgba(15, 23, 42, 0.08);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
 
 #zhihu-md-floating-ball:hover .tooltip,
 #zhihu-md-floating-ball:focus-visible .tooltip,
 #zhihu-md-floating-ball.loading .tooltip,
-#zhihu-md-floating-ball.success .tooltip { /* 发版审计 N3：快捷键/键盘导出成功后不悬停也能看到提示，回到 idle 自然收起 */
+#zhihu-md-floating-ball.success .tooltip {
   opacity: 1;
   visibility: visible;
   transform: translateY(var(--tip-ty, -50%)) translateX(0);
 }
 
-/* 设计建议 3：成功提示较长（图片未能下载数量）时换行，375 宽不出屏；与错误提示同一宽度上限 */
 #zhihu-md-floating-ball.success .tooltip {
   white-space: normal;
   width: max-content;
@@ -280,52 +260,40 @@ html[data-theme="dark"] #zhihu-md-floating-ball.docked-right.warning {
   display: none;
 }
 
-/* 靠左吸边时提示放到右侧，避免出屏 */
 #zhihu-md-floating-ball.docked-left .tooltip {
   right: auto;
-  left: 60px;
+  left: 58px;
 }
 
-/* 深色：其余 token 跟随知乎自己的夜间模式（html[data-theme="dark"]）——
-   知乎页面在系统深色下默认仍是白底；球底色和提示框另见下方 R13/B2 块（两种判定一致） */
+/* Dark theme tokens (Zhihu dark mode & system dark mode) */
 html[data-theme="dark"] #zhihu-md-floating-ball {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 20px rgba(0, 0, 0, 0.55);
   --accent: #60a5fa;
   --accent-hover: #93c5fd;
   --accent-active: #3b82f6;
   --accent-inverse: #06142b;
   --blue: #60a5fa;
-  --focus-ring: #93c5fd; /* L-07：与 ui-v2 知乎深色 --focus 一致，≠ --accent */
+  --focus-ring: #93c5fd;
   --success: #4ade80;
   --error: #f87171;
   --warning: #fbbf24;
   --warning-text: #fbbf24;
-  --bg-secondary: #1b1d22;
-  --border-subtle: #33373e;
-  --border-strong: #4a4f57;
-  --text-primary: #e6e8eb;
-}
-
-/* R13 / B2：球底色和提示框的深色取值。知乎夜间模式（data-theme=dark）和系统深色
-   （prefers-color-scheme，知乎未显式设 data-theme=light 时）两处用同一组值。
-   球底 #1a6ae0 为设计裁定（白字 5.02:1，对 #191b1f 3.43、#121212 3.73）；
-   深色下悬停 #2a73e0 / 按下 #1f6fe5 都比静止更亮（与亮色的加深方向相反，设计裁定），对两种深色背景均 ≥3.4。
-   提示框沿用上面夜间模式已有的 #1b1d22 / #e6e8eb / #33373e。 */
-html[data-theme="dark"] #zhihu-md-floating-ball {
-  --ball-bg: #1a6ae0;
-  --ball-bg-hover: #2a73e0;
-  --ball-bg-active: #1f6fe5;
-  --ball-fg: #FFFFFF;
+  --bg-secondary: #14171f;
+  --border-subtle: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.2);
+  --text-primary: #f1f5f9;
+  --ball-bg: #2563eb;
+  --ball-bg-hover: #2f6deb;
+  --ball-bg-active: #2867ed;
+  --ball-fg: #ffffff;
 }
 
 @media (prefers-color-scheme: dark) {
   html:not([data-theme="light"]) #zhihu-md-floating-ball {
-    --ball-bg: #1a6ae0;
-    --ball-bg-hover: #2a73e0;
-    --ball-bg-active: #1f6fe5;
-    --ball-fg: #FFFFFF;
-    /* 系统深色下与 html[data-theme="dark"] 同一组语义色：错误 / 警告提示框文字和球状态底色都靠它们过 WCAG AA。
-       --accent-inverse 一并取深色值：错误态球底是 #f87171，白字只有约 2.8:1，必须配深色图标 */
+    --ball-bg: #2563eb;
+    --ball-bg-hover: #2f6deb;
+    --ball-bg-active: #2867ed;
+    --ball-fg: #ffffff;
     --accent: #60a5fa;
     --accent-hover: #93c5fd;
     --accent-active: #3b82f6;
@@ -336,10 +304,10 @@ html[data-theme="dark"] #zhihu-md-floating-ball {
     --error: #f87171;
     --warning: #fbbf24;
     --warning-text: #fbbf24;
-    --bg-secondary: #1b1d22;
-    --border-subtle: #33373e;
-    --border-strong: #4a4f57;
-    --text-primary: #e6e8eb;
+    --bg-secondary: #14171f;
+    --border-subtle: rgba(255, 255, 255, 0.12);
+    --border-strong: rgba(255, 255, 255, 0.2);
+    --text-primary: #f1f5f9;
   }
 }
 
@@ -351,13 +319,11 @@ html[data-theme="dark"] #zhihu-md-floating-ball {
     transition: none !important;
     animation: none !important;
   }
-  /* 不转圈时改为整圈半透明环，仍能看出“正在导出” */
   #zhihu-md-floating-ball.loading .ring {
     border-color: color-mix(in srgb, var(--accent) 55%, transparent);
   }
 }
 
-/* 失败原因提示需要主动显示，不依赖悬停 */
 #zhihu-md-floating-ball.error .tooltip,
 #zhihu-md-floating-ball.warning .tooltip {
   opacity: 1;
@@ -366,8 +332,8 @@ html[data-theme="dark"] #zhihu-md-floating-ball {
   color: var(--error);
   white-space: normal;
   width: max-content;
-  max-width: min(280px, calc(100vw - 96px)); /* 设计建议 5 */
-  box-sizing: border-box; /* Z2-01：宽度上限把内边距和边框算进去，375px 下不再左溢 */
+  max-width: min(280px, calc(100vw - 96px));
+  box-sizing: border-box;
   text-align: left;
 }
 
@@ -375,7 +341,6 @@ html[data-theme="dark"] #zhihu-md-floating-ball {
   color: var(--warning-text);
 }
 
-/* 读屏播报区：视觉隐藏 */
 #zhihu-md-live {
   position: fixed !important;
   width: 1px !important;

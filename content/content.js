@@ -8,6 +8,8 @@ import { ArticleExporter } from './modules/exporters/article.js';
 import { QuestionExporter } from './modules/exporters/question.js';
 import { FeedExporter } from './modules/exporters/feed.js';
 import { HotExporter } from './modules/exporters/hot.js';
+import { PinExporter } from './modules/exporters/pin.js';
+import { CollectionExporter } from './modules/exporters/collection.js';
 import { FloatingBall } from './modules/floating-ball.js';
 import { PageDetector } from './modules/detector.js';
 
@@ -30,21 +32,33 @@ if (window.__zhihuMdInjected) {
     Logger.info('收到消息:', message);
 
     if (message.action === 'getArticleInfo') {
-      sendResponse(ArticleExporter.getArticleInfo());
+      const pageType = PageDetector.detectPageType();
+      if (pageType === 'pin') {
+        sendResponse(PinExporter.getPinInfo());
+      } else if (pageType === 'collection' || pageType === 'column-list') {
+        sendResponse(CollectionExporter.getInfo(pageType));
+      } else {
+        sendResponse(ArticleExporter.getArticleInfo());
+      }
     } else if (message.action === 'exportMarkdown') {
       const downloadImages = message.downloadImages || false;
+      const overrides = message.options && typeof message.options === 'object' ? message.options : {};
       const pageType = PageDetector.detectPageType();
 
       (async () => {
         let result;
         if (pageType === 'question') {
-          result = await QuestionExporter.exportMultipleAnswers(downloadImages);
+          result = await QuestionExporter.exportMultipleAnswers(downloadImages, overrides);
+        } else if (pageType === 'pin') {
+          result = await PinExporter.exportPin(downloadImages, overrides);
+        } else if (pageType === 'collection' || pageType === 'column-list') {
+          result = await CollectionExporter.exportCollection(pageType, overrides);
         } else if (pageType === 'home' || pageType === 'follow') {
           result = await FeedExporter.exportFeedItems(pageType);
         } else if (pageType === 'hot') {
           result = await HotExporter.exportHotList();
         } else {
-          result = await ArticleExporter.exportMarkdown(downloadImages);
+          result = await ArticleExporter.exportMarkdown(downloadImages, overrides);
         }
         Logger.info('返回导出结果:', result.success ? '成功' : '失败');
         sendResponse(result);

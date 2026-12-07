@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-07
+
+### 新增
+
+- **v3 界面重构与苹果级统一动效体系**：全新 `ui-v3.css` 视觉语言（浅色/深色手动切换 + 跟随系统），弹窗新增快捷选项栏（打包图片、含精选评论、按篇拆分、Obsidian 格式），设置页升级为双栏侧边导航，统一按压/回弹、开关拉伸、分段滑动指示条、浮球防抖与 `prefers-reduced-motion` 适配。
+- **Agent / MCP 本地桥接与直存知识库（Direct Vault Save）**：零额外浏览器权限，通过本机 `ws://127.0.0.1` + 32 位 Pairing Token 供 Claude Code / Cursor / Claude Desktop 读取或保存知乎内容；服务端配置 `--vault-dir` 或 `ZHIHU_MD_VAULT_DIR` / `TO_MD_VAULT_DIR` 后，弹窗支持一键直存 Markdown 与未压缩图片到知识库目录（严格防路径穿越）。
+- **自定义输出格式与页面扩展**：支持自定义文件名模板、Obsidian YAML Front Matter 与自定义标签、问题页最低赞同数过滤、精选评论导出（含 DOM 兜底）、想法 `/pin/*`、收藏夹 `/collection/*`、专栏目录 `/column/*` 导出，以及收藏夹/专栏按篇拆分导出（`INDEX.md` + `01-*.md`）。
+
+### 改进
+
+- **核心管线提速**：MCP WebSocket 帧解析器升级为零拷贝 $O(N)$ 分片队列 + 32-bit 字级 XOR（8 MB 负载提速 ~89×）；ZIP 打包升级 Slice-by-8 CRC-32；图片下载升级为 URL 去重 + 6 并发有界池 + 45 秒总预算超时保护。
+- 工程工具链升级：迁移至 ESLint v10 Flat Config，更新双主题 README 展示。
+
+### 修复
+
+- 修复知乎评论 API 403/404 时的 DOM 兜底采集，修复窄弹窗溢出问题。
+
 ## [1.4.1] - 2026-12-04
 
 ### 修复

@@ -1,72 +1,130 @@
 <div align="center">
 
-<img src="icons/icon128.png" width="96" alt="Zhihu to Markdown icon">
-
-# Zhihu to Markdown
-
-**Save Zhihu articles, answers, questions and the hot list as Markdown in one click.**
-
-[![Chrome](https://img.shields.io/badge/Chrome-121%2B-4285F4?style=flat-square&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/zhihu-md/heeilejdelmogpbnbbhdokgfabmhkenh)
-[![Manifest V3](https://img.shields.io/badge/Manifest-V3-4285F4?style=flat-square&logo=googlechrome&logoColor=white)](manifest.src.json)
-[![JavaScript](https://img.shields.io/badge/JavaScript-ES2022-F7DF1E?style=flat-square&logo=javascript&logoColor=black)](package.json)
-[![esbuild](https://img.shields.io/badge/esbuild-0.25-FFCF00?style=flat-square&logo=esbuild&logoColor=black)](package.json)
-
-[![Chrome Web Store](https://img.shields.io/chrome-web-store/v/heeilejdelmogpbnbbhdokgfabmhkenh?style=flat-square&label=Chrome%20Web%20Store&color=0a5fd1)](https://chromewebstore.google.com/detail/zhihu-md/heeilejdelmogpbnbbhdokgfabmhkenh)
-[![License](https://img.shields.io/badge/License-MIT-2EA043?style=flat-square)](LICENSE)
-[![Privacy](https://img.shields.io/badge/Privacy-no_server-10B981?style=flat-square)](PRIVACY.md)
-
-[Install](https://chromewebstore.google.com/detail/zhihu-md/heeilejdelmogpbnbbhdokgfabmhkenh) · [Usage](#usage) · [Export flow](#how-an-export-runs) · [Settings](#settings) · [FAQ](#faq)
-
-<sub>[中文](README.md) · English</sub>
-
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/hero-dark.png">
-  <img src="docs/screenshots/hero-light.png" width="860" alt="Extension popup on a Zhihu column page">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-light.svg">
+  <img alt="Zhihu to Markdown" src="docs/assets/hero-light.svg" width="100%">
 </picture>
+
+<br/>
+
+<p><strong>Save Zhihu articles, answers, questions, feeds, and the hot list as clean Markdown in one click.</strong></p>
+
+<p>
+  <a href="https://chromewebstore.google.com/detail/zhihu-md/heeilejdelmogpbnbbhdokgfabmhkenh"><img src="https://img.shields.io/chrome-web-store/v/heeilejdelmogpbnbbhdokgfabmhkenh?style=flat-square&label=Chrome%20Web%20Store&labelColor=18181B&color=2563EB&logo=googlechrome&logoColor=E4E4E7" alt="Chrome Web Store" /></a>
+  <a href="https://chromewebstore.google.com/detail/zhihu-md/heeilejdelmogpbnbbhdokgfabmhkenh"><img src="https://img.shields.io/badge/Chrome-121%2B-27272A?style=flat-square&labelColor=18181B&logo=googlechrome&logoColor=E4E4E7" alt="Chrome 121+" /></a>
+  <a href="manifest.src.json"><img src="https://img.shields.io/badge/Manifest-V3-27272A?style=flat-square&labelColor=18181B" alt="Manifest V3" /></a>
+  <a href="PRIVACY.md"><img src="https://img.shields.io/badge/Privacy-Zero%20Server-27272A?style=flat-square&labelColor=18181B" alt="Privacy Zero Server" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-27272A?style=flat-square&labelColor=18181B" alt="MIT License" /></a>
+</p>
+
+<p>
+  <a href="#quick-start">Quick Start</a> &nbsp;&middot;&nbsp;
+  <a href="#capabilities">Capabilities</a> &nbsp;&middot;&nbsp;
+  <a href="#preview">Preview</a> &nbsp;&middot;&nbsp;
+  <a href="#architecture">Architecture</a> &nbsp;&middot;&nbsp;
+  <a href="#reference">Reference</a>
+</p>
+
+<sub><a href="README.md">简体中文</a> &nbsp;·&nbsp; <strong>English</strong></sub>
 
 </div>
 
-> **The "to Markdown" series**: [arXiv to Markdown](https://github.com/Tendo33/arxiv-md) · **Zhihu to Markdown** · [Journal to Markdown](https://github.com/Tendo33/journal-md). Three extensions with the same interface and export habits, for arXiv preprints, Zhihu and journal full text.
+> [!NOTE]
+> **The "to Markdown" Series**: [arXiv to Markdown](https://github.com/Tendo33/arxiv-md) · **Zhihu to Markdown** · [Journal to Markdown](https://github.com/Tendo33/journal-md) — three browser extensions sharing one interface and export workflow across arXiv preprints, Zhihu, and journal full text.
 
-> The UI is in Chinese only. The article in the screenshots is a demo page, not real Zhihu content.
+---
 
-## Features
+## Preview
 
-- **Columns and answers**: one Markdown file with YAML front matter.
-- **Question pages in bulk**: keeps fetching answers through Zhihu's answer API; 20 by default, up to 1000 (larger numbers count as 1000). If it stops early, the file gets `truncated: true`, and the popup says how many were exported and where to raise the limit.
-- **Home feed, Following and Hot list**: exported as item-by-item list documents.
-- **Formatting kept**: headings, lists, quotes; math as `$...$` / `$$...$$`; fenced code with language detection; tables; link cards become plain links.
-- **Optional image bundling**: with "下载图片到本地" on, downloads of columns, answers and question pages become a ZIP. The image folder defaults to `images/` and can be renamed in settings.
-- **Author profile**: single-item front matter includes `author_url` when the profile is known. Question pages and feeds add an author-profile line. Anonymous authors omit it.
-- **Copy Markdown**: from the popup, the floating ball (right-click) or the context menu; you can also copy just the selection.
-- **Floating ball**: draggable, snaps to the edge, remembers its position; can be turned off.
-- **Recent exports** in the popup (title, status and time); the file you just saved can be shown in its folder with one click, and older exports in the list open the same way.
-- Light and dark themes.
+<div align="center">
 
-Not a crawler: it only handles the Zhihu page you opened, plus answers not yet shown on the page that it fetches from Zhihu's own API with your current login. It does not bypass login or paywalls, and skips comments.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/hero-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/hero-light.png">
+  <img src="docs/screenshots/hero-light.png" width="860" alt="Extension popup on a Zhihu column page">
+</picture>
 
-| Floating ball | Exported Markdown |
-| --- | --- |
-| <img src="docs/screenshots/page-entry.png" alt="Floating ball at the bottom right"> | <img src="docs/screenshots/markdown-output.png" alt="Exported Markdown file"> |
+<sub>Extension popup on a Zhihu column page (the UI is in Chinese only; the article shown in screenshots is a demo page, not real Zhihu content)</sub>
 
-### Supported pages
+</div>
+
+<br/>
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/screenshots/page-entry.png" alt="Floating ball at the bottom right" />
+      <br/>
+      <sub><strong>Floating ball</strong> — draggable edge-snapping button; left-click downloads, right-click copies</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/screenshots/markdown-output.png" alt="Exported Markdown file" />
+      <br/>
+      <sub><strong>Exported Markdown</strong> — YAML front matter, math, fenced code, and tables preserved</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## Capabilities
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>01 · Six Zhihu Page Types</h3>
+      Exports column articles, single answers, question threads, home feed, Following feed, and Hot list—producing YAML front matter Markdown for articles/answers and structured list documents for feeds and hot rankings.
+    </td>
+    <td width="50%" valign="top">
+      <h3>02 · Bulk Question Export</h3>
+      Continues fetching answers through Zhihu's answer API using your current login (20 by default, up to 1000; numbers above 1000 count as 1000). Adds <code>truncated: true</code> and a popup notice if stopped early. Never bypasses login or paywalls, and skips comments.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>03 · Formatting, Math &amp; Author Metadata</h3>
+      Preserves headings, lists, blockquotes, math as <code>$...$</code> / <code>$$...$$</code>, fenced code blocks with language detection, Markdown tables, link cards downgraded to plain links, and <code>author_url</code> for non-anonymous authors.
+    </td>
+    <td width="50%" valign="top">
+      <h3>04 · Optional Image ZIP Bundling</h3>
+      Enable "下载图片到本地" (Download images locally) to package column, answer, and question downloads into a ZIP with an image folder (defaults to <code>images/</code>, configurable in Settings).
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>05 · Floating Ball, Clipboard &amp; Recent Exports</h3>
+      Draggable floating ball snaps to edges and remembers its position (can be disabled). Copy full pages or selected text from the popup, floating ball right-click, or context menu; recent exports in the popup open saved files in your file manager in one click.
+    </td>
+    <td width="50%" valign="top">
+      <h3>06 · Local Processing, Zero Runtime Prompts</h3>
+      No backend and no analytics. All conversion runs inside your browser; permissions are granted once at install or update with no runtime permission prompts. Supports light and dark themes.
+    </td>
+  </tr>
+</table>
+
+### Supported Pages
 
 | Page | Example URL | Result |
 | --- | --- | --- |
 | Column article | `https://zhuanlan.zhihu.com/p/...` | One Markdown file (or ZIP) |
 | Single answer | `https://www.zhihu.com/question/.../answer/...` | One Markdown file (or ZIP) |
-| Question | `https://www.zhihu.com/question/...` | Many answers, one section each |
+| Question | `https://www.zhihu.com/question/...` | Many answers, one section each (or ZIP) |
 | Home feed | `https://www.zhihu.com/` | Feed list |
 | Following | `https://www.zhihu.com/follow` | Feed list |
 | Hot list | `https://www.zhihu.com/hot` | Rank, title, link, heat |
 
-## Install
+Not a crawler: it only handles the Zhihu page you opened, plus answers not yet shown on the page that it fetches from Zhihu's own API with your current login. It does not bypass login or paywalls, and skips comments.
 
-**Chrome**: install from the [Chrome Web Store](https://chromewebstore.google.com/detail/zhihu-md/heeilejdelmogpbnbbhdokgfabmhkenh). Requires Chrome 121+.
+---
 
-**Edge / Firefox**: planned, not yet listed.
+## Quick Start
 
-**From source**:
+### Install
+
+- **Chrome**: install from the [Chrome Web Store](https://chromewebstore.google.com/detail/zhihu-md/heeilejdelmogpbnbbhdokgfabmhkenh). Requires Chrome 121+.
+- **Edge / Firefox**: planned, not yet listed.
+- **Load from source**:
 
 ```bash
 git clone https://github.com/Tendo33/zhihu-md.git
@@ -75,69 +133,95 @@ npm install
 npm run build
 ```
 
-Open `chrome://extensions`, enable Developer mode, click "Load unpacked" and pick `dist/`.
+Open `chrome://extensions`, enable Developer mode, click **Load unpacked**, and select `dist/`.
 
-## Usage
+### Usage
 
 1. Open a supported Zhihu page.
-2. Click the floating ball, or the toolbar icon and then 导出 Markdown (Export Markdown).
-3. To paste into an editor, use 复制 Markdown (Copy Markdown).
+2. Click the floating ball at the bottom right, or click the toolbar icon and choose **导出 Markdown** (Export Markdown).
+3. To paste directly into an editor or AI chat, choose **复制 Markdown** (Copy Markdown) or right-click the floating ball.
+
+<table>
+  <tr>
+    <td width="64%" valign="top">
 
 | Entry point | What it does |
 | --- | --- |
-| Toolbar popup | Page type, title, author; Export / Copy Markdown; recent exports |
-| Floating ball | Left-click downloads, right-click copies; preferred for question, feed and hot pages |
-| Shortcut | Exports the current page. Defaults to `Alt+Shift+K` (`Option+Shift+K` on macOS); the popup footer shows the one in effect. Change it at `chrome://extensions/shortcuts` |
-| Context menu | "Export this page as Markdown", "Copy this page as Markdown"; on selected text, "Copy selection as Markdown"; on a Zhihu link, "Export linked Zhihu page as Markdown" |
+| **Toolbar popup** | Page type, title, author; Export / Copy Markdown; recent exports |
+| **Floating ball** | Left-click downloads, right-click copies; preferred for question, feed, and hot pages |
+| **Shortcut** | Exports the current page. Defaults to `Alt+Shift+K` (`Option+Shift+K` on macOS); the popup footer shows the one in effect. Change it at `chrome://extensions/shortcuts` |
+| **Context menu** | "Export this page as Markdown", "Copy this page as Markdown"; on selected text, "Copy selection as Markdown"; on a Zhihu link, "Export linked Zhihu page as Markdown" |
 
-<img src="docs/screenshots/popup.png" width="300" alt="Toolbar popup">
+    </td>
+    <td width="36%" align="center" valign="middle">
+      <img src="docs/screenshots/popup.png" width="300" alt="Toolbar popup" />
+      <br/>
+      <sub>Toolbar popup &amp; recent exports</sub>
+    </td>
+  </tr>
+</table>
 
-Long exports started from the popup (such as a question page) need the popup to stay open until the download starts. The floating ball has no such limit.
+> [!TIP]
+> Long exports started from the popup (such as bulk question exports) require the popup to stay open until the download begins. Starting from the **floating ball** has no such constraint.
 
-## How an export runs
+---
 
-An export goes from page content to a file on disk through a handful of extension modules:
+## Architecture
+
+An export flows from the active Zhihu page to disk or clipboard entirely through local extension modules:
 
 ```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#18181B', 'primaryTextColor': '#F4F4F5', 'primaryBorderColor': '#3F3F46', 'lineColor': '#71717A', 'secondaryColor': '#27272A', 'tertiaryColor': '#09090B', 'fontFamily': 'ui-sans-serif, system-ui, sans-serif'}}}%%
 flowchart LR
-    A[You open a Zhihu page<br/>column, answer, question, feed, hot list] --> B[Content script<br/>detects the page type]
-    B --> C{Page type}
-    C -->|Column / single answer| D[Parse the article DOM]
-    C -->|Question| E[Answer API fills the rest<br/>20 by default, 1000 max]
-    C -->|Feed / hot list| F[Collect item entries]
-    D --> G[Convert to Markdown<br/>front matter, math, code, tables]
+    A["Zhihu Page (Column / Answer / Question / Feed / Hot)"] --> B["Content Script Page Detector"]
+    B --> C{"Page Type"}
+    C -->|Column / Single Answer| D["Parse Article DOM"]
+    C -->|Question| E["Fetch via Answer API (20 default, 1000 max)"]
+    C -->|Feed / Hot List| F["Collect Structured Entries"]
+    D --> G["Local Markdown Converter (Front Matter / Math / Code / Tables)"]
     E --> G
     F --> G
-    G --> H{Download or copy?}
-    H -->|Download| I{Bundle images?}
-    I -->|Yes| J[Fetch zhimg.com images<br/>zip with images/ folder]
-    I -->|No| K[Single .md file]
-    H -->|Copy| L[Write to clipboard]
+    G --> H{"Output"}
+    H -->|Download + Bundle Images| I["Fetch zhimg.com into ZIP with images/"]
+    H -->|Download File| J["Single .md File"]
+    H -->|Copy| K["Write to Clipboard"]
 
-    classDef client fill:#3B82F6,stroke:#2563EB,color:#fff,stroke-width:2px
-    classDef service fill:#10B981,stroke:#059669,color:#fff,stroke-width:2px
-    classDef data fill:#8B5CF6,stroke:#7C3AED,color:#fff,stroke-width:2px
-    classDef choice fill:#F59E0B,stroke:#D97706,color:#fff,stroke-width:2px
-
-    class A client
-    class B,D,E,F,G,J service
-    class K,L data
-    class C,H,I choice
+    classDef surface fill:#18181B,stroke:#3F3F46,color:#F4F4F5,stroke-width:1.2px
+    classDef accent fill:#2563EB,stroke:#2563EB,color:#FFFFFF,stroke-width:1.2px
+    class A,B,C,D,E,F,H,I,J,K surface
+    class G accent
 ```
 
-## Settings
+> [!IMPORTANT]
+> **Zero-server privacy guarantee**: No backend and no analytics. Page content is converted locally in your browser and never uploaded to the developer or third parties—communicating only with Zhihu and its image CDN (`zhimg.com`, when image bundling is enabled). See Privacy Details below and [PRIVACY.md](./PRIVACY.md).
 
-<img src="docs/screenshots/settings.png" width="720" alt="Settings page">
+---
+
+## Reference
+
+<details>
+<summary><strong>Settings Reference</strong></summary>
+
+<br/>
+
+<div align="center">
+  <img src="docs/screenshots/settings.png" width="720" alt="Settings page" />
+</div>
+
+<br/>
 
 | Setting | Description | Default |
 | --- | --- | --- |
 | 悬浮球 (floating button) | Show the floating ball | On |
 | 最多导出条数 (max items) | Limit for question pages and feeds. Max 1000; larger numbers count as 1000. 0 means no limit within the cap: as many answers as the question page lists, or scroll until no new cards on feeds, up to 1000 either way; files that stop early get `truncated: true` | 20 |
-| 下载图片到本地 (download images) | Bundle images into a ZIP for column, answer and question downloads; copy, feed and hot exports keep remote images | Off |
+| 下载图片到本地 (download images) | Bundle images into a ZIP for column, answer, and question downloads (folder defaults to `images/`, customizable); copy, feed, and hot exports keep remote images | Off |
 
-Settings live in `chrome.storage.sync` (synced with your browser account when browser sync is on); the ball position and recent exports in `chrome.storage.local`.
+Settings live in `chrome.storage.sync` (synced with your browser account when browser sync is on); the ball position and recent exports live in `chrome.storage.local`.
 
-## Permissions
+</details>
+
+<details>
+<summary><strong>Permissions</strong></summary>
 
 | Permission | Why |
 | --- | --- |
@@ -152,13 +236,19 @@ Settings live in `chrome.storage.sync` (synced with your browser account when br
 
 All permissions are granted once at install or update time; the extension never asks for confirmation or extra permissions while you use it.
 
-## Privacy
+</details>
+
+<details>
+<summary><strong>Privacy Details</strong></summary>
 
 - No backend and no analytics. Page content is converted in your browser and never uploaded to the developer or third parties. The extension only talks to Zhihu and its image CDN (`zhimg.com`, only when bundling images).
 - Settings are stored in `chrome.storage.sync` and sync with your browser account when browser sync is on. That covers settings only, never page content.
-- See [PRIVACY.md](./PRIVACY.md).
+- Full policy in [PRIVACY.md](./PRIVACY.md).
 
-## FAQ
+</details>
+
+<details>
+<summary><strong>FAQ</strong></summary>
 
 **Can it export paid, folded or collapsed content?**
 Only if the page already shows it. Nothing is bypassed.
@@ -174,7 +264,10 @@ Bulk exports depend on page structure. Please open an issue with the page type a
 
 More in [docs/troubleshooting.md](./docs/troubleshooting.md).
 
-## Development
+</details>
+
+<details>
+<summary><strong>Development &amp; Packaging</strong></summary>
 
 ```bash
 npm install
@@ -184,20 +277,22 @@ npm test
 npm run package   # build/zhihu-md-v<version>-chrome.zip, -firefox.zip, and SHA256SUMS.txt
 ```
 
-Developer docs (Chinese) start at [docs/index.md](./docs/index.md), including [architecture](./docs/architecture.md) and [export pipeline](./docs/request-lifecycle.md), plus [development and maintenance](./docs/development.md).
+Developer docs (Chinese): [Documentation Index](./docs/index.md) · [Architecture](./docs/architecture.md) · [Export Pipeline](./docs/request-lifecycle.md) · [Development &amp; Maintenance](./docs/development.md).
 
-## Also in the series
+</details>
 
-| Extension | For | Get it |
+---
+
+## The "to Markdown" Series
+
+| Extension | Scope | Get it |
 | --- | --- | --- |
-| [arXiv to Markdown](https://github.com/Tendo33/arxiv-md) | arXiv papers (abstract, PDF and HTML pages) | [Chrome Web Store](https://chromewebstore.google.com/detail/arxiv-to-markdown/pphdggfbjddgdljndgdablkhbdpbfnbd) |
-| **Zhihu to Markdown** | Zhihu articles, answers, questions, feeds, hot list | [Chrome Web Store](https://chromewebstore.google.com/detail/zhihu-md/heeilejdelmogpbnbbhdokgfabmhkenh) |
-| [Journal to Markdown](https://github.com/Tendo33/journal-md) | PMC, PubMed, Springer, Nature, Frontiers, MDPI, PLOS, eLife | [Releases](https://github.com/Tendo33/journal-md/releases) |
+| [arXiv to Markdown](https://github.com/Tendo33/arxiv-md) | arXiv papers (abstract, PDF, and HTML pages) | [Chrome Web Store](https://chromewebstore.google.com/detail/arxiv-to-markdown/pphdggfbjddgdljndgdablkhbdpbfnbd) |
+| **Zhihu to Markdown** | Zhihu articles, answers, questions, feeds, and hot list | [Chrome Web Store](https://chromewebstore.google.com/detail/zhihu-md/heeilejdelmogpbnbbhdokgfabmhkenh) |
+| [Journal to Markdown](https://github.com/Tendo33/journal-md) | PMC, PubMed, Springer, Nature, Frontiers, MDPI, PLOS, eLife &amp; 6 more | [GitHub Releases](https://github.com/Tendo33/journal-md/releases) |
 
-## Changelog
+---
 
-See [CHANGELOG.md](./CHANGELOG.md).
-
-## License
-
-[MIT](./LICENSE)
+<div align="center">
+  <sub><a href="./CHANGELOG.md">Changelog</a> &nbsp;·&nbsp; <a href="./PRIVACY.md">Privacy Policy</a> &nbsp;·&nbsp; <a href="./LICENSE">MIT License</a> &nbsp;·&nbsp; Built by <a href="https://github.com/Tendo33">Simon Sun (Tendo33)</a></sub>
+</div>

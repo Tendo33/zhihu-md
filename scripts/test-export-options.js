@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
+import { parseHTML } from 'linkedom';
 import {
   DEFAULT_FILENAME_TEMPLATE,
+  applyThemePreference,
   buildFrontMatter,
   normalizeCommentCount,
   normalizeFilenameTemplate,
   normalizeFrontMatterStyle,
+  normalizeMinVoteCount,
+  normalizeThemePreference,
   parseCustomTags,
   renderFilename,
 } from '../lib/export-options.js';
@@ -70,5 +74,23 @@ assert.match(obsFm, /source: "zhihu"/);
 assert.match(obsFm, /saved_at: "/);
 assert.match(obsFm, /tags:\n {2}- "zhihu"\n {2}- "column"\n {2}- "notes"\n {2}- "knowledge"/);
 assert.match(obsFm, /aliases:\n {2}- "Obsidian 测试"/);
+
+// Minimum vote filter & theme preference
+assert.equal(normalizeMinVoteCount(0), 0);
+assert.equal(normalizeMinVoteCount(-10), 0);
+assert.equal(normalizeMinVoteCount('500'), 500);
+assert.equal(normalizeMinVoteCount(99999999), 1000000);
+assert.equal(normalizeThemePreference('dark'), 'dark');
+assert.equal(normalizeThemePreference('light'), 'light');
+assert.equal(normalizeThemePreference('invalid'), 'auto');
+{
+  const { document: themeDoc } = parseHTML('<html data-brand="zhihu"><body></body></html>');
+  applyThemePreference('dark', themeDoc);
+  assert.equal(themeDoc.documentElement.getAttribute('data-theme'), 'dark');
+  applyThemePreference('light', themeDoc);
+  assert.equal(themeDoc.documentElement.getAttribute('data-theme'), 'light');
+  applyThemePreference('auto', themeDoc);
+  assert.equal(themeDoc.documentElement.getAttribute('data-theme'), null);
+}
 
 console.log('export-options tests passed');

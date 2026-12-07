@@ -12,6 +12,7 @@ import { RECENT_KEY, recordRecent } from '../lib/recent-exports.js';
 import { applyI18n, msg } from '../lib/page-i18n.js';
 import { POPUP_I18N } from './i18n-map.js';
 import { failText, partialHint, partialText, truncatedText, imageFailText, imageFailedKeptText, imageKeptText, imagePartialLine, keptReason, keptReasonSep, reasonColon, relativeTime } from './popup-text.js';
+import { applyThemePreference } from '../lib/export-options.js';
 import { svgIcon } from '../lib/safe-dom.js';
 import { splitFilename } from '../lib/filename-split.js';
 
@@ -40,6 +41,7 @@ const mcpPill = $('mcp-pill');
 const quickBar = $('quick-bar');
 const quickImagesBtn = $('quick-images');
 const quickCommentsBtn = $('quick-comments');
+const quickObsidianBtn = $('quick-obsidian');
 const exportLabel = exportBtn.querySelector('.label');
 const copyLabel = copyBtn.querySelector('.label');
 
@@ -161,7 +163,7 @@ function syncQuickBarVisibility(type) {
   const showCmt = COMMENT_CAPABLE_TYPES.has(type);
   if (quickImagesBtn) quickImagesBtn.classList.toggle('hidden', !showImg);
   if (quickCommentsBtn) quickCommentsBtn.classList.toggle('hidden', !showCmt);
-  quickBar.classList.toggle('hidden', !showImg && !showCmt);
+  quickBar.classList.toggle('hidden', !type);
 }
 
 function showArticleInfo(info) {
@@ -405,9 +407,16 @@ function refreshMcpStatus() {
 function syncQuickToggles() {
   if (!chrome.storage?.sync?.get) return;
   try {
-    chrome.storage.sync.get({ downloadImages: false, includeComments: false }, (s) => {
+    chrome.storage.sync.get({
+      downloadImages: false,
+      includeComments: false,
+      frontMatterStyle: 'standard',
+      themePreference: 'auto',
+    }, (s) => {
       if (quickImagesBtn) quickImagesBtn.setAttribute('aria-pressed', s.downloadImages ? 'true' : 'false');
       if (quickCommentsBtn) quickCommentsBtn.setAttribute('aria-pressed', s.includeComments ? 'true' : 'false');
+      if (quickObsidianBtn) quickObsidianBtn.setAttribute('aria-pressed', s.frontMatterStyle === 'obsidian' ? 'true' : 'false');
+      applyThemePreference(s.themePreference);
     });
   } catch { /* mock env */ }
 }
@@ -612,6 +621,30 @@ function bindQuickToggle(btn, key) {
 }
 bindQuickToggle(quickImagesBtn, 'downloadImages');
 bindQuickToggle(quickCommentsBtn, 'includeComments');
+if (quickObsidianBtn) {
+  quickObsidianBtn.addEventListener('click', () => {
+    const next = quickObsidianBtn.getAttribute('aria-pressed') !== 'true';
+    quickObsidianBtn.setAttribute('aria-pressed', next ? 'true' : 'false');
+    if (chrome.storage?.sync?.set) {
+      chrome.storage.sync.set({ frontMatterStyle: next ? 'obsidian' : 'standard' });
+    }
+  });
+}
+if (chrome.storage?.onChanged?.addListener) {
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'sync') return;
+    if (changes.themePreference) applyThemePreference(changes.themePreference.newValue);
+    if (changes.frontMatterStyle && quickObsidianBtn) {
+      quickObsidianBtn.setAttribute('aria-pressed', changes.frontMatterStyle.newValue === 'obsidian' ? 'true' : 'false');
+    }
+    if (changes.downloadImages && quickImagesBtn) {
+      quickImagesBtn.setAttribute('aria-pressed', changes.downloadImages.newValue ? 'true' : 'false');
+    }
+    if (changes.includeComments && quickCommentsBtn) {
+      quickCommentsBtn.setAttribute('aria-pressed', changes.includeComments.newValue ? 'true' : 'false');
+    }
+  });
+}
 exportBtn.addEventListener('click', handleExport);
 copyBtn.addEventListener('click', handleCopy);
 function openLastDownload() {

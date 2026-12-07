@@ -65,6 +65,18 @@
               <span class="slider" aria-hidden="true"></span>
             </span>
           </div>
+
+          <div class="option-item">
+            <div class="option-content">
+              <div class="option-label" id="label-themePreference">外观主题</div>
+              <div class="option-desc" id="desc-themePreference">手动指定弹窗与设置页的浅色或深色外观，默认跟随系统。</div>
+            </div>
+            <div class="segmented" role="radiogroup" aria-labelledby="label-themePreference">
+              <label><input type="radio" name="themePreference" value="auto" checked><span id="theme-auto-label">跟随系统</span></label>
+              <label><input type="radio" name="themePreference" value="light"><span id="theme-light-label">浅色</span></label>
+              <label><input type="radio" name="themePreference" value="dark"><span id="theme-dark-label">深色</span></label>
+            </div>
+          </div>
         </div>
 
         <div class="grp info-card">
@@ -102,6 +114,19 @@
                 <span class="num-unit" aria-hidden="true">条</span>
               </div>
               <div class="field-note" id="note-maxAnswerCount" role="status" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <div class="option-item option-item--field">
+            <div class="option-content">
+              <label class="option-label" id="label-minVoteCount" for="minVoteCount">最低赞同过滤</label>
+              <div class="option-desc" id="desc-minVoteCount">批量导出问题页回答时，跳过赞同数低于此阈值的回答；填 0 表示不过滤。</div>
+            </div>
+            <div class="field-col">
+              <div class="num">
+                <input type="number" id="minVoteCount" name="minVoteCount" min="0" max="1000000" value="0" inputmode="numeric" autocomplete="off" class="field number-input" aria-labelledby="label-minVoteCount" aria-describedby="desc-minVoteCount">
+                <span class="num-unit-votes" aria-hidden="true">赞</span>
+              </div>
             </div>
           </div>
 

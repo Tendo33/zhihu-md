@@ -299,7 +299,7 @@ body.opt-body {
   gap: 8px;
 }
 
-.num-unit, .num-unit-comments {
+.num-unit, .num-unit-comments, .num-unit-votes {
   font-size: var(--fs-sm);
   color: var(--text-2);
 }

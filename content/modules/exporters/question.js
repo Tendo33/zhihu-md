@@ -9,6 +9,7 @@ import {
   DEFAULT_FILENAME_TEMPLATE,
   buildFrontMatter,
   normalizeFrontMatterStyle,
+  normalizeMinVoteCount,
   renderFilename,
 } from '../../../lib/export-options.js';
 import { failureResult } from '../../../lib/failure-reason.js';
@@ -37,6 +38,24 @@ import {
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const UNLIMITED_CAP = 1000;
 
+export function parseDomVoteCount(answerItem) {
+  if (!answerItem || typeof answerItem.querySelector !== 'function') return 0;
+  const metaEl = answerItem.querySelector('meta[itemprop="upvoteCount"]');
+  if (metaEl) {
+    const n = Number(metaEl.getAttribute('content'));
+    if (Number.isFinite(n) && n >= 0) return Math.floor(n);
+  }
+  const btn = answerItem.querySelector('.VoteButton--up, button[aria-label*="赞同"]');
+  const raw = String(btn?.textContent || btn?.getAttribute('aria-label') || '').replace(/,/g, '');
+  const m = raw.match(/(\d+(?:\.\d+)?)\s*([kKwW万])?/);
+  if (!m) return 0;
+  const num = Number(m[1]);
+  if (!Number.isFinite(num)) return 0;
+  if (m[2] === '万' || m[2] === 'w' || m[2] === 'W') return Math.round(num * 10000);
+  if (m[2] === 'k' || m[2] === 'K') return Math.round(num * 1000);
+  return Math.round(num);
+}
+
 export const QuestionExporter = {
   readAnswer(answerItem) {
     const contentEl = answerItem.querySelector('.RichText.ztext, .RichText');
@@ -49,6 +68,7 @@ export const QuestionExporter = {
       authorUrl: findAuthorUrl(answerItem),
       createdTime: times.createdTime,
       editedTime: times.editedTime,
+      voteCount: parseDomVoteCount(answerItem),
       contentEl,
     };
   },
@@ -61,6 +81,7 @@ export const QuestionExporter = {
       authorUrl: record.authorUrl || '',
       createdTime: record.createdTime,
       editedTime: record.editedTime,
+      voteCount: Number(record.voteCount) || 0,
       url: answerUrl(questionId, record.id),
       content: turndownService.turndown(clonedContent),
     };
@@ -163,10 +184,14 @@ export const QuestionExporter = {
       }
 
       const questionId = window.location.pathname.match(/\/question\/(\d+)/)?.[1] || '';
+      const minVoteCount = normalizeMinVoteCount(exportOpts.minVoteCount);
       const declared = this.getPageDeclaredAnswerCount();
       const targetCount = maxAnswerCount === 0
         ? Math.min(declared > 0 ? declared : UNLIMITED_CAP, UNLIMITED_CAP)
         : maxAnswerCount;
+      const fetchTargetCount = minVoteCount > 0
+        ? Math.min(Math.max(targetCount * 3, 60), UNLIMITED_CAP)
+        : targetCount;
 
       const [detailEl, feedState] = await Promise.all([
         this.expandQuestionDetail().then(async (detail) => {
@@ -174,7 +199,7 @@ export const QuestionExporter = {
           return detail;
         }),
         questionId && targetCount > 0
-          ? pageQuestionFeeds({ questionId, targetCount })
+          ? pageQuestionFeeds({ questionId, targetCount: fetchTargetCount })
           : { rows: [], isEnd: true },
       ]);
 
@@ -213,6 +238,7 @@ export const QuestionExporter = {
             const record = this.renderFeedRecord(target, sources[index], questionId, turndownService, domById);
             if (!record || seen.has(record.id)) continue;
             seen.add(record.id);
+            if (minVoteCount > 0 && (Number(record.voteCount) || 0) < minVoteCount) continue;
             answers.push(record);
             if (answers.length >= targetCount) break;
           }
@@ -221,6 +247,7 @@ export const QuestionExporter = {
           for (const record of domById.values()) {
             if (seen.has(record.id)) continue;
             seen.add(record.id);
+            if (minVoteCount > 0 && (Number(record.voteCount) || 0) < minVoteCount) continue;
             answers.push(this.renderAnswer(record, questionId, turndownService));
             if (answers.length >= targetCount) break;
           }
@@ -228,7 +255,11 @@ export const QuestionExporter = {
       }
 
       if (answers.length === 0) {
-        answers = [...domById.values()]
+        const domRecords = [...domById.values()];
+        const filteredDom = minVoteCount > 0
+          ? domRecords.filter((r) => (Number(r.voteCount) || 0) >= minVoteCount)
+          : domRecords;
+        answers = (filteredDom.length > 0 ? filteredDom : domRecords)
           .slice(0, targetCount)
           .map((record) => this.renderAnswer(record, questionId, turndownService));
       }
@@ -338,12 +369,16 @@ ${answer.content}
       holder = parseHtmlInert(source.content);
     }
     const domTextLen = dom ? cleanText(dom.contentEl).length : 0;
+    const voteCount = Number(source.voteup_count ?? target.voteup_count ?? dom?.voteCount ?? 0) || 0;
     // Visible text, not innerHTML: lazy-image attributes make a short answer look complete.
     if (dom && domTextLen > 0 && domTextLen >= (holder ? cleanText(holder).length : 0)) {
-      return this.attachAuthorUrl(this.renderAnswer(dom, questionId, turndownService), authorUrl);
+      const rendered = this.attachAuthorUrl(this.renderAnswer(dom, questionId, turndownService), authorUrl);
+      return { ...rendered, voteCount: Math.max(voteCount, rendered.voteCount || 0) };
     }
     if (!source.content && !source.excerpt) {
-      return dom ? this.attachAuthorUrl(this.renderAnswer(dom, questionId, turndownService), authorUrl) : null;
+      if (!dom) return null;
+      const rendered = this.attachAuthorUrl(this.renderAnswer(dom, questionId, turndownService), authorUrl);
+      return { ...rendered, voteCount: Math.max(voteCount, rendered.voteCount || 0) };
     }
 
     if (!holder) {
@@ -363,6 +398,7 @@ ${answer.content}
       authorUrl,
       createdTime: createdTime || dom?.createdTime || '',
       editedTime: editedTime || dom?.editedTime || '',
+      voteCount,
       url: answerUrl(questionId, id),
       content: turndownService.turndown(prepared),
     };

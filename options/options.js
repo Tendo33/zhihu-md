@@ -3,10 +3,13 @@ import { capAnswerCount, normalizeAnswerCount, MAX_ANSWER_LIMIT, MIN_ANSWER_NOTE
 import { DEFAULT_IMAGE_DIR, normalizeImageDir } from '../lib/image-pack.js';
 import {
   DEFAULT_EXPORT_OPTIONS,
+  applyThemePreference,
   buildFrontMatter,
   normalizeCommentCount,
   normalizeFilenameTemplate,
   normalizeFrontMatterStyle,
+  normalizeMinVoteCount,
+  normalizeThemePreference,
   renderFilename,
 } from '../lib/export-options.js';
 import {
@@ -104,6 +107,11 @@ function getSelectedFrontMatterStyle() {
   return normalizeFrontMatterStyle(checked?.value);
 }
 
+function getSelectedThemePreference() {
+  const checked = document.querySelector('input[name="themePreference"]:checked');
+  return normalizeThemePreference(checked?.value);
+}
+
 function updateLivePreviews() {
   const fnEl = document.getElementById('filename-preview');
   const tplInput = document.getElementById('filenameTemplate');
@@ -140,7 +148,9 @@ function updateMcpConfigPreview() {
 
 function saveOptions() {
   const showFloatingBall = document.getElementById('showFloatingBall').checked;
+  const themePreference = getSelectedThemePreference();
   const { value: validCount, note: countNote } = normalizeAnswerCount(document.getElementById('maxAnswerCount').value);
+  const minVoteCount = normalizeMinVoteCount(document.getElementById('minVoteCount')?.value);
   const downloadImages = document.getElementById('downloadImages').checked;
   const includeComments = Boolean(document.getElementById('includeComments')?.checked);
   const maxComments = normalizeCommentCount(document.getElementById('maxComments')?.value);
@@ -148,8 +158,11 @@ function saveOptions() {
   const customTags = String(document.getElementById('customTags')?.value || '').trim();
 
   document.getElementById('maxAnswerCount').value = validCount;
+  const minVoteEl = document.getElementById('minVoteCount');
+  if (minVoteEl) minVoteEl.value = minVoteCount;
   const maxCmtEl = document.getElementById('maxComments');
   if (maxCmtEl) maxCmtEl.value = maxComments;
+  applyThemePreference(themePreference);
   syncImageDirState();
   syncCommentsState();
   updateLivePreviews();
@@ -157,7 +170,9 @@ function saveOptions() {
   // 不写 imageDir 与 filenameTemplate（独立校验保存）
   chrome.storage.sync.set({
     showFloatingBall,
+    themePreference,
     maxAnswerCount: validCount,
+    minVoteCount,
     downloadImages,
     includeComments,
     maxComments,
@@ -346,6 +361,7 @@ function restoreMcpOptions() {
 function restoreOptions() {
   chrome.storage.sync.get({
     showFloatingBall: true,
+    themePreference: 'auto',
     maxAnswerCount: 20,
     downloadImages: false,
     imageDir: DEFAULT_IMAGE_DIR,
@@ -354,7 +370,12 @@ function restoreOptions() {
     if (storageFailed()) return;
     Logger.info('已读取设置:', items);
     document.getElementById('showFloatingBall').checked = items.showFloatingBall;
+    const themePref = applyThemePreference(items.themePreference);
+    const themeRadio = document.querySelector(`input[name="themePreference"][value="${themePref}"]`);
+    if (themeRadio) themeRadio.checked = true;
     document.getElementById('maxAnswerCount').value = capAnswerCount(items.maxAnswerCount);
+    const minVoteEl = document.getElementById('minVoteCount');
+    if (minVoteEl) minVoteEl.value = normalizeMinVoteCount(items.minVoteCount);
     document.getElementById('downloadImages').checked = items.downloadImages;
     const incCmt = document.getElementById('includeComments');
     if (incCmt) incCmt.checked = Boolean(items.includeComments);
@@ -421,7 +442,11 @@ initHashTab();
 // Event bindings
 document.addEventListener('DOMContentLoaded', restoreOptions);
 document.getElementById('showFloatingBall')?.addEventListener('change', saveOptions);
+document.querySelectorAll('input[name="themePreference"]').forEach((r) => {
+  r.addEventListener('change', saveOptions);
+});
 document.getElementById('maxAnswerCount')?.addEventListener('change', saveOptions);
+document.getElementById('minVoteCount')?.addEventListener('change', saveOptions);
 document.getElementById('downloadImages')?.addEventListener('change', saveOptions);
 document.getElementById('includeComments')?.addEventListener('change', saveOptions);
 document.getElementById('maxComments')?.addEventListener('change', saveOptions);

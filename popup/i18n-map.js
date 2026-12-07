@@ -16,6 +16,7 @@ export const POPUP_I18N = [
   ['#quick-bar', 'popQuickAria', 'aria-label'],
   ['#quick-images-label', 'popQuickImages'],
   ['#quick-comments-label', 'popQuickComments'],
+  ['#quick-obsidian-label', 'popQuickObsidian'],
   ['#export-btn .label', 'popExport'],
   ['#copy-btn .label', 'popCopy'],
   ['#action-hint', 'popHintDetecting'],

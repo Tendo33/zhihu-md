@@ -468,5 +468,14 @@
   "optMcpStateDisabledDesc": { "message": "Loopback 127.0.0.1 only, zero additional browser permissions", "description": "Settings page: MCP banner description when disabled." },
   "optMcpPortErr": { "message": "Port must be 1024–65535; reset to 17389", "description": "Settings page: MCP port validation warning." },
   "optSecAbout": { "message": "About & Series", "description": "Settings page: heading of about section." },
-  "optSecAboutSub": { "message": "Privacy commitment, open-source repository, and sibling “to Markdown” extensions.", "description": "Settings page: subtitle of about section." }
+  "optSecAboutSub": { "message": "Privacy commitment, open-source repository, and sibling “to Markdown” extensions.", "description": "Settings page: subtitle of about section." },
+  "popQuickObsidian": { "message": "Obsidian", "description": "Popup quick toggle pill for Obsidian Front Matter format." },
+  "optThemeLabel": { "message": "Appearance", "description": "Settings page: label of theme preference selector." },
+  "optThemeDesc": { "message": "Manually choose light or dark appearance for popup and settings; follows system by default.", "description": "Settings page: help text under theme preference selector." },
+  "optThemeAuto": { "message": "System", "description": "Settings page: follow system theme option." },
+  "optThemeLight": { "message": "Light", "description": "Settings page: light theme option." },
+  "optThemeDark": { "message": "Dark", "description": "Settings page: dark theme option." },
+  "optMinVoteLabel": { "message": "Minimum upvotes", "description": "Settings page: label of minimum upvote filter input." },
+  "optMinVoteDesc": { "message": "Skip question answers below this upvote threshold during batch export; 0 disables filtering.", "description": "Settings page: help text under minimum upvote filter input." },
+  "optUnitVotes": { "message": "votes", "description": "Unit suffix for upvote threshold input." }
 }

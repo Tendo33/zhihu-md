@@ -468,5 +468,14 @@
   "optMcpStateDisabledDesc": { "message": "仅在本机 127.0.0.1 通信，零额外浏览器权限", "description": "Settings page: MCP banner description when disabled." },
   "optMcpPortErr": { "message": "端口需在 1024–65535 之间，已重置为 17389", "description": "Settings page: MCP port validation warning." },
   "optSecAbout": { "message": "关于与系列", "description": "Settings page: heading of about section." },
-  "optSecAboutSub": { "message": "隐私承诺、开源仓库与「to Markdown」同系列扩展。", "description": "Settings page: subtitle of about section." }
+  "optSecAboutSub": { "message": "隐私承诺、开源仓库与「to Markdown」同系列扩展。", "description": "Settings page: subtitle of about section." },
+  "popQuickObsidian": { "message": "Obsidian", "description": "Popup quick toggle pill for Obsidian Front Matter format." },
+  "optThemeLabel": { "message": "外观主题", "description": "Settings page: label of theme preference selector." },
+  "optThemeDesc": { "message": "手动指定弹窗与设置页的浅色或深色外观，默认跟随系统。", "description": "Settings page: help text under theme preference selector." },
+  "optThemeAuto": { "message": "跟随系统", "description": "Settings page: follow system theme option." },
+  "optThemeLight": { "message": "浅色", "description": "Settings page: light theme option." },
+  "optThemeDark": { "message": "深色", "description": "Settings page: dark theme option." },
+  "optMinVoteLabel": { "message": "最低赞同过滤", "description": "Settings page: label of minimum upvote filter input." },
+  "optMinVoteDesc": { "message": "批量导出问题页回答时，跳过赞同数低于此阈值的回答；填 0 表示不过滤。", "description": "Settings page: help text under minimum upvote filter input." },
+  "optUnitVotes": { "message": "赞", "description": "Unit suffix for upvote threshold input." }
 }

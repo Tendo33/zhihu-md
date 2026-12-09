@@ -22,20 +22,20 @@
       </header>
 
       <nav class="sidebar-nav" role="tablist" aria-label="设置分组">
-        <button class="nav-item is-active" type="button" role="tab" aria-selected="true" data-tab="general" id="tab-general">
+        <button class="nav-item is-active" type="button" role="tab" aria-selected="true" aria-controls="panel-general" tabindex="0" data-tab="general" id="tab-general">
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18"/></svg>
           <span id="nav-general">页面与交互</span>
         </button>
-        <button class="nav-item" type="button" role="tab" aria-selected="false" data-tab="export" id="tab-export">
+        <button class="nav-item" type="button" role="tab" aria-selected="false" aria-controls="panel-export" tabindex="-1" data-tab="export" id="tab-export">
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg>
           <span id="nav-export">导出与格式</span>
         </button>
-        <button class="nav-item" type="button" role="tab" aria-selected="false" data-tab="mcp" id="tab-mcp">
+        <button class="nav-item" type="button" role="tab" aria-selected="false" aria-controls="panel-mcp" tabindex="-1" data-tab="mcp" id="tab-mcp">
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"/><path d="m6.8 14-3.5 2"/><path d="m20.7 16-3.5-2"/><path d="M6.8 10 3.3 8"/><path d="m20.7 8-3.5 2"/><circle cx="12" cy="12" r="4"/><path d="M12 18v4"/></svg>
           <span id="nav-mcp">Agent / MCP</span>
           <span id="sidebar-mcp-dot" class="nav-dot" aria-hidden="true"></span>
         </button>
-        <button class="nav-item" type="button" role="tab" aria-selected="false" data-tab="about" id="tab-about">
+        <button class="nav-item" type="button" role="tab" aria-selected="false" aria-controls="panel-about" tabindex="-1" data-tab="about" id="tab-about">
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
           <span id="nav-about">关于与系列</span>
         </button>
@@ -48,7 +48,7 @@
 
     <main class="opt-main">
       <!-- Panel 1: General & Page -->
-      <section class="panel is-active" data-panel="general" aria-labelledby="sec-page">
+      <section class="panel is-active" role="tabpanel" id="panel-general" data-panel="general" aria-labelledby="tab-general">
         <div class="panel-hd">
           <h2 id="sec-page">页面</h2>
           <p class="panel-sub" id="sec-page-sub">控制扩展在知乎页面上的入口表现与覆盖范围。</p>
@@ -96,7 +96,7 @@
       </section>
 
       <!-- Panel 2: Export & Format -->
-      <section class="panel" data-panel="export" aria-labelledby="sec-export">
+      <section class="panel" role="tabpanel" id="panel-export" data-panel="export" aria-labelledby="tab-export">
         <div class="panel-hd">
           <h2 id="sec-export">导出</h2>
           <p class="panel-sub" id="sec-export-sub">自定义批量上限、图片打包、热评附带、文件名模板与 YAML Front Matter。</p>
@@ -189,6 +189,17 @@
         </div>
 
         <div class="grp">
+          <div class="option-item option-item--field">
+            <div class="option-content">
+              <label class="option-label" id="label-mcpVaultSubdir" for="mcpVaultSubdir">知识库子目录</label>
+              <div class="option-desc" id="desc-mcpVaultSubdir">可选，直存知识库时写入 Vault 下的相对子路径（例如 Inbox/Zhihu）。</div>
+            </div>
+            <div class="field-col">
+              <input type="text" id="mcpVaultSubdir" name="mcpVaultSubdir" placeholder="Inbox/Zhihu" autocomplete="off" spellcheck="false" class="field text-input text-input--wide" aria-labelledby="label-mcpVaultSubdir" aria-describedby="desc-mcpVaultSubdir note-mcpVaultSubdir">
+              <div class="field-note" id="note-mcpVaultSubdir" role="status" aria-live="polite"></div>
+            </div>
+          </div>
+
           <div class="option-item option-item--stack">
             <div class="option-row-top">
               <div class="option-content">
@@ -209,6 +220,17 @@
             <div class="live-preview">
               <span class="preview-tag" id="preview-fn-label">预览</span>
               <code id="filename-preview">如何用_Markdown_整理阅读笔记.md</code>
+            </div>
+          </div>
+
+          <div class="option-item option-item--field">
+            <div class="option-content">
+              <label class="option-label" id="label-mcpVaultSubdir" for="mcpVaultSubdir">知识库子目录</label>
+              <div class="option-desc" id="desc-mcpVaultSubdir">可选，直存知识库时写入 Vault 下的相对子路径（例如 Inbox/Zhihu）。</div>
+            </div>
+            <div class="field-col">
+              <input type="text" id="mcpVaultSubdir" name="mcpVaultSubdir" placeholder="Inbox/Zhihu" autocomplete="off" spellcheck="false" class="field text-input text-input--wide" aria-labelledby="label-mcpVaultSubdir" aria-describedby="desc-mcpVaultSubdir note-mcpVaultSubdir">
+              <div class="field-note" id="note-mcpVaultSubdir" role="status" aria-live="polite"></div>
             </div>
           </div>
 
@@ -238,7 +260,7 @@
       </section>
 
       <!-- Panel 3: Agent / MCP Bridge -->
-      <section class="panel" data-panel="mcp" aria-labelledby="sec-mcp">
+      <section class="panel" role="tabpanel" id="panel-mcp" data-panel="mcp" aria-labelledby="tab-mcp">
         <div class="panel-hd">
           <h2 id="sec-mcp">Agent / MCP 桥接</h2>
           <p class="panel-sub" id="sec-mcp-sub">让 Claude Code、Cursor、Claude Desktop 等本机 AI Agent 通过当前浏览器登录态读取或直接保存知乎内容到指定目录。</p>
@@ -278,6 +300,17 @@
             </div>
           </div>
 
+          <div class="option-item option-item--field">
+            <div class="option-content">
+              <label class="option-label" id="label-mcpVaultSubdir" for="mcpVaultSubdir">知识库子目录</label>
+              <div class="option-desc" id="desc-mcpVaultSubdir">可选，直存知识库时写入 Vault 下的相对子路径（例如 Inbox/Zhihu）。</div>
+            </div>
+            <div class="field-col">
+              <input type="text" id="mcpVaultSubdir" name="mcpVaultSubdir" placeholder="Inbox/Zhihu" autocomplete="off" spellcheck="false" class="field text-input text-input--wide" aria-labelledby="label-mcpVaultSubdir" aria-describedby="desc-mcpVaultSubdir note-mcpVaultSubdir">
+              <div class="field-note" id="note-mcpVaultSubdir" role="status" aria-live="polite"></div>
+            </div>
+          </div>
+
           <div class="option-item option-item--stack">
             <div class="option-row-top">
               <div class="option-content">
@@ -306,7 +339,7 @@
       </section>
 
       <!-- Panel 4: About & Series -->
-      <section class="panel" data-panel="about" aria-labelledby="sec-about">
+      <section class="panel" role="tabpanel" id="panel-about" data-panel="about" aria-labelledby="tab-about">
         <div class="panel-hd">
           <h2 id="sec-about">关于与系列</h2>
           <p class="panel-sub" id="sec-about-sub">隐私承诺、开源仓库与「to Markdown」同系列扩展。</p>

@@ -8,11 +8,11 @@ import { checkUrlType } from '../lib/page-detector.js';
 import { copyTextLater } from '../lib/clipboard.js';
 import { describeFailure, ExportFailure } from '../lib/failure-text.js';
 import { shortcutGuide } from '../lib/shortcut-guide.js';
-import { RECENT_KEY, recordRecent } from '../lib/recent-exports.js';
+import { RECENT_KEY, clearRecent, recordRecent } from '../lib/recent-exports.js';
 import { applyI18n, msg } from '../lib/page-i18n.js';
 import { POPUP_I18N } from './i18n-map.js';
 import { failText, partialHint, partialText, truncatedText, imageFailText, imageFailedKeptText, imageKeptText, imagePartialLine, keptReason, keptReasonSep, reasonColon, relativeTime } from './popup-text.js';
-import { applyThemePreference } from '../lib/export-options.js';
+import { applyThemePreference, estimateMarkdownStats, formatTokenCount } from '../lib/export-options.js';
 import { svgIcon } from '../lib/safe-dom.js';
 import { splitFilename } from '../lib/filename-split.js';
 
@@ -599,15 +599,18 @@ function handleCopy() {
   showActionFeedback(null);
   setExportActionsEnabled(false, msg('popHintCopying', '正在复制'));
   copyLabel.textContent = msg('popCopying', '正在复制…');
+  let copiedContent = '';
   const pending = copyTextLater(async () => {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     const response = await safeSendMessage(tab.id, { action: 'exportMarkdown', downloadImages: false });
     if (!response || !response.success) throw new ExportFailure(response);
-    return response.data.content;
+    copiedContent = response.data.content || '';
+    return copiedContent;
   });
   pending.then(() => {
     copyLabel.textContent = msg('popCopied', '已复制');
-    updateStatus('ok', msg('popCopied', '已复制'));
+    const tokenHint = copiedContent ? ` · ${formatTokenCount(estimateMarkdownStats(copiedContent).estimatedTokens)}` : '';
+    updateStatus('ok', `${msg('popCopied', '已复制')}${tokenHint}`);
   }).catch((error) => {
     Logger.error('Copy Error:', error);
     copyLabel.textContent = COPY;
@@ -717,6 +720,12 @@ if (chrome.storage?.onChanged?.addListener) {
 }
 exportBtn.addEventListener('click', handleExport);
 copyBtn.addEventListener('click', handleCopy);
+const recentClearBtn = $('recent-clear');
+if (recentClearBtn) {
+  recentClearBtn.addEventListener('click', () => {
+    clearRecent(chrome.storage).then(renderRecent).catch(() => {});
+  });
+}
 function openLastDownload() {
   if (lastDownloadId != null && chrome.downloads && chrome.downloads.show) chrome.downloads.show(lastDownloadId);
 }

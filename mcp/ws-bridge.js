@@ -322,6 +322,17 @@ export function createWsBridgeServer({
     return extensionInfo;
   }
 
+  function getStatus() {
+    return {
+      service: 'zhihu-md-mcp-bridge',
+      connected: isConnected(),
+      address: getAddress(),
+      vaultEnabled: Boolean(resolvedVaultDir),
+      vaultDirName,
+      extension: extensionInfo,
+    };
+  }
+
   function call(method, params = {}, timeoutMs = requestTimeoutMs) {
     if (!activeSocket || activeSocket.destroyed) {
       return Promise.reject(new Error(
@@ -351,5 +362,6 @@ export function createWsBridgeServer({
     isConnected,
     getAddress,
     getExtensionInfo,
+    getStatus,
   };
 }

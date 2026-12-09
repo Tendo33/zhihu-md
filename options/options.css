@@ -609,9 +609,14 @@ body.opt-body {
 /* Responsive collapse below 760px */
 @media (max-width: 760px) {
   .opt-shell {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 18px;
     padding: 16px 14px 36px;
+  }
+
+  .opt-sidebar,
+  .opt-main {
+    min-width: 0;
   }
 
   .opt-sidebar {
@@ -622,6 +627,7 @@ body.opt-body {
   .sidebar-nav {
     flex-direction: row;
     overflow-x: auto;
+    max-width: 100%;
     padding: 4px;
     border-radius: var(--r-lg);
     background: var(--surface);
@@ -634,6 +640,16 @@ body.opt-body {
     white-space: nowrap;
   }
 
+  .option-item {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .segmented {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+
   .option-item--field,
   .option-row-top {
     flex-direction: column;
@@ -642,8 +658,15 @@ body.opt-body {
 
   .field-col {
     align-items: flex-start;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .token-actions {
+    flex-wrap: wrap;
+    width: 100%;
   }
 
   .field-note { text-align: left; }
-  .text-input, .text-input--wide, .token-input { width: 100%; max-width: 320px; }
+  .text-input, .text-input--wide, .token-input { width: 100%; max-width: 100%; }
 }

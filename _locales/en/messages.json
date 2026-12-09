@@ -486,5 +486,9 @@
   "optSplitCollectionLabel": { "message": "Split collection / column into files", "description": "Settings page: label of split collection export toggle." },
   "optSplitCollectionDesc": { "message": "Generate one .md file per item plus INDEX.md when exporting collections or column directories (ZIP in browser, subfolder in Direct Vault mode).", "description": "Settings page: description of split collection export toggle." },
   "optMcpVaultLabel": { "message": "Vault: $1", "description": "Settings page: suffix showing active Direct Vault directory name." },
-  "optCopyFailed": { "message": "Could not copy to clipboard", "description": "Settings page: error feedback when clipboard write is rejected." }
+  "optCopyFailed": { "message": "Could not copy to clipboard", "description": "Settings page: error feedback when clipboard write is rejected." },
+  "popRecentClear": { "message": "Clear", "description": "Popup button to clear recent export history." },
+  "optMcpVaultSubdirLabel": { "message": "Vault subfolder", "description": "Settings page: label of optional Direct Vault subfolder." },
+  "optMcpVaultSubdirDesc": { "message": "Optional relative folder inside your Vault for Direct Vault Save (e.g. Inbox/Zhihu).", "description": "Settings page: help text for optional Direct Vault subfolder." },
+  "optMcpVaultSubdirErr": { "message": "Use a relative path without .. (max 120 chars)", "description": "Settings page: validation error for Direct Vault subfolder." }
 }

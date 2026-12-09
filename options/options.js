@@ -18,6 +18,7 @@ import {
   buildMcpClientConfig,
   generateMcpToken,
   normalizeMcpPort,
+  normalizeVaultSubdir,
 } from '../lib/mcp-protocol.js';
 import { applyI18n, msg } from '../lib/page-i18n.js';
 import { OPTIONS_I18N } from './i18n-map.js';
@@ -313,6 +314,8 @@ function saveMcpOptions({ regenToken = false } = {}) {
   const portInput = document.getElementById('mcpPort');
   const portNote = document.getElementById('note-mcpPort');
   const tokenInput = document.getElementById('mcpToken');
+  const subdirInput = document.getElementById('mcpVaultSubdir');
+  const subdirNote = document.getElementById('note-mcpVaultSubdir');
   const parsedPort = normalizeMcpPort(portInput?.value);
 
   if (parsedPort.error) {
@@ -321,6 +324,15 @@ function saveMcpOptions({ regenToken = false } = {}) {
     announceNote(portNote, '');
   }
   if (portInput) portInput.value = parsedPort.port;
+
+  const parsedSubdir = normalizeVaultSubdir(subdirInput?.value);
+  if (subdirNote) {
+    announceNote(subdirNote, parsedSubdir.error ? msg('optMcpVaultSubdirErr', '请填写不含 .. 的相对路径（最多 120 字符）') : '');
+  }
+  if (subdirInput) {
+    subdirInput.classList.toggle('is-invalid', Boolean(parsedSubdir.error));
+    if (!parsedSubdir.error) subdirInput.value = parsedSubdir.subdir;
+  }
 
   let token = tokenInput?.value?.trim() || '';
   if (regenToken || (enabled && !token)) {
@@ -333,6 +345,7 @@ function saveMcpOptions({ regenToken = false } = {}) {
     mcpEnabled: enabled,
     mcpPort: parsedPort.port,
     mcpToken: token,
+    ...(parsedSubdir.error ? {} : { mcpVaultSubdir: parsedSubdir.subdir }),
   }, () => {
     if (storageFailed()) { showStatus(saveFailedText(), true); return; }
     showStatus(savedText());
@@ -350,8 +363,10 @@ function restoreMcpOptions() {
     const enabledEl = document.getElementById('mcpEnabled');
     const portEl = document.getElementById('mcpPort');
     const tokenEl = document.getElementById('mcpToken');
+    const subdirEl = document.getElementById('mcpVaultSubdir');
     if (enabledEl) enabledEl.checked = Boolean(items.mcpEnabled);
     if (portEl) portEl.value = normalizeMcpPort(items.mcpPort).port;
+    if (subdirEl) subdirEl.value = normalizeVaultSubdir(items.mcpVaultSubdir).subdir;
     let token = items.mcpToken || '';
     if (!token) {
       token = generateMcpToken();
@@ -415,7 +430,7 @@ function restoreOptions() {
   restoreMcpOptions();
 }
 
-// --- Sidebar tab switching + hash deep-linking ---
+// --- Sidebar tab switching + WAI-ARIA keyboard nav + hash deep-linking ---
 function activateTab(tabName) {
   const valid = ['general', 'export', 'mcp', 'about'];
   const target = valid.includes(tabName) ? tabName : 'general';
@@ -423,18 +438,39 @@ function activateTab(tabName) {
     const active = btn.dataset.tab === target;
     btn.classList.toggle('is-active', active);
     btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    btn.setAttribute('tabindex', active ? '0' : '-1');
   });
   document.querySelectorAll('.panel').forEach((panel) => {
     panel.classList.toggle('is-active', panel.dataset.panel === target);
   });
   if (target === 'mcp') pollMcpStatus();
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(syncSegmentedIndicators);
+  } else {
+    syncSegmentedIndicators();
+  }
 }
 
-document.querySelectorAll('.nav-item').forEach((btn) => {
+const navTabs = Array.from(document.querySelectorAll('.nav-item'));
+navTabs.forEach((btn, idx) => {
   btn.addEventListener('click', () => {
     const tab = btn.dataset.tab;
     activateTab(tab);
     try { history.replaceState(null, '', `#${tab}`); } catch { /* ignore */ }
+  });
+  btn.addEventListener('keydown', (e) => {
+    let nextIdx = -1;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') nextIdx = (idx + 1) % navTabs.length;
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') nextIdx = (idx - 1 + navTabs.length) % navTabs.length;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = navTabs.length - 1;
+    if (nextIdx >= 0) {
+      e.preventDefault();
+      const targetBtn = navTabs[nextIdx];
+      activateTab(targetBtn.dataset.tab);
+      targetBtn.focus();
+      try { history.replaceState(null, '', `#${targetBtn.dataset.tab}`); } catch { /* ignore */ }
+    }
   });
 });
 
@@ -487,6 +523,7 @@ if (imageDirInput) {
 // MCP Bridge controls
 document.getElementById('mcpEnabled')?.addEventListener('change', () => saveMcpOptions());
 document.getElementById('mcpPort')?.addEventListener('change', () => saveMcpOptions());
+document.getElementById('mcpVaultSubdir')?.addEventListener('change', () => saveMcpOptions());
 document.getElementById('mcp-regen-token')?.addEventListener('click', () => saveMcpOptions({ regenToken: true }));
 document.getElementById('mcp-copy-token')?.addEventListener('click', async () => {
   const val = document.getElementById('mcpToken')?.value || '';
@@ -537,6 +574,9 @@ function initSegmentedIndicators() {
   });
   syncSegmentedIndicators();
   document.fonts?.ready?.then(syncSegmentedIndicators).catch?.(() => {});
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('resize', syncSegmentedIndicators);
+  }
   document.addEventListener('DOMContentLoaded', () => setTimeout(syncSegmentedIndicators, 0));
 }
 

@@ -162,7 +162,7 @@ try {
   const listRes = await mcp.handleJsonRpc({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
   assert.deepEqual(
     listRes.result.tools.map((t) => t.name),
-    ['zhihu_save_url', 'zhihu_read_url', 'zhihu_save_active_tab', 'zhihu_convert_html']
+    ['zhihu_save_url', 'zhihu_read_url', 'zhihu_save_active_tab', 'zhihu_convert_html', 'zhihu_batch_save', 'zhihu_bridge_status']
   );
 
   // MCP tool: zhihu_save_url (with image download + tab auto-close)
@@ -212,6 +212,35 @@ try {
     },
   });
   assert.match(htmlRes.result.content[0].text, /正文内容/);
+
+  // MCP tool: zhihu_bridge_status & zhihu_batch_save (with per-item isolation)
+  const statusRes = await mcp.handleJsonRpc({
+    jsonrpc: '2.0',
+    id: 51,
+    method: 'tools/call',
+    params: { name: 'zhihu_bridge_status', arguments: {} },
+  });
+  const stJson = JSON.parse(statusRes.result.content[0].text);
+  assert.equal(stJson.connected, true);
+  assert.equal(stJson.vaultEnabled, true);
+
+  const batchRes = await mcp.handleJsonRpc({
+    jsonrpc: '2.0',
+    id: 52,
+    method: 'tools/call',
+    params: {
+      name: 'zhihu_batch_save',
+      arguments: {
+        urls: ['https://zhuanlan.zhihu.com/p/888', 'https://example.com/not-zhihu'],
+        output_dir: path.join(tmpDir, 'batch'),
+      },
+    },
+  });
+  const batchSummary = JSON.parse(batchRes.result.content[0].text);
+  assert.equal(batchSummary.total, 2);
+  assert.equal(batchSummary.succeeded, 1);
+  assert.equal(batchSummary.failed, 1);
+  assert.ok(batchSummary.total_estimated_tokens > 0);
 
   // 6. Direct Vault Save (Extension -> Server) with uncompressed images & split subfolder + traversal protection
   const bridgeStatus = extBridge.getStatus();

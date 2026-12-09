@@ -67,7 +67,8 @@ export function createMenus(menus, getMessage) {
   menus.removeAll(() => {
     for (const item of MENU_ITEMS) {
       // messageKey 不是 contextMenus.create 认识的字段，传进去会报错，必须去掉
-      const { messageKey, ...props } = item;
+      const props = { ...item };
+      delete props.messageKey;
       menus.create({ ...props, title: menuTitle(item, getMessage) });
     }
   });

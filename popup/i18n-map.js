@@ -30,6 +30,7 @@ export const POPUP_I18N = [
   ['#info-text', 'popLoadingInfo'],
   ['#refresh-btn', 'popRefresh'],
   ['.sec-h span', 'popRecent'],
+  ['#recent-clear', 'popRecentClear'],
   ['#shortcut-prefix', 'popShortcut'],
   ['#footer-menu', 'popMenuHint'],
 ];

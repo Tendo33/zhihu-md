@@ -6,7 +6,9 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { DEFAULT_IMAGE_DIR, normalizeImageDir } from '../lib/image-pack.js';
-import { sanitizeFilenameSegment } from '../lib/export-options.js';
+import { estimateMarkdownStats, sanitizeFilenameSegment } from '../lib/export-options.js';
+
+const IMAGE_WRITE_CONCURRENCY = 8;
 
 function safeMarkdownName(filename) {
   const base = path.basename(String(filename || 'zhihu-article.md'));
@@ -72,7 +74,9 @@ export async function saveMarkdownToDisk({
     throw new Error('Refusing to write outside output_dir');
   }
 
-  await fs.writeFile(markdownPath, String(content ?? ''), 'utf8');
+  const text = String(content ?? '');
+  await fs.writeFile(markdownPath, text, 'utf8');
+  const stats = estimateMarkdownStats(text);
 
   const savedImages = [];
   let imageDirPath = null;
@@ -82,15 +86,29 @@ export async function saveMarkdownToDisk({
     imageDirPath = path.join(absDir, safeImgDir);
     await fs.mkdir(imageDirPath, { recursive: true });
 
-    for (let i = 0; i < images.length; i++) {
+    const jobs = [];
+    for (let i = 0; i < images.length; i += 1) {
       const img = images[i];
       if (!img || !img.base64) continue;
       const imgName = safeImageName(img.filename, i);
       const target = path.join(imageDirPath, imgName);
       if (!target.startsWith(imageDirPath + path.sep)) continue;
-      const buf = Buffer.from(img.base64, 'base64');
-      await fs.writeFile(target, buf);
-      savedImages.push(target);
+      jobs.push({ target, base64: img.base64 });
+    }
+
+    const written = new Array(jobs.length);
+    let cursor = 0;
+    const worker = async () => {
+      while (cursor < jobs.length) {
+        const idx = cursor++;
+        const job = jobs[idx];
+        await fs.writeFile(job.target, Buffer.from(job.base64, 'base64'));
+        written[idx] = job.target;
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(IMAGE_WRITE_CONCURRENCY, jobs.length) }, worker));
+    for (const p of written) {
+      if (p) savedImages.push(p);
     }
   }
 
@@ -98,5 +116,47 @@ export async function saveMarkdownToDisk({
     markdownPath,
     imageDirPath,
     savedImages,
+    bytes: Buffer.byteLength(text, 'utf8'),
+    estimatedTokens: stats.estimatedTokens,
+    readingMinutes: stats.readingMinutes,
+  };
+}
+
+/**
+ * Save a split multi-file export (e.g. collection/column articles + INDEX.md) into a subfolder.
+ */
+export async function saveSplitFilesToDisk({
+  outputDir,
+  subdir = '',
+  files = [],
+  overwrite = true,
+}) {
+  if (!outputDir || typeof outputDir !== 'string') {
+    throw new Error('output_dir is required');
+  }
+  const absRoot = path.resolve(outputDir);
+  const safeSub = subdir ? sanitizeFilenameSegment(subdir, 100) : '';
+  const targetDir = safeSub ? path.resolve(absRoot, safeSub) : absRoot;
+  if (targetDir !== absRoot && !targetDir.startsWith(absRoot + path.sep)) {
+    throw new Error('Refusing to write outside output_dir');
+  }
+  await fs.mkdir(targetDir, { recursive: true });
+  const savedFiles = [];
+  let totalTokens = 0;
+  for (const file of files) {
+    if (!file || !file.filename) continue;
+    const saved = await saveMarkdownToDisk({
+      outputDir: targetDir,
+      filename: file.filename,
+      content: String(file.content ?? ''),
+      overwrite,
+    });
+    savedFiles.push(saved.markdownPath);
+    totalTokens += saved.estimatedTokens;
+  }
+  return {
+    targetDir,
+    savedFiles,
+    estimatedTokens: totalTokens,
   };
 }

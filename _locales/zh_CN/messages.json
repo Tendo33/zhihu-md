@@ -486,5 +486,9 @@
   "optSplitCollectionLabel": { "message": "收藏夹 / 专栏按篇拆分", "description": "Settings page: label of split collection export toggle." },
   "optSplitCollectionDesc": { "message": "导出收藏夹或专栏目录时，为每篇内容生成独立 .md 与 INDEX.md（浏览器模式打成 ZIP，直存知识库模式写入同名子文件夹）。", "description": "Settings page: description of split collection export toggle." },
   "optMcpVaultLabel": { "message": "直存目录：$1", "description": "Settings page: suffix showing active Direct Vault directory name." },
-  "optCopyFailed": { "message": "无法写入剪贴板", "description": "Settings page: error feedback when clipboard write is rejected." }
+  "optCopyFailed": { "message": "无法写入剪贴板", "description": "Settings page: error feedback when clipboard write is rejected." },
+  "popRecentClear": { "message": "清除", "description": "Popup button to clear recent export history." },
+  "optMcpVaultSubdirLabel": { "message": "知识库子目录", "description": "Settings page: label of optional Direct Vault subfolder." },
+  "optMcpVaultSubdirDesc": { "message": "可选，直存知识库时写入 Vault 下的相对子路径（例如 Inbox/Zhihu）。", "description": "Settings page: help text for optional Direct Vault subfolder." },
+  "optMcpVaultSubdirErr": { "message": "请填写不含 .. 的相对路径（最多 120 字符）", "description": "Settings page: validation error for Direct Vault subfolder." }
 }

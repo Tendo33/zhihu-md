@@ -15,6 +15,7 @@ import {
   MCP_STORAGE_DEFAULTS,
   buildLoopbackWsUrl,
   normalizeMcpPort,
+  normalizeVaultSubdir,
 } from '../lib/mcp-protocol.js';
 
 const RECONNECT_DELAYS_MS = [2000, 5000, 10000, 20000];
@@ -55,6 +56,8 @@ export function createMcpBridge({
   let retryAttempt = 0;
   let reconnectTimer = null;
   let heartbeatTimer = null;
+  let lastPongAt = 0;
+  let storageListenerAttached = false;
   let stopped = false;
 
   function getStatus() {
@@ -67,6 +70,7 @@ export function createMcpBridge({
       connectedAt,
       vaultEnabled,
       vaultDirName,
+      vaultSubdir: normalizeVaultSubdir(config.mcpVaultSubdir).subdir,
     };
   }
 
@@ -140,6 +144,9 @@ export function createMcpBridge({
 
   async function packExportForMcp(exportData, wantImages) {
     const dir = normalizeImageDir(exportData.imageDir || DEFAULT_IMAGE_DIR).dir;
+    const splitExtra = Array.isArray(exportData.splitFiles) && exportData.splitFiles.length > 0
+      ? { splitFiles: exportData.splitFiles, folderName: exportData.folderName || '' }
+      : {};
     if (!wantImages || !Array.isArray(exportData.images) || exportData.images.length === 0 || !downloadImagesFn) {
       return {
         filename: exportData.filename,
@@ -153,6 +160,7 @@ export function createMcpBridge({
         keptImages: 0,
         truncated: exportData.truncated || null,
         partial: exportData.partial || null,
+        ...splitExtra,
       };
     }
 
@@ -173,6 +181,7 @@ export function createMcpBridge({
       keptImages: packed.kept,
       truncated: exportData.truncated || null,
       partial: exportData.partial || null,
+      ...splitExtra,
     };
   }
 
@@ -340,12 +349,18 @@ export function createMcpBridge({
         state = 'connected';
         lastError = '';
         connectedAt = Date.now();
+        lastPongAt = connectedAt;
         vaultEnabled = Boolean(msg.vaultEnabled);
         vaultDirName = String(msg.vaultDirName || '');
         retryAttempt = 0;
         logger.info?.('MCP Bridge 已连接:', wsUrl);
         if (heartbeatTimer) clearInterval(heartbeatTimer);
         heartbeatTimer = setInterval(() => {
+          if (lastPongAt && Date.now() - lastPongAt > heartbeatMs * 2.5) {
+            logger.warn?.('MCP Bridge 心跳超时，重新连接…');
+            try { ws?.close(4002, 'Heartbeat timeout'); } catch { /* ignore */ }
+            return;
+          }
           sendJson({ type: 'ping', ts: Date.now() });
         }, heartbeatMs);
         return;
@@ -366,7 +381,10 @@ export function createMcpBridge({
         return;
       }
 
-      if (msg.type === 'pong') return;
+      if (msg.type === 'pong') {
+        lastPongAt = Date.now();
+        return;
+      }
 
       if (msg.type === 'request' && msg.id != null) {
         Promise.resolve()
@@ -441,18 +459,24 @@ export function createMcpBridge({
       const stored = await storage.local.get({ ...MCP_STORAGE_DEFAULTS });
       await applyConfig(stored || {});
     } catch { /* ignore in mock envs */ }
-    if (storage?.onChanged?.addListener) {
+    if (!storageListenerAttached && storage?.onChanged?.addListener) {
+      storageListenerAttached = true;
       storage.onChanged.addListener((changes, area) => {
         if (area !== 'local') return;
         const patch = {};
         let touched = false;
-        for (const key of ['mcpEnabled', 'mcpPort', 'mcpToken']) {
+        let reconnectNeeded = false;
+        for (const key of ['mcpEnabled', 'mcpPort', 'mcpToken', 'mcpVaultSubdir']) {
           if (changes[key]) {
             patch[key] = changes[key].newValue;
             touched = true;
+            if (key !== 'mcpVaultSubdir') reconnectNeeded = true;
           }
         }
-        if (touched) applyConfig(patch);
+        if (touched) {
+          if (reconnectNeeded) applyConfig(patch);
+          else config = { ...config, ...patch };
+        }
       });
     }
     return getStatus();
@@ -487,15 +511,19 @@ export function createMcpBridge({
   }
 
   async function saveExportToVault(exportData, wantImages = false) {
+    const baseSubdir = normalizeVaultSubdir(config.mcpVaultSubdir).subdir;
     if (Array.isArray(exportData?.splitFiles) && exportData.splitFiles.length > 0) {
+      const folder = normalizeVaultSubdir(exportData.folderName || '').subdir;
+      const subdir = [baseSubdir, folder].filter(Boolean).join('/');
       return saveToVault({
-        subdir: exportData.folderName || '',
+        subdir,
         files: exportData.splitFiles,
         overwrite: false,
       });
     }
     const packed = await packExportForMcp(exportData, wantImages);
     const saved = await saveToVault({
+      subdir: baseSubdir,
       filename: packed.filename,
       content: packed.content,
       images: packed.images,

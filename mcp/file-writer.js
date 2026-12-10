@@ -141,16 +141,26 @@ export async function saveSplitFilesToDisk({
     throw new Error('Refusing to write outside output_dir');
   }
   await fs.mkdir(targetDir, { recursive: true });
+  const validFiles = (Array.isArray(files) ? files : []).filter((f) => f && f.filename);
+  const results = new Array(validFiles.length);
+  let cursor = 0;
+  const worker = async () => {
+    while (cursor < validFiles.length) {
+      const idx = cursor++;
+      const file = validFiles[idx];
+      results[idx] = await saveMarkdownToDisk({
+        outputDir: targetDir,
+        filename: file.filename,
+        content: String(file.content ?? ''),
+        overwrite,
+      });
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(IMAGE_WRITE_CONCURRENCY, validFiles.length) }, worker));
   const savedFiles = [];
   let totalTokens = 0;
-  for (const file of files) {
-    if (!file || !file.filename) continue;
-    const saved = await saveMarkdownToDisk({
-      outputDir: targetDir,
-      filename: file.filename,
-      content: String(file.content ?? ''),
-      overwrite,
-    });
+  for (const saved of results) {
+    if (!saved) continue;
     savedFiles.push(saved.markdownPath);
     totalTokens += saved.estimatedTokens;
   }

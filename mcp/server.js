@@ -110,6 +110,7 @@ export const MCP_TOOLS = [
         image_dir: { type: 'string', description: 'Subfolder name for images (default: images)' },
         max_answers: { type: 'integer', description: 'Maximum answers/items for multi-item pages' },
         min_vote_count: { type: 'integer', description: 'Minimum upvote threshold for question answers' },
+        split_export: { type: 'boolean', description: 'Split collection/column directory exports into one .md per item plus INDEX.md (default: false)' },
         include_comments: { type: 'boolean', description: 'Include top comments (default: false)' },
         max_comments: { type: 'integer', description: 'Maximum top comments (1-100)' },
         filename_template: { type: 'string', description: 'Optional filename template' },
@@ -317,25 +318,44 @@ export function createMcpServer({ bridge }) {
               downloadImages: Boolean(args.download_images),
               options: bridgeOpts,
             });
-            const saved = await saveMarkdownToDisk({
-              outputDir: args.output_dir,
-              filename: exported.filename,
-              content: exported.content,
-              images: exported.images || [],
-              imageDir: exported.imageDir || args.image_dir,
-              overwrite: args.overwrite !== false,
-            });
-            results[idx] = {
-              url,
-              ok: true,
-              markdown_path: saved.markdownPath,
-              saved_images: saved.savedImages.length,
-              title: exported.title,
-              author: exported.author,
-              characters: exported.content.length,
-              estimated_tokens: saved.estimatedTokens,
-              reading_minutes: saved.readingMinutes,
-            };
+            if (Array.isArray(exported.splitFiles) && exported.splitFiles.length > 0) {
+              const splitSaved = await saveSplitFilesToDisk({
+                outputDir: args.output_dir,
+                subdir: exported.folderName || '',
+                files: exported.splitFiles,
+                overwrite: args.overwrite !== false,
+              });
+              results[idx] = {
+                url,
+                ok: true,
+                split: true,
+                output_dir: splitSaved.targetDir,
+                saved_files: splitSaved.savedFiles.length,
+                title: exported.title,
+                author: exported.author,
+                estimated_tokens: splitSaved.estimatedTokens,
+              };
+            } else {
+              const saved = await saveMarkdownToDisk({
+                outputDir: args.output_dir,
+                filename: exported.filename,
+                content: exported.content,
+                images: exported.images || [],
+                imageDir: exported.imageDir || args.image_dir,
+                overwrite: args.overwrite !== false,
+              });
+              results[idx] = {
+                url,
+                ok: true,
+                markdown_path: saved.markdownPath,
+                saved_images: saved.savedImages.length,
+                title: exported.title,
+                author: exported.author,
+                characters: exported.content.length,
+                estimated_tokens: saved.estimatedTokens,
+                reading_minutes: saved.readingMinutes,
+              };
+            }
           } catch (err) {
             results[idx] = {
               url,

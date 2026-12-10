@@ -10,7 +10,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { DEFAULT_MCP_PORT, MCP_PROTOCOL_VERSION } from '../lib/mcp-protocol.js';
 import { sanitizeFilenameSegment } from '../lib/export-options.js';
-import { saveMarkdownToDisk } from './file-writer.js';
+import { saveMarkdownToDisk, saveSplitFilesToDisk } from './file-writer.js';
 import { FrameParser, OPCODE, computeAcceptKey, encodeCloseFrame, encodeServerFrame } from './ws-frame.js';
 
 function timingSafeEquals(a, b) {
@@ -66,23 +66,19 @@ export function createWsBridgeServer({
     const overwrite = payload.overwrite === true;
 
     if (Array.isArray(payload.files) && payload.files.length > 0) {
-      const written = [];
-      for (const file of payload.files) {
-        if (!file || !file.filename) continue;
-        const saved = await saveMarkdownToDisk({
-          outputDir: targetDir,
-          filename: file.filename,
-          content: String(file.content ?? ''),
-          overwrite,
-        });
-        written.push(saved.markdownPath);
-      }
-      const primary = written[0] || targetDir;
+      const splitSaved = await saveSplitFilesToDisk({
+        outputDir: targetDir,
+        subdir: '',
+        files: payload.files,
+        overwrite,
+      });
+      const primary = splitSaved.savedFiles[0] || targetDir;
       return {
         markdownPath: primary,
         relativePath: path.relative(resolvedVaultDir, targetDir) || path.basename(primary),
         savedImages: 0,
-        savedFiles: written.length,
+        savedFiles: splitSaved.savedFiles.length,
+        estimatedTokens: splitSaved.estimatedTokens,
         vaultDirName,
       };
     }

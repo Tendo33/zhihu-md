@@ -4,6 +4,8 @@ import {
   DEFAULT_FILENAME_TEMPLATE,
   applyThemePreference,
   buildFrontMatter,
+  estimateMarkdownStats,
+  formatTokenCount,
   normalizeCommentCount,
   normalizeFilenameTemplate,
   normalizeFrontMatterStyle,
@@ -91,6 +93,16 @@ assert.equal(normalizeThemePreference('invalid'), 'auto');
   assert.equal(themeDoc.documentElement.getAttribute('data-theme'), 'light');
   applyThemePreference('auto', themeDoc);
   assert.equal(themeDoc.documentElement.getAttribute('data-theme'), null);
+}
+
+// Markdown token & reading time estimator
+{
+  const stats = estimateMarkdownStats('Hello world 知乎高赞技术回答内容');
+  assert.ok(stats.words >= 10);
+  assert.ok(stats.estimatedTokens >= 10);
+  assert.ok(stats.readingMinutes >= 1);
+  assert.equal(formatTokenCount(4200), '~4.2k tokens');
+  assert.equal(formatTokenCount(15000), '~15k tokens');
 }
 
 console.log('export-options tests passed');

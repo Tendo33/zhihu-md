@@ -8,6 +8,7 @@ import {
   buildMcpClientConfig,
   generateMcpToken,
   normalizeMcpPort,
+  normalizeVaultSubdir,
 } from '../lib/mcp-protocol.js';
 import { FrameParser, OPCODE, encodeClientFrame, encodeServerFrame } from '../mcp/ws-frame.js';
 import { createWsBridgeServer } from '../mcp/ws-bridge.js';
@@ -269,6 +270,22 @@ try {
   });
   assert.equal(vaultSplit.savedFiles, 2);
   assert.equal(await fs.readFile(path.join(vaultRoot, '我的收藏夹', '01-第一篇.md'), 'utf8'), '# 第一篇\n');
+
+  // Vault subdir validation & duplicate storage.onChanged listener guard
+  assert.deepEqual(normalizeVaultSubdir('Inbox/Zhihu'), { subdir: 'Inbox/Zhihu', error: '' });
+  assert.equal(normalizeVaultSubdir('../escape').error, 'traversal');
+  assert.equal(normalizeVaultSubdir('/etc/passwd').error, 'absolute');
+  let listenerCount = 0;
+  const dedupBridge = createMcpBridge({
+    storage: {
+      local: { get: async () => ({ mcpEnabled: false }) },
+      onChanged: { addListener: () => { listenerCount += 1; } },
+    },
+  });
+  await dedupBridge.start();
+  await dedupBridge.start();
+  assert.equal(listenerCount, 1);
+  dedupBridge.stop();
 
   // Cleanup
   extBridge.stop();

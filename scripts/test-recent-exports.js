@@ -1,6 +1,6 @@
 // Round 3 C-2：最近导出记录与相对时间
 import assert from 'node:assert/strict';
-import { addRecent, recordRecent, relativeTime, titleFromFilename, RECENT_MAX } from '../lib/recent-exports.js';
+import { addRecent, clearRecent, recordRecent, relativeTime, titleFromFilename, RECENT_MAX } from '../lib/recent-exports.js';
 
 let list = [];
 for (let i = 0; i < 25; i++) list = addRecent(list, { title: 't' + i, ok: i % 2 === 0 }, 1000 + i);
@@ -17,6 +17,9 @@ const storage = { local: { get: async (d) => ({ ...d, ...store }), set: async (o
 await recordRecent(storage, { title: 'a', ok: true });
 await recordRecent(storage, { title: 'b', ok: false });
 assert.deepEqual(store.recentExports.map((e) => e.title), ['b', 'a']);
+await clearRecent(storage);
+assert.deepEqual(store.recentExports, []);
+await clearRecent(undefined);
 await recordRecent(undefined, { title: 'c' });
 
 const now = new Date(2026, 9, 28, 19, 0, 0).getTime();

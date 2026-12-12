@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-12
+
+### 新增
+- **知识库子目录与批量 MCP 工具**：直存知识库支持自定义子目录（`vaultSubdir`）、最近导出记录一键清空、导出结果预估 LLM Token 统计，以及 `zhihu_batch_save`（含 `split_export` 按篇拆分并发落盘）。
+- **统一路由接入**：支持通过零依赖统一包 `npx -y to-md-mcp`（[Tendo33/to-md-mcp](https://github.com/Tendo33/to-md-mcp)）一条配置接管知乎、arXiv 与期刊三款扩展。
+
+### 改进
+- **WCAG 320px 回流与零警告检查**：弹窗窄屏布局优化，ESLint 全仓零警告；全套单元测试升级为并发运行器（`scripts/run-tests.js`），反馈速度提升显著。
+
 ## [1.5.0] - 2026-12-07
 
 ### 新增

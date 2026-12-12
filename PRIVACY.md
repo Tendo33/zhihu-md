@@ -1,6 +1,6 @@
 # Privacy Policy for Zhihu-md
 
-**Last Updated: December 4, 2026**
+**Last Updated: December 12, 2026**
 
 Zhihu-md ("we", "us", or "our") is a browser extension for exporting Zhihu content into Markdown files. This policy explains what the extension can access, how data is processed, and what is stored locally.
 
@@ -75,6 +75,14 @@ If you enable "download images to local":
 ## 6. Data Transmission
 
 We do **not** send exported text, page content, settings, or generated Markdown files to our own servers.
+
+### Optional Local Agent / MCP Bridge (Loopback Only)
+
+If you explicitly enable the optional **Agent / MCP & Direct Vault Save** bridge in Options, the extension opens a local WebSocket connection strictly to `ws://127.0.0.1:<port>` (default port `17892`) on your own device so a local MCP server (either the repository's `mcp/server.js` or the unified [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp) router) can receive exported Markdown or trigger exports for your local knowledge base.
+
+- **Off by default**: nothing connects until you turn the bridge on in Options.
+- **Loopback only**: traffic never leaves `127.0.0.1` and requires no additional browser permissions.
+- **Local-only credentials**: the bridge settings and pairing token are stored only in `chrome.storage.local` (never synced) and can be cleared or disabled at any time.
 
 The extension also does **not** include:
 

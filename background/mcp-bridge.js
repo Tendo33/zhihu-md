@@ -68,8 +68,8 @@ export function createMcpBridge({
       hasToken: Boolean(config.mcpToken),
       lastError,
       connectedAt,
-      vaultEnabled,
-      vaultDirName,
+      vaultEnabled: state === 'connected' && vaultEnabled,
+      vaultDirName: state === 'connected' && vaultEnabled ? vaultDirName : '',
       vaultSubdir: normalizeVaultSubdir(config.mcpVaultSubdir).subdir,
     };
   }
@@ -390,9 +390,11 @@ export function createMcpBridge({
         Promise.resolve()
           .then(() => handleRpc(msg.method, msg.params || {}))
           .then((result) => {
+            if (ws !== socket) return;
             sendJson({ type: 'response', id: msg.id, ok: true, result });
           })
           .catch((error) => {
+            if (ws !== socket) return;
             sendJson({
               type: 'response',
               id: msg.id,

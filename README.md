@@ -39,7 +39,7 @@
 - **覆盖九类知乎页面** — 支持专栏文章、单条回答、问题页、知乎想法、收藏夹、专栏目录/作者文章、首页推荐、关注动态与热榜。单篇输出带 YAML Front Matter 的 Markdown 文件，列表与热榜整理为结构化条目清单。
 - **问题页与列表分页批量拉取** — 通过知乎接口继续向后补取未展开回答或收藏夹/专栏条目，默认 20 条，最高支持 1000 条（填更大数值按 1000 条算）；提前截断时自动写入 `truncated: true` 并在弹窗提示调整方式。不绕过登录或付费限制。
 - **输出定制与可选热评** — 支持自定义文件名模板（`{title}` / `{author}` / `{date}` / `{type}`）与 **标准 / Obsidian** 两套 YAML Front Matter 预设（实时预览）；单篇导出支持可选附带按热度排序的精选热评（默认关闭）。
-- **Agent / MCP 本地桥接** — 内置零新增权限的本地 WebSocket 桥接（`ws://127.0.0.1:17389` + Pairing Token 鉴权）与独立 Node.js MCP Server（[`mcp/README.md`](./mcp/README.md)），让 Claude Code、Cursor、Claude Desktop 直接复用浏览器登录态读取知乎内容，或将 `.md` 与未压缩图片直接落盘到指定目录。
+- **Agent / MCP 本地桥接** — 内置零新增权限的本地 WebSocket 桥接（`ws://127.0.0.1:17389` + Pairing Token 鉴权），推荐使用统一路由包 [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp)（`npx -y to-md-mcp`，一条配置同时接管知乎/arXiv/期刊三插件，零 clone 接入），也支持单独运行仓库内 `node mcp/bin.js`（[`mcp/README.md`](./mcp/README.md)），让 Claude Code、Cursor、Claude Desktop 直接复用浏览器登录态读取知乎内容或直存 Obsidian Vault。
 - **排版、公式与图片保留** — 完整保留标题层级、列表、引用、LaTeX 公式（`$...$` / `$$...$$`）、代码块与语言标记、Markdown 表格、作者主页 `author_url`；开启「下载图片到本地」后打包为含自定义图片目录（默认 `images/`）的 ZIP。
 - **v3 现代化界面与零运行时弹窗** — Linear / Raycast 风格弹窗（内置快捷选项胶囊与 MCP 状态指示）、双栏侧边设置页与精修悬浮球，浅色/深色均满足 WCAG AA 对比度；无后端、无统计埋点，所有权限安装时一次授予。
 

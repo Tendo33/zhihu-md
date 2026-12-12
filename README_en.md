@@ -41,6 +41,7 @@
 - **Formatting, Math & Author Metadata** — Preserves headings, lists, blockquotes, math as `$...$` / `$$...$$`, fenced code blocks with language detection, Markdown tables, link cards downgraded to plain links, and `author_url` for non-anonymous authors.
 - **Optional Image ZIP Bundling** — Enable "下载图片到本地" (Download images locally) to package column, answer, and question downloads into a ZIP with an image folder (defaults to `images/`, configurable in Settings) so offline archives stay intact.
 - **Floating Ball, Clipboard & Recent Exports** — Draggable floating ball snaps to edges and remembers its position (can be disabled). Copy full pages or selected text from the popup, floating ball right-click, or context menu; recent exports in the popup reveal saved files in your file manager in one click.
+- **Agent / MCP Local Bridge (Optional, Zero Extra Permissions)** — Disabled by default; connects to loopback `ws://127.0.0.1:17389` with a Pairing Token. Use the unified [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp) router (`npx -y to-md-mcp`, manages Zhihu + arXiv + Journal in one MCP config) or run `node mcp/bin.js` standalone ([`mcp/README.md`](./mcp/README.md)) so Claude Code, Cursor, and Claude Desktop can read Zhihu pages or save directly to your Obsidian Vault.
 - **Local Processing, Zero Runtime Prompts** — No backend and no analytics. All conversion runs inside your browser; all permissions are granted once at install or update with zero runtime permission prompts. Supports light and dark themes.
 
 ### Supported Pages

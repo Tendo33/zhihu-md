@@ -19,6 +19,29 @@ Chrome / Firefox 扩展 (`Zhihu to Markdown`)
 
 ## 快速配置
 
+### 方式 A：推荐 — 统一路由 `to-md-mcp`（免 clone，一条配置接管三款插件）
+
+使用统一零依赖包 [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp) 同时桥接 `zhihu-md`（17389）、`arxiv-md`（17390）与 `journal-md`（17391）：
+
+```bash
+npx to-md-mcp init
+```
+
+然后在 Claude Code / Cursor / Claude Desktop 中添加：
+
+```json
+{
+  "mcpServers": {
+    "to-md": {
+      "command": "npx",
+      "args": ["-y", "to-md-mcp"]
+    }
+  }
+}
+```
+
+### 方式 B：仅单独使用本仓库 `mcp/bin.js`
+
 1. 打开浏览器扩展的 **设置 → Agent / MCP 桥接**。
 2. 打开 **启用本地 MCP 桥接** 开关，记下端口（默认 `17389`）与自动生成的 Pairing Token（或点击「一键复制 MCP 配置」）。
 3. 将配置添加到你的 Agent 客户端（如 `.mcp.json` / `~/.cursor/mcp.json` / `claude_desktop_config.json`）：

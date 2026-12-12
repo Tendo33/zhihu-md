@@ -47,6 +47,11 @@ function runOne(file) {
     child.on('close', (code) => {
       if (code === 0) {
         passed += 1;
+        if (out) {
+          for (const line of out.split(/\r?\n/)) {
+            if (line.startsWith('rendered check:')) console.log(line);
+          }
+        }
       } else {
         failures.push({ file, code, out: out.trim(), err: err.trim() });
       }

@@ -279,12 +279,14 @@ export function createWsBridgeServer({
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({
         service: 'zhihu-md-mcp-bridge',
-        connected: Boolean(activeSocket),
+        connected: isConnected(),
         vaultEnabled: Boolean(resolvedVaultDir),
         vaultDirName,
         extension: extensionInfo,
       }));
     });
+    server.requestTimeout = 15000;
+    server.headersTimeout = 10000;
     server.on('upgrade', handleUpgrade);
     await new Promise((resolve, reject) => {
       server.once('error', reject);
@@ -301,6 +303,7 @@ export function createWsBridgeServer({
     if (!server) return;
     const s = server;
     server = null;
+    if (typeof s.closeAllConnections === 'function') s.closeAllConnections();
     await new Promise((resolve) => s.close(() => resolve()));
   }
 

@@ -18,7 +18,7 @@ import {
   normalizeVaultSubdir,
 } from '../lib/mcp-protocol.js';
 
-const RECONNECT_DELAYS_MS = [2000, 5000, 10000, 20000];
+const RECONNECT_DELAYS_MS = [500, 2000, 5000, 10000, 20000];
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function bytesToBase64(bytes) {
@@ -251,7 +251,15 @@ export function createMcpBridge({
       let createdTabId = null;
       let targetTabId;
       try {
-        const existingTabs = typeof tabs.query === 'function' ? await tabs.query({ url: url.split('#')[0] }) : [];
+        const matchUrl = url.split('#')[0];
+        let existingTabs = [];
+        if (typeof tabs.query === 'function' && matchUrl && !matchUrl.includes('*')) {
+          try {
+            existingTabs = await tabs.query({ url: matchUrl }) || [];
+          } catch {
+            existingTabs = [];
+          }
+        }
         if (existingTabs && existingTabs.length > 0 && existingTabs[0].id != null) {
           targetTabId = existingTabs[0].id;
         } else {

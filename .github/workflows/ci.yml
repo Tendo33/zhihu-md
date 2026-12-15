@@ -44,7 +44,7 @@ jobs:
           if-no-files-found: error
 
   # 扩展 e2e（有界面的 Chromium + xvfb）。新增 e2e 脚本时只需往 E2E_SCRIPTS 里追加一行。
-  # 复用 build 产出的 dist 并缓存 Playwright 与 Chromium 二进制。
+  # 与 build 并行独立编译 Chrome 产物，缓存 Playwright 二进制并通过 ldd 动态跳过冗余 apt 安装。
   e2e:
     runs-on: ubuntu-latest
     env:

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.6.2] - 2026-12-15
+
 ### 修复与改进
 - **配对 Token 可粘贴**：设置页的 Pairing Token 不再只读，可以直接粘贴 `npx to-md-mcp init` 生成的共享 Token；格式不对（需 16–128 位字母、数字、`-` 或 `_`）时保留原 Token 并就地提示。修复了按 `to-md-mcp` 文档操作却无法完成配对的问题。
 - **接入说明改为统一 MCP**：设置页的 MCP 说明、错误提示与「复制配置」改为 `npx -y to-md-mcp`（共享 `TO_MD_TOKEN`），不再引导克隆仓库运行 `mcp/bin.js`。

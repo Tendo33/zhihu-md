@@ -42,18 +42,11 @@ jobs:
             build/*-firefox.zip
             build/SHA256SUMS.txt
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        with:
-          name: zhihu-md-chrome-dist
-          path: dist/
-          if-no-files-found: error
-          retention-days: 1
 
   # 扩展 e2e（有界面的 Chromium + xvfb）。新增 e2e 脚本时只需往 E2E_SCRIPTS 里追加一行。
   # 复用 build 产出的 dist 并缓存 Playwright 与 Chromium 二进制。
   e2e:
     runs-on: ubuntu-latest
-    needs: build
     env:
       PLAYWRIGHT_VERSION: 1.65.0
       E2E_SCRIPTS: |
@@ -63,10 +56,9 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-      - uses: actions/download-artifact@v4
-        with:
-          name: zhihu-md-chrome-dist
-          path: dist
+          cache: npm
+      - run: npm ci
+      - run: npm run build
       - id: pw-cache
         uses: actions/cache@v4
         with:
@@ -77,19 +69,22 @@ jobs:
       - name: Install Playwright Chromium
         run: |
           TOOLS_DIR="$HOME/.cache/e2e-tools"
-          if [ "${{ steps.pw-cache.outputs.cache-hit }}" != "true" ]; then
+          if [ ! -f "$TOOLS_DIR/node_modules/playwright/package.json" ]; then
             mkdir -p "$TOOLS_DIR"
             cd "$TOOLS_DIR"
             npm init -y >/dev/null
             npm install --no-save --no-audit --no-fund "playwright@${PLAYWRIGHT_VERSION}"
+          fi
+          cd "$TOOLS_DIR"
+          CHROME_BIN="$(node -p "require('playwright').chromium.executablePath()")"
+          if [ ! -x "$CHROME_BIN" ]; then
             npx playwright install --with-deps chromium
-          else
-            cd "$TOOLS_DIR"
+          elif ldd "$CHROME_BIN" | grep -q 'not found'; then
             npx playwright install-deps chromium
           fi
-          sudo apt-get install -y xvfb
+          command -v xvfb-run >/dev/null || sudo apt-get install -y xvfb
           echo "E2E_PLAYWRIGHT_DIR=$TOOLS_DIR" >> "$GITHUB_ENV"
-          echo "CHROME_PATH=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
+          echo "CHROME_PATH=$CHROME_BIN" >> "$GITHUB_ENV"
       - name: Run e2e scripts
         run: |
           set -e

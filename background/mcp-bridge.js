@@ -2,7 +2,7 @@
  * Local MCP WebSocket Bridge (Extension Side)
  *
  * Opt-in only (disabled by default). Connects strictly to ws://127.0.0.1:<port>
- * with a user-controlled pairing token so local AI agents (via mcp/bin.js) can
+ * with a user-controlled pairing token so local AI agents (via to-md-mcp or mcp/bin.js) can
  * ask the authenticated browser extension to read or export Zhihu pages.
  * Requires zero additional browser permissions.
  */

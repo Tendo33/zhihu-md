@@ -1,5 +1,8 @@
 # Zhihu to Markdown MCP Server
 
+> [!TIP]
+> **推荐使用 [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp)。** `npx -y to-md-mcp` 一条配置同时接管知乎、arXiv 与期刊三款扩展，无需克隆仓库。先运行 `npx to-md-mcp init`，再把它打印的 Token 粘贴到扩展「设置 → Agent / MCP 桥接 → Pairing Token」。下面的独立服务仍然可用。
+
 让 Claude Code、Cursor、Claude Desktop 等 AI Agent 通过已登录的本地 **Zhihu to Markdown** 浏览器扩展直接读取知乎页面，或将 Markdown 与图片（未压缩，直接可用）落盘到指定目录。
 
 ## 工作原理

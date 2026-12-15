@@ -123,7 +123,7 @@ npm run build
 
 <img src="docs/screenshots/settings.png" alt="设置页" width="760" />
 
-<sub><strong>设置页</strong> — 配置悬浮球显示、批量导出上限与本地图片 ZIP 打包</sub>
+<sub><strong>设置页</strong> — 配置批量导出上限、赞同数过滤、按篇拆分与本地图片 ZIP 打包</sub>
 
 </div>
 

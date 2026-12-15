@@ -189,17 +189,6 @@
         </div>
 
         <div class="grp">
-          <div class="option-item option-item--field">
-            <div class="option-content">
-              <label class="option-label" id="label-mcpVaultSubdir" for="mcpVaultSubdir">知识库子目录</label>
-              <div class="option-desc" id="desc-mcpVaultSubdir">可选，直存知识库时写入 Vault 下的相对子路径（例如 Inbox/Zhihu）。</div>
-            </div>
-            <div class="field-col">
-              <input type="text" id="mcpVaultSubdir" name="mcpVaultSubdir" placeholder="Inbox/Zhihu" autocomplete="off" spellcheck="false" class="field text-input text-input--wide" aria-labelledby="label-mcpVaultSubdir" aria-describedby="desc-mcpVaultSubdir note-mcpVaultSubdir">
-              <div class="field-note" id="note-mcpVaultSubdir" role="status" aria-live="polite"></div>
-            </div>
-          </div>
-
           <div class="option-item option-item--stack">
             <div class="option-row-top">
               <div class="option-content">
@@ -220,17 +209,6 @@
             <div class="live-preview">
               <span class="preview-tag" id="preview-fn-label">预览</span>
               <code id="filename-preview">如何用_Markdown_整理阅读笔记.md</code>
-            </div>
-          </div>
-
-          <div class="option-item option-item--field">
-            <div class="option-content">
-              <label class="option-label" id="label-mcpVaultSubdir" for="mcpVaultSubdir">知识库子目录</label>
-              <div class="option-desc" id="desc-mcpVaultSubdir">可选，直存知识库时写入 Vault 下的相对子路径（例如 Inbox/Zhihu）。</div>
-            </div>
-            <div class="field-col">
-              <input type="text" id="mcpVaultSubdir" name="mcpVaultSubdir" placeholder="Inbox/Zhihu" autocomplete="off" spellcheck="false" class="field text-input text-input--wide" aria-labelledby="label-mcpVaultSubdir" aria-describedby="desc-mcpVaultSubdir note-mcpVaultSubdir">
-              <div class="field-note" id="note-mcpVaultSubdir" role="status" aria-live="polite"></div>
             </div>
           </div>
 
@@ -281,7 +259,7 @@
           <div class="option-item">
             <div class="option-content">
               <label class="option-label" id="label-mcpEnabled" for="mcpEnabled">启用本地 MCP 桥接</label>
-              <div class="option-desc" id="desc-mcpEnabled">开启后扩展会连接本机 <code>ws://127.0.0.1</code> 上运行的 <code>mcp/bin.js</code>，响应 Agent 的读取与落盘保存请求。</div>
+              <div class="option-desc" id="desc-mcpEnabled">开启后扩展会连接本机 <code>ws://127.0.0.1</code> 上运行的 <code>to-md-mcp</code>（<code>npx -y to-md-mcp</code>），响应 Agent 的读取与落盘请求。</div>
             </div>
             <span class="switch">
               <input type="checkbox" role="switch" id="mcpEnabled" aria-labelledby="label-mcpEnabled" aria-describedby="desc-mcpEnabled">
@@ -315,14 +293,15 @@
             <div class="option-row-top">
               <div class="option-content">
                 <label class="option-label" id="label-mcpToken" for="mcpToken">Pairing Token</label>
-                <div class="option-desc" id="desc-mcpToken">本机安全校验密钥，需与 MCP Server 的 <code>ZHIHU_MD_TOKEN</code> 一致。</div>
+                <div class="option-desc" id="desc-mcpToken">本机配对密钥，不跨设备同步。可直接粘贴 <code>npx to-md-mcp init</code> 生成的 Token；三款扩展填同一个，就能共用一份 MCP 配置。</div>
               </div>
               <div class="token-actions">
-                <input type="text" id="mcpToken" name="mcpToken" readonly class="field text-input token-input" aria-labelledby="label-mcpToken" aria-describedby="desc-mcpToken">
+                <input type="text" id="mcpToken" name="mcpToken" autocomplete="off" spellcheck="false" maxlength="128" class="field text-input token-input" aria-labelledby="label-mcpToken" aria-describedby="desc-mcpToken note-mcpToken">
                 <button id="mcp-copy-token" class="btn btn-secondary btn-xs" type="button">复制</button>
                 <button id="mcp-regen-token" class="btn btn-ghost btn-xs" type="button">重新生成</button>
               </div>
             </div>
+            <div class="field-note" id="note-mcpToken" role="status" aria-live="polite"></div>
           </div>
         </div>
 
@@ -330,7 +309,7 @@
           <div class="code-card-hd">
             <div>
               <b id="mcp-config-title">MCP 客户端配置（Claude Code / Cursor / Claude Desktop）</b>
-              <span class="code-card-sub" id="mcp-config-sub">将 <code>args</code> 中的路径替换为你本机的 <code>zhihu-md/mcp/bin.js</code> 绝对路径。</span>
+              <span class="code-card-sub" id="mcp-config-sub">粘贴到 Claude Code / Cursor / Claude Desktop 的 MCP 配置里。一条配置同时接管知乎、arXiv 与期刊三款扩展。</span>
             </div>
             <button id="mcp-copy-config" class="btn btn-primary btn-xs" type="button">复制配置</button>
           </div>

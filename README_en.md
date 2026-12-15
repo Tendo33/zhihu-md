@@ -121,7 +121,7 @@ Open `chrome://extensions`, enable Developer mode, click **Load unpacked**, and 
 
 <img src="docs/screenshots/settings.png" alt="Settings page" width="760" />
 
-<sub><strong>Settings page</strong> — floating ball toggle, bulk export item limit, and local image ZIP bundling</sub>
+<sub><strong>Settings page</strong> — bulk export limit, upvote filter, per-item split, and local image ZIP bundling</sub>
 
 </div>
 

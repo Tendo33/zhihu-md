@@ -15,9 +15,11 @@ import {
 import {
   DEFAULT_MCP_PORT,
   MCP_STORAGE_DEFAULTS,
-  buildMcpClientConfig,
+  buildUnifiedMcpClientConfig,
   generateMcpToken,
   normalizeMcpPort,
+  normalizeMcpToken,
+  resolveMcpTokenInput,
   normalizeVaultSubdir,
 } from '../lib/mcp-protocol.js';
 import { applyI18n, msg } from '../lib/page-i18n.js';
@@ -143,8 +145,8 @@ function updateMcpConfigPreview() {
   const codeEl = document.getElementById('mcp-config-json');
   if (!codeEl) return;
   const port = normalizeMcpPort(document.getElementById('mcpPort')?.value).port;
-  const token = document.getElementById('mcpToken')?.value || '';
-  codeEl.textContent = buildMcpClientConfig({ port, token });
+  const { token } = normalizeMcpToken(document.getElementById('mcpToken')?.value);
+  codeEl.textContent = buildUnifiedMcpClientConfig({ port, token });
 }
 
 function saveOptions() {
@@ -292,7 +294,7 @@ function renderMcpStatus(status) {
     descEl.textContent = `ws://127.0.0.1:${status.port || DEFAULT_MCP_PORT}`;
   } else if (st === 'error') {
     titleEl.textContent = msg('optMcpStateError', '未检测到本机 MCP Server');
-    descEl.textContent = status.lastError || msg('optMcpStateErrorDesc', '请确认已在 Claude Code / Cursor 中配置并启动 node mcp/bin.js');
+    descEl.textContent = status.lastError || msg('optMcpStateErrorDesc', '请确认已运行 npx -y to-md-mcp（或 to-md-mcp daemon），且端口与 Token 一致。');
   } else {
     titleEl.textContent = msg('optMcpStateDisabled', '未启用本地桥接');
     descEl.textContent = msg('optMcpStateDisabledDesc', '仅在本机 127.0.0.1 通信，零额外浏览器权限');
@@ -334,17 +336,20 @@ function saveMcpOptions({ regenToken = false } = {}) {
     if (!parsedSubdir.error) subdirInput.value = parsedSubdir.subdir;
   }
 
-  let token = tokenInput?.value?.trim() || '';
-  if (regenToken || (enabled && !token)) {
-    token = generateMcpToken();
-    if (tokenInput) tokenInput.value = token;
+  // 可粘贴 `npx to-md-mcp init` 生成的共享 Token；格式不对时保留原 Token 并提示
+  const { token, invalid: tokenInvalid } = resolveMcpTokenInput({ raw: tokenInput?.value, regen: regenToken, enabled });
+  const tokenNote = document.getElementById('note-mcpToken');
+  if (tokenNote) announceNote(tokenNote, tokenInvalid ? msg('optMcpTokenErr', 'Token 需为 16–128 位字母、数字、- 或 _，已保留原 Token。') : '');
+  if (tokenInput) {
+    tokenInput.classList.toggle('is-invalid', tokenInvalid);
+    if (!tokenInvalid) tokenInput.value = token;
   }
 
   updateMcpConfigPreview();
   chrome.storage.local.set({
     mcpEnabled: enabled,
     mcpPort: parsedPort.port,
-    mcpToken: token,
+    ...(tokenInvalid ? {} : { mcpToken: token }),
     ...(parsedSubdir.error ? {} : { mcpVaultSubdir: parsedSubdir.subdir }),
   }, () => {
     if (storageFailed()) { showStatus(saveFailedText(), true); return; }
@@ -524,6 +529,7 @@ if (imageDirInput) {
 document.getElementById('mcpEnabled')?.addEventListener('change', () => saveMcpOptions());
 document.getElementById('mcpPort')?.addEventListener('change', () => saveMcpOptions());
 document.getElementById('mcpVaultSubdir')?.addEventListener('change', () => saveMcpOptions());
+document.getElementById('mcpToken')?.addEventListener('change', () => saveMcpOptions());
 document.getElementById('mcp-regen-token')?.addEventListener('click', () => saveMcpOptions({ regenToken: true }));
 document.getElementById('mcp-copy-token')?.addEventListener('click', async () => {
   const val = document.getElementById('mcpToken')?.value || '';

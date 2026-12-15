@@ -496,8 +496,9 @@ body.opt-body {
 }
 
 .token-input {
-  width: 220px;
-  color: var(--text-2);
+  width: 264px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
 }
 
 .code-card {

@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [1.6.3] - 2026-12-17
+
+### 改进与清理
+- **悬浮球 Shadow DOM 隔离**：页面内悬浮球与读屏播报区迁入开放 Shadow DOM（`#zhihu-md-ball-host` + `:host { all: initial }`），通过 `MutationObserver` 同步知乎 `data-theme`，彻底隔离知乎宿主页面样式与全局 `:focus { outline: none !important }` 重置，不再向知乎页面注入全局 CSS。
+- **设置页与无障碍优化**：对齐侧栏标签与右侧主标题（「页面与交互」「导出与格式」），侧栏底部补齐「改动自动保存」提示；三仓共享的 `ui-v3.css` 扩大开关点击热区至 `46×34px`（满足 WCAG 2.2 AA `≥24×24px`）；窄屏横向导航栏隐藏原生滚动条并增加右侧渐隐提示；移除静态设置卡片冗余阴影。
+- **工程清理与商店素材刷新**：删除不再引用的废弃样式 `ui-v2.css`、`series.css`；刷新 README 与 Chrome Web Store 截图至当前 v3 界面。
+
 ## [1.6.2] - 2026-12-15
 
 ### 修复与改进

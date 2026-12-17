@@ -20,7 +20,7 @@ assert.deepEqual(clampBallPosition(100, 100, 44, 44, 30, 30), { x: 0, y: 0 }, 'ç
 assert.deepEqual(clampBallPosition(300, 200, 44, 44, 1280, 800), { x: 300, y: 200 });
 
 const { FloatingBall } = await import('../content/modules/floating-ball.js');
-const live = () => document.getElementById('zhihu-md-floating-ball');
+const live = () => FloatingBall.getBallElement();
 for (const [pos, want] of [[{ x: -12, y: -12 }, ['4px', '4px']], [{ x: 9999, y: 9999 }, ['1232px', '752px']], [{ x: 400, y: 300 }, ['400px', '300px']]]) {
   stored = pos;
   FloatingBall.setupBallElement();

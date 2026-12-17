@@ -13,13 +13,20 @@ assert.ok(near(resolve('color-mix(in srgb, #000 20%, #fff 20%)', {}), [127.5, 12
 assert.ok(near(resolve('color-mix(in srgb, var(--a) 50%, color-mix(in srgb, #000, #fff))', { '--a': '#fff' }), [191.25, 191.25, 191.25, 1]), '嵌套 + var');
 assert.ok(near(resolve('rgb(0 0 0/.05)', {}), [0, 0, 0, 0.05]));
 
-// --- token 对比度 ---
-const css = fs.readFileSync(new URL('../lib/ui-v2.css', import.meta.url), 'utf8');
+// --- token 对比度（ui-v3.css） ---
+const css = fs.readFileSync(new URL('../lib/ui-v3.css', import.meta.url), 'utf8');
 const popup = fs.readFileSync(new URL('../popup/popup.css', import.meta.url), 'utf8');
 assert.ok(!/--zm-danger/.test(css + popup), 'no undefined --zm-danger-* vars');
-const light = parseTokens(css, (s) => s === ':root' || s === '[data-brand=zhihu]');
-const darkCss = css.slice(css.indexOf('@media (prefers-color-scheme:dark)'));
-const dark = { ...light, ...parseTokens(darkCss, (s) => s.startsWith(':root')) };
+const headCss = css.slice(0, css.indexOf('@media (prefers-color-scheme: dark)'));
+const light = {
+  ...parseTokens(headCss, (s) => s === ':root'),
+  ...parseTokens(headCss, (s) => s === '[data-brand="zhihu"]'),
+};
+const dark = {
+  ...light,
+  ...parseTokens(headCss, (s) => s === '[data-theme="dark"]'),
+  ...parseTokens(headCss, (s) => s === '[data-theme="dark"][data-brand="zhihu"]'),
+};
 const pairs = [
   ['--text', '--surface'], ['--text-2', '--surface'], ['--text-2', '--surface-2'],
   ['--danger', '--danger-bg'], ['--success', '--success-bg'], ['--warning', '--warning-bg'],
@@ -31,7 +38,7 @@ for (const [name, vars] of Object.entries({ light, dark })) {
     const r = ratio(over(resolve(`var(${fg})`, vars), b), b);
     assert.ok(r >= 4.5, `${name} ${fg} on ${bg} = ${r.toFixed(2)}`);
   }
-  console.log(`ui-v2 contrast ${name}: ${pairs.length} pairs ≥4.5`);
+  console.log(`ui-v3 contrast ${name}: ${pairs.length} pairs ≥4.5`);
 }
 assert.notEqual(dark['--brand'], light['--brand'], '深色覆盖了品牌色');
 console.log('danger token tests passed');

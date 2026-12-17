@@ -35,7 +35,7 @@ const rows = []; const failures = [];
 
 async function measure(page) {
   return page.evaluate(() => {
-    const b = document.querySelector('#zhihu-md-floating-ball'); const t = b.querySelector('.tooltip');
+    const b = document.getElementById('zhihu-md-ball-host')?.shadowRoot?.querySelector('#zhihu-md-floating-ball') || document.querySelector('#zhihu-md-floating-ball'); const t = b.querySelector('.tooltip');
     const r = t.getBoundingClientRect(); const vw = document.documentElement.clientWidth; const vh = document.documentElement.clientHeight;
     const nws = [...t.querySelectorAll('.nw')].map((n) => { const rs = [...n.getClientRects()]; return { lines: rs.length, top: Math.round(rs[0]?.top ?? 0), w: +(rs[0]?.width ?? 0).toFixed(1) }; });
     return {
@@ -138,7 +138,10 @@ for (const [lang, env] of Object.entries(process.env.E2E_ONLY === 'msg' ? {} : L
         const ok = await page.locator('#zhihu-md-floating-ball.success').waitFor({ timeout: 30000 }).then(() => true, () => false);
         await page.waitForTimeout(400);
         const m = await measure(page);
-        const nwText = await page.evaluate(() => [...document.querySelectorAll('#zhihu-md-floating-ball .tooltip .nw')].map((x) => x.textContent));
+        const nwText = await page.evaluate(() => {
+          const b = document.getElementById('zhihu-md-ball-host')?.shadowRoot?.querySelector('#zhihu-md-floating-ball') || document.querySelector('#zhihu-md-floating-ball');
+          return [...(b?.querySelectorAll('.tooltip .nw') || [])].map((x) => x.textContent);
+        });
         const row = { lang: 'en', theme: 'light', vw, pos: `msg${n}-${pos}`, ...m, nwText }; rows.push(row);
         if (shots) await page.screenshot({ path: path.join(shots, `en-light-${vw}-msg${n}-${pos}.png`) });
         const bad = [];

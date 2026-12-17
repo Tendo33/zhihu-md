@@ -210,6 +210,7 @@
   --brand-text: #5eead4;
   --brand-glow: rgba(20, 184, 166, 0.34);
   --focus: #5eead4;
+  --knob: var(--brand-on);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -284,20 +285,38 @@
     --brand-text: #5eead4;
     --brand-glow: rgba(20, 184, 166, 0.34);
     --focus: #5eead4;
+    --knob: var(--brand-on);
   }
 }
 
 /* Base reset */
 *, *::before, *::after { box-sizing: border-box; }
+html { color-scheme: light; }
 html, body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
   font: 400 var(--fs-md)/var(--lh-body) var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
 }
+[data-theme="dark"],
+[data-theme="dark"] body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]),
+  :root:not([data-theme="light"]) body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+::selection {
+  background: var(--brand-soft);
+  color: var(--text);
+}
+input, textarea, select, button { font: inherit; }
+input, textarea { caret-color: var(--brand); }
 
 .hidden, [hidden] { display: none !important; }
 .sr-only {
@@ -582,7 +601,7 @@ html, body {
 .alert.warn { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
 .alert.info { background: var(--surface-2); color: var(--text-2); border-color: var(--border); }
 
-/* Tactile modern switch (track contrast >= 3:1 in light & dark) */
+/* Tactile modern switch (track contrast >= 3:1 in light & dark; expanded >=24px WCAG hit target) */
 .switch {
   position: relative;
   display: inline-block;
@@ -592,7 +611,7 @@ html, body {
 }
 .switch input {
   position: absolute;
-  inset: 0;
+  inset: -6px -4px;
   margin: 0;
   opacity: 0;
   cursor: pointer;
@@ -687,6 +706,8 @@ html, body {
 .segmented span {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-width: 24px;
   min-height: 28px;
   padding: 0 11px;
   border-radius: var(--r-sm);

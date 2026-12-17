@@ -125,6 +125,15 @@ body.opt-body {
 .sidebar-ft {
   min-height: 24px;
   padding: 0 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.autosave-note {
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  line-height: 1.4;
 }
 
 .status-msg {
@@ -183,7 +192,6 @@ body.opt-body {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r-xl);
-  box-shadow: var(--shadow-1);
   overflow: hidden;
 }
 
@@ -628,12 +636,18 @@ body.opt-body {
   .sidebar-nav {
     flex-direction: row;
     overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
     max-width: 100%;
-    padding: 4px;
-    border-radius: var(--r-lg);
-    background: var(--surface);
-    border: 1px solid var(--border);
+    padding: 0 22px 8px 0;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    background: transparent;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
   }
+  .sidebar-nav::-webkit-scrollbar { display: none; }
 
   .nav-item {
     width: auto;

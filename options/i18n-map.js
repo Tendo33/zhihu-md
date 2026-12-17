@@ -7,6 +7,7 @@ export const OPTIONS_I18N = [
   ['#nav-export', 'optNavExport'],
   ['#nav-mcp', 'optNavMcp'],
   ['#nav-about', 'optNavAbout'],
+  ['#autosave-note', 'optAutosaveNote'],
   ['#sec-page', 'optSecPage'],
   ['#sec-page-sub', 'optSecPageSub'],
   ['#sec-supported-title', 'optSupportedTitle'],

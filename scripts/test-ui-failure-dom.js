@@ -30,7 +30,7 @@ const runTimers = () => { while (timers.length) timers.shift().fn(); };
   assert.ok(label.includes(SECURITY.replace(/[!！。.…\s]+$/u, '')), `aria-label carries reason: ${label}`);
   assert.ok(ball.classList.contains('error'));
   assert.equal(ball.querySelector('.tooltip').textContent, SECURITY);
-  const live = document.getElementById('zhihu-md-live');
+  const live = FloatingBall.getLiveRegion();
   assert.equal(live.getAttribute('role'), 'alert');
   assert.equal(live.getAttribute('aria-live'), 'assertive');
   assert.equal(live.textContent, SECURITY);

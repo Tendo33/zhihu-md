@@ -73,6 +73,7 @@ export default [
         ...globals.browser,
         ...globals.webextensions,
         chrome: 'readonly',
+        __ZHIHU_MD_CONTENT_CSS__: 'readonly',
       },
     },
   },

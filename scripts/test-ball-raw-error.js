@@ -23,8 +23,8 @@ const { ArticleExporter } = await import('../content/modules/exporters/article.j
 const { PageDetector } = await import('../content/modules/detector.js');
 PageDetector.detectPageType = () => 'article';
 console.error = () => {};
-const ball = FloatingBall.createFloatingBall(); document.body.appendChild(ball);
-const shown = () => [ball.querySelector('.tooltip').textContent, ball.getAttribute('aria-label') || '', document.getElementById('zhihu-md-live')?.textContent || ''];
+const ball = FloatingBall.createFloatingBall();
+const shown = () => [ball.querySelector('.tooltip').textContent, ball.getAttribute('aria-label') || '', FloatingBall.getLiveRegion()?.textContent || ''];
 const check = (name, want) => {
   const s = shown();
   for (const x of s) {

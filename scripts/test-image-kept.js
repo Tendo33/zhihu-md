@@ -80,7 +80,7 @@ const shown = (el) => !el.classList.contains('hidden');
   assert.ok(!shown(k), 'sr-only 补充隐藏');
   assert.equal($('info-text').getAttribute('title'), null, '不加 title');
   assert.equal($('action-info').getAttribute('title'), null, 'role=status 容器不带 title');
-  const css = fs.readFileSync(new URL('../lib/ui-v2.css', import.meta.url), 'utf8').match(/\.sr-only\{[^}]*\}/)[0];
+  const css = fs.readFileSync(new URL('../lib/ui-v3.css', import.meta.url), 'utf8').match(/\.sr-only\s*\{[^}]*\}/)[0];
   assert.ok(!/display\s*:\s*none/.test(css) && /clip/.test(css), '.sr-only 是标准视觉隐藏写法');
   assert.ok(!shown($('ok-kept')), '绿色提示里不重复');
 }
@@ -103,7 +103,7 @@ const shown = (el) => !el.classList.contains('hidden');
   const realSetTimeout = globalThis.setTimeout; globalThis.setTimeout = () => 0;
   FloatingBall.finishBall(ball, 1, 'success', '已导出', imageKeptText(2));
   assert.equal(ball.querySelector('.tooltip').textContent, '已导出');
-  assert.equal(document.getElementById('zhihu-md-live').textContent, '已导出，2 张图片保留为在线链接');
+  assert.equal(FloatingBall.getLiveRegion().textContent, '已导出，2 张图片保留为在线链接');
   assert.ok(ball.getAttribute('aria-label').includes('2 张图片保留为在线链接'));
   globalThis.setTimeout = realSetTimeout;
   const src = fs.readFileSync(new URL('../content/modules/floating-ball.js', import.meta.url), 'utf8');

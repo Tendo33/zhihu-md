@@ -68,8 +68,8 @@ for (const [mode, tokens] of [['light', light], ['dark', dark]]) {
   assert.ok(sw >= 3.0, `ui-v3 ${mode} switch-off track/surface: ${sw.toFixed(2)} < 3.0`);
 }
 
-// 5. Floating ball v3 dark-mode high-contrast cobalt button + white glyph >= 4.5
-const ballDark = parseTokens(contentCss, (s) => s.includes('html[data-theme="dark"] #zhihu-md-floating-ball'));
+// 5. Floating ball v3 dark-mode high-contrast cobalt button + white glyph >= 4.5 (Shadow DOM)
+const ballDark = parseTokens(contentCss, (s) => s.includes(':host([data-theme="dark"]) #zhihu-md-floating-ball'));
 const ballFgRatio = ratio(resolve('var(--ball-fg)', ballDark), resolve('var(--ball-bg)', ballDark));
 assert.ok(ballFgRatio >= 4.5, `floating ball dark contrast ${ballFgRatio.toFixed(2)} < 4.5`);
 

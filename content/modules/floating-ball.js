@@ -62,21 +62,63 @@ export const BALL_FACE = {
   warning: () => svgIcon('warn', 'icon'),
 };
 
+export const BALL_HOST_ID = 'zhihu-md-ball-host';
+
 export const FloatingBall = {
   ...floatingBallDrag,
   ball: null,
+  host: null,
+  shadowRoot: null,
+  _themeObserver: null,
   checkHasMoved: null,
   busy: false,
   operation: 0,
 
+  syncHostTheme(host) {
+    if (!host) return;
+    const theme = document.documentElement?.getAttribute('data-theme');
+    if (theme) host.setAttribute('data-theme', theme);
+    else host.removeAttribute('data-theme');
+  },
+
+  ensureBallRoot() {
+    let host = document.getElementById(BALL_HOST_ID);
+    if (!host) {
+      host = document.createElement('div');
+      host.id = BALL_HOST_ID;
+      document.body.appendChild(host);
+    }
+    const root = host.shadowRoot || (typeof host.attachShadow === 'function' ? host.attachShadow({ mode: 'open' }) : host);
+    if (!root.querySelector('#zhihu-md-ball-style')) {
+      const style = document.createElement('style');
+      style.id = 'zhihu-md-ball-style';
+      style.textContent = typeof __ZHIHU_MD_CONTENT_CSS__ === 'string' ? __ZHIHU_MD_CONTENT_CSS__ : '';
+      root.appendChild(style);
+    }
+    this.syncHostTheme(host);
+    if (!this._themeObserver && typeof MutationObserver === 'function' && document.documentElement) {
+      this._themeObserver = new MutationObserver(() => this.syncHostTheme(host));
+      this._themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    }
+    this.host = host;
+    this.shadowRoot = root;
+    return root;
+  },
+
+  getBallElement() {
+    const host = document.getElementById(BALL_HOST_ID);
+    const root = host?.shadowRoot || host;
+    return root?.querySelector('#zhihu-md-floating-ball') || document.getElementById('zhihu-md-floating-ball');
+  },
+
   /**
-   * Create floating ball DOM element
+   * Create floating ball DOM element inside open Shadow DOM
    * @returns {HTMLElement}
    */
   createFloatingBall() {
-    if (document.getElementById('zhihu-md-floating-ball')) {
-      return document.getElementById('zhihu-md-floating-ball');
-    }
+    const root = this.ensureBallRoot();
+    const existing = root.querySelector('#zhihu-md-floating-ball');
+    if (existing) return existing;
 
     const ball = document.createElement('button');
     ball.id = 'zhihu-md-floating-ball';
@@ -90,7 +132,7 @@ export const FloatingBall = {
     ball.querySelector('.face').append(BALL_FACE.idle());
     setTooltipText(ball.querySelector('.tooltip'), idleLabel());
 
-    document.body.appendChild(ball);
+    root.appendChild(ball);
     return ball;
   },
 
@@ -131,13 +173,14 @@ export const FloatingBall = {
    */
   /** 按钮里的子元素对读屏是“展示性”的，播报区放在按钮外面 */
   getLiveRegion() {
-    let live = document.getElementById('zhihu-md-live');
+    const root = this.ensureBallRoot();
+    let live = root.querySelector('#zhihu-md-live');
     if (!live) {
       live = document.createElement('div');
       live.id = 'zhihu-md-live';
       live.className = 'zhihu-md-live';
       live.setAttribute('aria-live', 'polite');
-      document.body.appendChild(live);
+      root.appendChild(live);
     }
     return live;
   },
@@ -339,7 +382,7 @@ export const FloatingBall = {
     if (existingBall.parentNode) {
       existingBall.parentNode.replaceChild(newBall, existingBall);
     } else {
-      document.body.appendChild(newBall);
+      this.ensureBallRoot().appendChild(newBall);
     }
     // QA e2fa5da P4：位置恢复写在页面上的这个球上（之前写在被替换掉的原球上），量得到真实尺寸再夹到视口内
     this.restorePosition(newBall);
@@ -404,11 +447,18 @@ export const FloatingBall = {
 
   remove() {
     this.detachResize();
-    const ball = document.getElementById('zhihu-md-floating-ball');
-    if (ball) {
-      ball.remove();
+    if (this._themeObserver) {
+      this._themeObserver.disconnect();
+      this._themeObserver = null;
     }
+    const host = document.getElementById(BALL_HOST_ID);
+    if (host) host.remove();
+    const ball = document.getElementById('zhihu-md-floating-ball');
+    if (ball) ball.remove();
     const live = document.getElementById('zhihu-md-live');
     if (live) live.remove();
+    this.host = null;
+    this.shadowRoot = null;
+    this.ball = null;
   }
 };

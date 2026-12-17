@@ -21,8 +21,8 @@ const ratio = (a, b) => {
 const mix = (a, b, t) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * t + parseInt(b.slice(i, i + 2), 16) * (1 - t)).toString(16).padStart(2, '0')).join('');
 
 const base = block(/#zhihu-md-floating-ball \{([^}]*)\}/, '#zhihu-md-floating-ball 基础 token');
-const zhihuDark = block(/html\[data-theme="dark"\] #zhihu-md-floating-ball \{([^}]*)\}/, '知乎夜间模式下的球与提示框 token');
-const sysDark = block(/@media \(prefers-color-scheme: dark\) \{\s*html:not\(\[data-theme="light"\]\) #zhihu-md-floating-ball \{([^}]*)\}/, '系统深色下的球与提示框 token');
+const zhihuDark = block(/:host\(\[data-theme="dark"\]\) #zhihu-md-floating-ball \{([^}]*)\}/, '知乎夜间模式下的球与提示框 token');
+const sysDark = block(/@media \(prefers-color-scheme: dark\) \{\s*:host\(:not\(\[data-theme="light"\]\)\) #zhihu-md-floating-ball \{([^}]*)\}/, '系统深色下的球与提示框 token');
 
 for (const [sel, v] of [['#zhihu-md-floating-ball:hover \\{', '--ball-bg-hover'], ['#zhihu-md-floating-ball:active \\{', '--ball-bg-active']]) {
   assert.match(css, new RegExp(sel + '[^}]*background: var\\(' + v + '\\)'), `${sel} 要用 ${v}`);

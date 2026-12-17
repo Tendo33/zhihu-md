@@ -15,8 +15,8 @@ const rect = (l, t, w, h) => ({ left: l, top: t, width: w, height: h, right: l +
 const { FloatingBall } = await import('../content/modules/floating-ball.js');
 
 // 统计定位次数：placeTooltip 每次都会先把 tooltip 的 left 写成 0px 再算，这里用哨兵值看它有没有被改写
-const placedBy = () => {
-  const tip = document.querySelector('#zhihu-md-floating-ball .tooltip') || FloatingBall.ball?.querySelector('.tooltip');
+const placedBy = (ball = FloatingBall.getBallElement() || FloatingBall.ball) => {
+  const tip = ball?.querySelector('.tooltip');
   tip.style.left = '777px';
   window.dispatchEvent(new window.Event('resize'));
   return tip.style.left !== '777px';
@@ -39,7 +39,8 @@ const oldTip = old.querySelector('.tooltip'); oldTip.style.left = '777px';
 window.dispatchEvent(new window.Event('resize'));
 assert.equal(oldTip.style.left, '777px', '重建后旧球不应再被 resize 定位');
 
+const removedBall = FloatingBall.ball;
 FloatingBall.remove();
-assert.equal(document.getElementById('zhihu-md-floating-ball'), null);
-assert.equal(placedBy(), false, 'remove() 之后 resize 不应再调用定位');
+assert.equal(FloatingBall.getBallElement(), null);
+assert.equal(placedBy(removedBall), false, 'remove() 之后 resize 不应再调用定位');
 console.log('ball lifecycle tests passed');

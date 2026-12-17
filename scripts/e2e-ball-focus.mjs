@@ -62,7 +62,9 @@ try {
       if (reset) await page.addStyleTag({ content: reset }); // 知乎站点的焦点重置，挂在页面里，和真实知乎一样
       if (noscroll) await page.evaluate(() => { document.documentElement.style.overflow = 'hidden'; });
       await page.evaluate((st) => {
-        const b = document.getElementById('zhihu-md-floating-ball'); b.classList.remove('docked-left', 'docked-right');
+        const getBall = () => document.getElementById('zhihu-md-ball-host')?.shadowRoot?.getElementById('zhihu-md-floating-ball') || document.getElementById('zhihu-md-floating-ball');
+        window.__zhihuMdBall = getBall;
+        const b = getBall(); b.classList.remove('docked-left', 'docked-right');
         if (!['idle', 'snap-right', 'snap-bottom'].includes(st)) b.classList.add(st);
         // 球放在视口中部，环四边都在屏内，可以取像素
         b.style.setProperty('top', '300px', 'important'); if (st === 'idle') { b.style.setProperty('left', '600px', 'important'); b.style.setProperty('right', 'auto', 'important'); }
@@ -70,24 +72,24 @@ try {
       }, st0);
       await page.mouse.move(640, 5);
       if (st0 === 'snap-bottom') {
-        await page.evaluate(() => { const b = document.getElementById('zhihu-md-floating-ball'); b.style.removeProperty('top'); b.style.left = '600px'; b.style.top = '300px'; b.style.right = 'auto'; b.style.bottom = 'auto'; });
-        const r0 = await page.evaluate(() => { const r = document.getElementById('zhihu-md-floating-ball').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+        await page.evaluate(() => { const b = window.__zhihuMdBall(); b.style.removeProperty('top'); b.style.left = '600px'; b.style.top = '300px'; b.style.right = 'auto'; b.style.bottom = 'auto'; });
+        const r0 = await page.evaluate(() => { const r = window.__zhihuMdBall().getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
         await page.mouse.move(r0[0], r0[1]); await page.mouse.down(); await page.mouse.move(r0[0], 700, { steps: 5 }); await page.mouse.move(r0[0], 799, { steps: 5 }); await page.mouse.up();
-        const [top, ch, bh] = await page.evaluate(() => { const b = document.getElementById('zhihu-md-floating-ball'); return [parseFloat(b.style.top), document.documentElement.clientHeight, b.offsetHeight]; });
+        const [top, ch, bh] = await page.evaluate(() => { const b = window.__zhihuMdBall(); return [parseFloat(b.style.top), document.documentElement.clientHeight, b.offsetHeight]; });
         if (top !== ch - bh - 4) fail(cell, `拖到底边后 top ${top} ≠ clientHeight ${ch} - ${bh} - 4`);
         await page.mouse.move(640, 5); await page.waitForTimeout(1000);
       }
       if (st0 === 'snap-right') {
-        await page.evaluate(() => document.getElementById('zhihu-md-floating-ball').style.removeProperty('top'));
-        await page.evaluate(() => { const b = document.getElementById('zhihu-md-floating-ball'); b.style.left = '600px'; b.style.top = '300px'; b.style.right = 'auto'; b.style.bottom = 'auto'; });
-        const r0 = await page.evaluate(() => { const r = document.getElementById('zhihu-md-floating-ball').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+        await page.evaluate(() => window.__zhihuMdBall().style.removeProperty('top'));
+        await page.evaluate(() => { const b = window.__zhihuMdBall(); b.style.left = '600px'; b.style.top = '300px'; b.style.right = 'auto'; b.style.bottom = 'auto'; });
+        const r0 = await page.evaluate(() => { const r = window.__zhihuMdBall().getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
         await page.mouse.move(r0[0], r0[1]); await page.mouse.down(); await page.mouse.move(r0[0] + 300, r0[1], { steps: 5 }); await page.mouse.move(1279, r0[1], { steps: 5 }); await page.mouse.up();
-        const [snapL, cw, bw0] = await page.evaluate(() => { const b = document.getElementById('zhihu-md-floating-ball'); return [parseFloat(b.style.left), document.documentElement.clientWidth, b.offsetWidth]; });
+        const [snapL, cw, bw0] = await page.evaluate(() => { const b = window.__zhihuMdBall(); return [parseFloat(b.style.left), document.documentElement.clientWidth, b.offsetWidth]; });
         if (snapL !== cw - bw0 - 4) fail(cell, `吸右后 left ${snapL} ≠ clientWidth ${cw} - ${bw0} - 4（压在滚动条下或没留 4px）`);
         await page.mouse.move(640, 5); await page.waitForTimeout(1000);
-        if (!(await page.evaluate(() => document.getElementById('zhihu-md-floating-ball').classList.contains('docked-right')))) fail(cell, '拖到右边后没有收边');
+        if (!(await page.evaluate(() => window.__zhihuMdBall().classList.contains('docked-right')))) fail(cell, '拖到右边后没有收边');
       }
-      const read = () => page.evaluate(() => { const b = document.getElementById('zhihu-md-floating-ball'); const s = getComputedStyle(b); const r = b.getBoundingClientRect(); return { boxShadow: s.boxShadow, outlineStyle: s.outlineStyle, outlineWidth: s.outlineWidth, outlineOffset: s.outlineOffset, outlineColor: s.outlineColor, w: b.offsetWidth, h: b.offsetHeight, rect: [r.left, r.top, r.width, r.height], fv: b.matches(':focus-visible'), bg: s.backgroundColor }; });
+      const read = () => page.evaluate(() => { const b = window.__zhihuMdBall(); const s = getComputedStyle(b); const r = b.getBoundingClientRect(); return { boxShadow: s.boxShadow, outlineStyle: s.outlineStyle, outlineWidth: s.outlineWidth, outlineOffset: s.outlineOffset, outlineColor: s.outlineColor, w: b.offsetWidth, h: b.offsetHeight, rect: [r.left, r.top, r.width, r.height], fv: b.matches(':focus-visible'), bg: s.backgroundColor }; });
       const before = await read();
       const [vw, vh, sbw] = await page.evaluate(() => [document.documentElement.clientWidth, document.documentElement.clientHeight, window.innerWidth - document.documentElement.clientWidth]);
       if (noscroll !== (sbw === 0)) fail(cell, `滚动条宽 ${sbw}，与用例不符`);
@@ -95,11 +97,15 @@ try {
       const [bl, , bw] = before.rect;
       if (st0 === 'docked-left' && Math.abs(bl - -0.4 * bw) > 0.5) fail(cell, `常态位置变了 left ${bl}`);
       if ((st0 === 'docked-right' || st0 === 'snap-right') && Math.abs(bl - (vw - 0.6 * bw)) > 0.5) fail(cell, `常态位置变了 left ${bl}（clientWidth ${vw}）`);
+      const ballFocused = () => page.evaluate(() => {
+        const ae = document.activeElement;
+        return ae?.id === 'zhihu-md-floating-ball' || ae?.shadowRoot?.activeElement?.id === 'zhihu-md-floating-ball';
+      });
       if (reset) {
         // 键盘 Tab：正文已 visibility:hidden，不可聚焦；最多按 40 次直到焦点落到球上
-        for (let i = 0; i < 40 && !(await page.evaluate(() => document.activeElement?.id === 'zhihu-md-floating-ball')); i++) await page.keyboard.press('Tab');
-        if (!(await page.evaluate(() => document.activeElement?.id === 'zhihu-md-floating-ball'))) fail(cell, 'Tab 没能聚焦到悬浮球');
-      } else await page.evaluate(() => document.getElementById('zhihu-md-floating-ball').focus({ focusVisible: true }));
+        for (let i = 0; i < 40 && !(await ballFocused()); i++) await page.keyboard.press('Tab');
+        if (!(await ballFocused())) fail(cell, 'Tab 没能聚焦到悬浮球');
+      } else await page.evaluate(() => window.__zhihuMdBall().focus({ focusVisible: true }));
       await page.waitForTimeout(150);
       const after = await read();
       if (!after.fv) fail(cell, '没有进入 :focus-visible');
@@ -110,7 +116,7 @@ try {
       if (after.boxShadow !== before.boxShadow) fail(cell, `box-shadow 变了：${before.boxShadow} → ${after.boxShadow}`);
       { const [al, at, aw, ah] = after.rect; if (al - 4 < 0 || at - 4 < 0 || al + aw + 4 > vw || at + ah + 4 > vh) fail(cell, `聚焦环外缘超出可见区 [${al - 4}, ${al + aw + 4}] / clientWidth ${vw}`); }
       // 必改 1：聚焦时位移正好 4px（左停靠 +4、右停靠 -4，其余 0），静止时 x 不变（上面已断言常态位置）
-      { const cls = await page.evaluate(() => document.getElementById('zhihu-md-floating-ball').className); const [al, , aw] = after.rect; const d = al - before.rect[0];
+      { const cls = await page.evaluate(() => window.__zhihuMdBall().className); const [al, , aw] = after.rect; const d = al - before.rect[0];
         // 设计必改 1：停靠时聚焦 → translateX(±4px)，球离视口边正好 4px（相对静止的 ±40% 露出位，位移 = 0.4w + 4）；没停靠时 x 不动
         if (/docked-left/.test(cls)) { if (Math.abs(al - 4) > 0.01) fail(cell, `聚焦后左边 ${al} ≠ 4（离边 4px）`); if (Math.abs(d - (0.4 * aw + 4)) > 0.05) fail(cell, `聚焦位移 ${d} ≠ 0.4w+4`); }
         else if (/docked-right/.test(cls)) { if (Math.abs(vw - (al + aw) - 4) > 0.01) fail(cell, `聚焦后右边离 clientWidth ${vw - (al + aw)} ≠ 4px`); if (Math.abs(d + (0.4 * aw + 4)) > 0.05) fail(cell, `聚焦位移 ${d} ≠ -(0.4w+4)`); }

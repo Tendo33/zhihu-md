@@ -34,7 +34,7 @@ async function run(res) {
   await FloatingBall.handleBallClick(ball);
   return {
     tooltip: ball.querySelector('.tooltip').textContent,
-    live: document.getElementById('zhihu-md-live').textContent,
+    live: FloatingBall.getLiveRegion().textContent,
     label: ball.getAttribute('aria-label'),
     warning: ball.classList.contains('warning'),
   };

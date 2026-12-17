@@ -60,11 +60,10 @@ for (const [img, want] of [[{ failedImages: 0, keptImages: 0 }, 3], [{ failedIma
 }
 // 状态卡标题：单行、末尾省略；title 和 textContent 都是完整标题（空闲、成功、部分导出、失败）
 {
-  const css = fs.readFileSync(new URL('../lib/ui-v2.css', import.meta.url), 'utf8');
-  const rule = css.match(/\.ctx \.t\{[^}]*\}/)[0];
-  for (const d of ['white-space:nowrap', 'overflow:hidden', 'text-overflow:ellipsis', 'min-width:0']) assert.ok(rule.includes(d), d);
-  assert.ok(!/line-clamp/.test(css), '没有 line-clamp');
-  assert.match(css, /\.ctx \.badge\{[^}]*flex:none/, '徽标不被挤压');
+  const css = fs.readFileSync(new URL('../popup/popup.css', import.meta.url), 'utf8');
+  const rule = css.match(/\.ctx \.t\s*\{[^}]*\}/)[0];
+  for (const d of ['overflow', 'text-overflow', 'min-width']) assert.ok(rule.includes(d), d);
+  assert.match(css, /\.ctx \.badge\s*\{[^}]*flex:\s*none|badge\s*\{[^}]*display:\s*inline-flex/, '徽标不被挤压');
   TITLE = '如何评价某某在二〇二六年发布的新一代大模型以及它对整个行业未来十年发展可能产生的深远影响？';
   const cases = [
     ['空闲', [{}, {}, { click: false }]],

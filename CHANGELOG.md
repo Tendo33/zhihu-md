@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### 内部
+- MCP 桥接的连接层抽到与 arxiv-md / journal-md 字节一致的 `lib/mcp-connection.js`、`lib/mcp-protocol.js`，站点差异集中在 `lib/mcp-identity.js`。随之统一的英文报错文案：「Local MCP server is not connected」「…not enabled on the local MCP server」「Failed to save to vault」。直存等待上限为 60 秒。
+
 ## [1.6.3] - 2026-12-17
 
 ### 改进与清理

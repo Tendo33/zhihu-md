@@ -10,7 +10,8 @@ import {
   renderFilename,
   sanitizeFilenameSegment,
 } from '../../../lib/export-options.js';
-import { failureResult } from '../../../lib/failure-reason.js';
+import { FAILURE_MESSAGES, failureResult } from '../../../lib/failure-reason.js';
+import { filterNewItems, ledgerItemKey, ledgerSource, readLedgerEntry } from '../../../lib/sync-ledger.js';
 import { parseHtmlInert } from '../../../lib/safe-dom.js';
 import { CONSTANTS, normalizeUrl } from '../constants.js';
 import { createTurndownService, tidyMarkdown } from '../turndown-rules.js';
@@ -28,12 +29,17 @@ import {
 
 const UNLIMITED_CAP = 1000;
 
+function localDate(d = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 /**
  * Parse API rows for a collection (/api/v4/collections/{id}/items) or column (/api/v4/columns/{id}/items).
  * Exported for pure Node unit testing.
  */
-export async function fetchCollectionOrColumnItems({ kind, id, targetCount, fetchImpl = fetch }) {
-  if (!id) return { items: [], isEnd: true, failedPage: 0 };
+export async function fetchCollectionOrColumnItems({ kind, id, targetCount, fetchImpl = fetch, isKnown = null }) {
+  if (!id) return { items: [], isEnd: true, failedPage: 0, skipped: 0 };
   const baseUrl = kind === 'collection'
     ? `https://www.zhihu.com/api/v4/collections/${encodeURIComponent(id)}/items?offset=0&limit=20`
     : `https://www.zhihu.com/api/v4/columns/${encodeURIComponent(id)}/items?offset=0&limit=20`;
@@ -45,6 +51,8 @@ export async function fetchCollectionOrColumnItems({ kind, id, targetCount, fetc
   let pages = 0;
   let isEnd = false;
   let failedPage = 0;
+  // 「只导新增」：已导出过的条目边翻页边跳过、不占条数上限，否则新条目一多就会被截掉且永远补不回来
+  let skipped = 0;
 
   while (items.length < targetCount && url && pages < 50) {
     if (seenUrls.has(url)) break;
@@ -72,7 +80,8 @@ export async function fetchCollectionOrColumnItems({ kind, id, targetCount, fetc
       failedPage = pages;
       break;
     }
-    for (const row of json.data) {
+    let leftInPage = false;
+    for (const [rowIndex, row] of json.data.entries()) {
       const target = row?.content || row;
       if (!target || typeof target !== 'object') continue;
       const itemId = String(target.id || '');
@@ -80,6 +89,10 @@ export async function fetchCollectionOrColumnItems({ kind, id, targetCount, fetc
       const key = itemUrl || itemId;
       if (!key || seen.has(key)) continue;
       seen.add(key);
+      if (isKnown && isKnown(key)) {
+        skipped += 1;
+        continue;
+      }
       items.push({
         id: itemId,
         type: target.type || 'article',
@@ -90,16 +103,20 @@ export async function fetchCollectionOrColumnItems({ kind, id, targetCount, fetc
         time: formatUnixTime(target.updated || target.updated_time || target.created || target.created_time),
         html: target.content || target.excerpt || '',
       });
-      if (items.length >= targetCount) break;
+      if (items.length >= targetCount) {
+        leftInPage = rowIndex < json.data.length - 1;
+        break;
+      }
     }
     if (json.paging?.is_end || !json.paging?.next) {
-      isEnd = true;
+      // 这一页因为到了条数上限没取完，就还不算到底
+      isEnd = !leftInPage;
       break;
     }
     url = json.paging.next;
   }
 
-  return { items, isEnd, failedPage };
+  return { items, isEnd, failedPage, skipped };
 }
 
 function normalizeItemUrl(target) {
@@ -265,13 +282,25 @@ export const CollectionExporter = {
       let truncated = null;
       let partial = null;
 
+      // 「只导新增」只认调用方显式传入的开关（popup / 悬浮球导出），复制和 Agent 导出不受已保存开关影响
+      const source = ledgerSource(collectionId ? 'collection' : columnId ? 'column' : '', collectionId || columnId);
+      const incrementalOn = overrides.incrementalSync === true && Boolean(source);
+      let known = null;
+      let skippedKnown = 0;
+      if (incrementalOn) {
+        const entry = await readLedgerEntry(globalThis.chrome?.storage?.local, source);
+        known = new Set(Array.isArray(entry?.keys) ? entry.keys : []);
+      }
+
       if (collectionId || columnId) {
         const apiResult = await fetchCollectionOrColumnItems({
           kind: collectionId ? 'collection' : 'column',
           id: collectionId || columnId,
           targetCount,
+          isKnown: known ? (key) => known.has(key) : null,
         });
         items = apiResult.items;
+        skippedKnown = apiResult.skipped || 0;
         if (apiResult.failedPage > 0 && items.length > 0) {
           partial = { exported: items.length, total: targetCount, failedPage: apiResult.failedPage };
         } else if (!apiResult.isEnd && items.length >= targetCount) {
@@ -279,15 +308,28 @@ export const CollectionExporter = {
         }
       }
 
-      if (items.length === 0) {
+      // API 只是把旧条目全跳过了，不算失败，也不该退回 DOM 再导一遍
+      if (items.length === 0 && skippedKnown === 0) {
         items = extractDomItems(document, targetCount);
+        if (known) {
+          const { fresh, skipped } = filterNewItems(items, { keys: [...known] });
+          items = fresh;
+          skippedKnown += skipped;
+        }
+      }
+
+      if (incrementalOn && items.length === 0 && skippedKnown > 0) {
+        return { success: false, reason: 'no_new_items', error: FAILURE_MESSAGES.no_new_items };
       }
 
       if (items.length === 0) {
         return failureResult();
       }
 
-      const title = readCollectionTitle(document, pageType);
+      const incremental = incrementalOn ? { added: items.length, skipped: skippedKnown } : null;
+
+      const baseTitle = readCollectionTitle(document, pageType);
+      const title = incremental ? `${baseTitle} - 新增 ${localDate()}` : baseTitle;
       const author = readCollectionAuthor(document);
       const sourceUrl = window.location.href;
       const turndownService = createTurndownService(false);
@@ -297,6 +339,7 @@ export const CollectionExporter = {
         count: items.length,
       };
       if (truncated) extra.truncated = true;
+      if (incremental) extra.incremental = true;
 
       let markdown = buildFrontMatter({
         title,
@@ -307,7 +350,9 @@ export const CollectionExporter = {
       }, opts);
 
       markdown += `# ${title}\n\n`;
-      markdown += `> 共导出 ${items.length} 条内容\n\n---\n\n`;
+      markdown += incremental
+        ? `> 新增 ${items.length} 条内容（已跳过 ${incremental.skipped} 条之前导出过的）\n\n---\n\n`
+        : `> 共导出 ${items.length} 条内容\n\n---\n\n`;
 
       const renderedItems = items.map((item) => {
         let bodyMd = '';
@@ -352,6 +397,8 @@ export const CollectionExporter = {
           images: [],
           downloadImages: false,
           ...(splitBundle ? { splitFiles: splitBundle.files, folderName: splitBundle.folderName } : {}),
+          ...(incremental ? { incremental } : {}),
+          ...(source ? { syncCommit: { source, title: baseTitle, keys: items.map(ledgerItemKey).filter(Boolean) } } : {}),
           ...(truncated ? { truncated } : {}),
           ...(partial ? { partial } : {}),
         },

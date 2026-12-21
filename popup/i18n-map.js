@@ -20,6 +20,8 @@ export const POPUP_I18N = [
   ['#quick-comments-label', 'popQuickComments'],
   ['#quick-obsidian-label', 'popQuickObsidian'],
   ['#quick-split-label', 'popQuickSplit'],
+  ['#quick-incremental-label', 'popQuickIncremental'],
+  ['#quick-incremental', 'popQuickIncrementalTitle', 'title'],
   ['#export-btn .label', 'popExport'],
   ['#copy-btn .label', 'popCopy'],
   ['#vault-btn .label', 'popVaultBtn'],

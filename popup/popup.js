@@ -392,6 +392,22 @@ function renderFooter() {
   }
 }
 
+/** Vault connected → the vault is where this user saves, so it becomes the primary action and Export steps down. */
+function setVaultFirst(on) {
+  const exportBtn = $('export-btn');
+  const acts = exportBtn?.closest('.acts');
+  acts?.classList.toggle('vault-first', on);
+  // 真移动 DOM 而不是 CSS order，让 Tab 与读屏顺序跟视觉一致；位置已对就不动
+  if (acts && vaultBtn) {
+    if (on && acts.firstElementChild !== vaultBtn) acts.prepend(vaultBtn);
+    else if (!on && acts.lastElementChild !== vaultBtn) acts.append(vaultBtn);
+  }
+  exportBtn?.classList.toggle('btn-primary', !on);
+  exportBtn?.classList.toggle('btn-secondary', on);
+  vaultBtn?.classList.toggle('btn-primary', on);
+  vaultBtn?.classList.toggle('btn-secondary', !on);
+}
+
 function refreshMcpStatus() {
   if (!mcpPill || !chrome.runtime?.sendMessage) return;
   try {
@@ -405,6 +421,7 @@ function refreshMcpStatus() {
           if (vaultReady && res?.status?.vaultDirName) {
             vaultBtn.title = msg('popVaultSaveTo', '直接保存到 $1', res.status.vaultDirName);
           }
+          setVaultFirst(vaultReady);
         }
         const labels = {
           connected: msg('popMcpConnected', 'MCP 已连接'),
@@ -678,11 +695,13 @@ async function handleVaultSave() {
     openBtn.classList.add('hidden');
     actionOk.classList.remove('hidden');
     if (vaultLabel) vaultLabel.textContent = msg('popVaultBtn', '直存知识库');
+    exportLabel.textContent = retryMode ? msg('popRetry', '重试') : PRIMARY;
     setExportActionsEnabled(true);
   } catch (error) {
     Logger.error('Vault Save Error:', error);
     setRunning(false);
     if (vaultLabel) vaultLabel.textContent = msg('popVaultBtn', '直存知识库');
+    exportLabel.textContent = retryMode ? msg('popRetry', '重试') : PRIMARY;
     updateStatus('err', msg('popFailed', '失败'));
     showActionFeedback(describeLocalized(error, 'export'));
     setExportActionsEnabled(true);

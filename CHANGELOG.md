@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### 改进
+- **直存优先**：本地 Vault 可用时「直存知识库」成为弹窗主按钮，「导出 Markdown」降为次按钮；按钮真实移动 DOM，Tab 与读屏顺序和视觉一致。直存按钮的配色从绿色改回品牌色。
+- **英文快捷开关更短**：英文界面的快捷开关改为「Images」「Comments」，完整说明放进 tooltip，避免 320 宽下换行。
+
+### 修复
+- 直存知识库后，「导出 Markdown」按钮的文字不再停在「正在导出…」。
+
 ### 内部
 - MCP 桥接的连接层抽到与 arxiv-md / journal-md 字节一致的 `lib/mcp-connection.js`、`lib/mcp-protocol.js`，站点差异集中在 `lib/mcp-identity.js`。随之统一的英文报错文案：「Local MCP server is not connected」「…not enabled on the local MCP server」「Failed to save to vault」。直存等待上限为 60 秒。
 

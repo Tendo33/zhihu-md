@@ -430,6 +430,8 @@
   "popQuickAria": { "message": "快捷选项", "description": "Popup: accessible name for the quick toggle bar." },
   "popQuickImages": { "message": "打包图片", "description": "Popup: quick toggle label for downloading images." },
   "popQuickComments": { "message": "附带热评", "description": "Popup: quick toggle label for appending top comments." },
+  "popQuickImagesTitle": { "message": "下载文中图片，和 Markdown 一起打包", "description": "Popup: tooltip for the images quick toggle." },
+  "popQuickCommentsTitle": { "message": "在文末附上热门评论", "description": "Popup: tooltip for the comments quick toggle." },
   "optNavGeneral": { "message": "页面与交互", "description": "Settings sidebar tab: General & page interaction." },
   "optNavExport": { "message": "导出与格式", "description": "Settings sidebar tab: Export & formatting." },
   "optNavMcp": { "message": "Agent / MCP", "description": "Settings sidebar tab: Agent / MCP bridge." },

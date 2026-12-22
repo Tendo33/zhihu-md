@@ -8,7 +8,7 @@ import { recordRecent } from '../lib/recent-exports.js';
 import { createLedgerRecorder } from '../lib/sync-ledger.js';
 import { createJobRunner } from '../lib/export-jobs.js';
 import { createMenus, handleMenuClick, openAndWait, showLinkFailure } from './context-menu.js';
-import { createBlobDownloader } from './blob-download.js';
+import { createBlobDownloader, downloadViaApi } from '../lib/blob-download.js';
 import { downloadImages } from './image-download.js';
 import { createMcpBridge } from './mcp-bridge.js';
 import { createPageExporter } from './page-exporter.js';
@@ -40,7 +40,11 @@ const exporter = createPageExporter({
   tabs: chrome.tabs,
   storage: chrome.storage,
   vault: mcpBridge,
-  downloadBlob: (blob, filename) => downloader.downloadBlob(blob, filename),
+  downloadBlob: async (blob, filename) => {
+    const safeName = filename || 'zhihu-article.md';
+    const downloadId = await downloader.downloadBlob(blob, safeName, () => downloadViaApi(blob, safeName));
+    return { downloadId, filename: safeName };
+  },
   downloadImages,
   onFinished({ title, ok, result, syncCommit }) {
     recordRecent(chrome.storage, { title, ok, downloadId: result?.downloadId }).catch((e) => Logger.warn('记录最近导出失败', e));

@@ -1,6 +1,6 @@
 // 离屏 Blob 下载模块单测：覆盖正常流程、onCreated 先于 blobUrl 的竞态、SW 重启 ping 恢复、并发创建锁、回退路径与 ZIP 文件名
 import assert from 'node:assert/strict';
-import { createBlobDownloader, OFFSCREEN_PATH } from '../background/blob-download.js';
+import { createBlobDownloader, downloadViaApi, OFFSCREEN_PATH } from '../lib/blob-download.js';
 
 function createChannelBus() {
   const peers = new Set();
@@ -115,12 +115,12 @@ class FakeFileReader {
   const dl = createBlobDownloader({
     chrome: env.chrome,
     BroadcastChannel: Bus,
-    FileReader: FakeFileReader,
+    fallback: (blob, name) => downloadViaApi(blob, name, { downloads: env.chrome.downloads, FileReader: FakeFileReader }),
     idleCloseMs: 20,
   });
 
-  const info = await dl.downloadBlob(new Blob(['# hi'], { type: 'text/markdown' }), '知乎标题.md');
-  assert.deepEqual(info, { downloadId: 42, filename: '知乎标题.md' });
+  const downloadId = await dl.downloadBlob(new Blob(['# hi'], { type: 'text/markdown' }), '知乎标题.md');
+  assert.equal(downloadId, 42);
   assert.equal(env.createCalls, 1);
   assert.equal(env.apiDownloads.length, 0);
 
@@ -156,12 +156,12 @@ class FakeFileReader {
   const dl = createBlobDownloader({
     chrome: env.chrome,
     BroadcastChannel: Bus,
-    FileReader: FakeFileReader,
+    fallback: (blob, name) => downloadViaApi(blob, name, { downloads: env.chrome.downloads, FileReader: FakeFileReader }),
     idleCloseMs: -1,
   });
 
-  const info = await dl.downloadBlob(new Blob(['# early'], { type: 'text/markdown' }), '竞态标题.md');
-  assert.deepEqual(info, { downloadId: 77, filename: '竞态标题.md' });
+  const downloadId = await dl.downloadBlob(new Blob(['# early'], { type: 'text/markdown' }), '竞态标题.md');
+  assert.equal(downloadId, 77);
   dl.dispose();
   offPeer?.close();
 }
@@ -186,14 +186,14 @@ class FakeFileReader {
   const dl = createBlobDownloader({
     chrome: env.chrome,
     BroadcastChannel: Bus,
-    FileReader: FakeFileReader,
+    fallback: (blob, name) => downloadViaApi(blob, name, { downloads: env.chrome.downloads, FileReader: FakeFileReader }),
     idleCloseMs: -1,
   });
 
-  const info = await dl.downloadBlob(new Blob(['# reuse'], { type: 'text/markdown' }), '复用离屏页.md');
+  const downloadId = await dl.downloadBlob(new Blob(['# reuse'], { type: 'text/markdown' }), '复用离屏页.md');
   assert.equal(pinged, true);
   assert.equal(env.createCalls, 0);
-  assert.deepEqual(info, { downloadId: 88, filename: '复用离屏页.md' });
+  assert.equal(downloadId, 88);
   dl.dispose();
   offPeer.close();
 }
@@ -224,7 +224,7 @@ class FakeFileReader {
   const dl = createBlobDownloader({
     chrome: env.chrome,
     BroadcastChannel: Bus,
-    FileReader: FakeFileReader,
+    fallback: (blob, name) => downloadViaApi(blob, name, { downloads: env.chrome.downloads, FileReader: FakeFileReader }),
     idleCloseMs: -1,
   });
 
@@ -233,9 +233,9 @@ class FakeFileReader {
     dl.downloadBlob(new Blob(['b']), '文章B.md'),
   ]);
   assert.equal(env.createCalls, 1);
-  assert.equal(a.filename, '文章A.md');
-  assert.equal(b.filename, '文章B.md');
-  assert.notEqual(a.downloadId, b.downloadId);
+  assert.equal(typeof a, 'number');
+  assert.equal(typeof b, 'number');
+  assert.notEqual(a, b);
   dl.dispose();
   offPeer?.close();
 }
@@ -247,11 +247,11 @@ class FakeFileReader {
   const dl = createBlobDownloader({
     chrome: env.chrome,
     BroadcastChannel: null,
-    FileReader: FakeFileReader,
+    fallback: (blob, name) => downloadViaApi(blob, name, { downloads: env.chrome.downloads, FileReader: FakeFileReader }),
   });
 
-  const info = await dl.downloadBlob(new Blob(['# ff'], { type: 'text/markdown' }), 'Firefox文章.md');
-  assert.deepEqual(info, { downloadId: 901, filename: 'Firefox文章.md' });
+  const downloadId = await dl.downloadBlob(new Blob(['# ff'], { type: 'text/markdown' }), 'Firefox文章.md');
+  assert.equal(downloadId, 901);
   assert.equal(env.apiDownloads.length, 1);
   assert.equal(env.apiDownloads[0].filename, 'Firefox文章.md');
   assert.equal(env.apiDownloads[0].saveAs, true);
@@ -265,12 +265,12 @@ class FakeFileReader {
   const dl = createBlobDownloader({
     chrome: env.chrome,
     BroadcastChannel: Bus,
-    FileReader: FakeFileReader,
+    fallback: (blob, name) => downloadViaApi(blob, name, { downloads: env.chrome.downloads, FileReader: FakeFileReader }),
     readyTimeoutMs: 30,
   });
 
-  const info = await dl.downloadBlob(new Blob(['# fallback'], { type: 'text/markdown' }), '回退文章.md');
-  assert.deepEqual(info, { downloadId: 901, filename: '回退文章.md' });
+  const downloadId = await dl.downloadBlob(new Blob(['# fallback'], { type: 'text/markdown' }), '回退文章.md');
+  assert.equal(downloadId, 901);
   assert.equal(env.apiDownloads.length, 1);
   await new Promise((r) => setTimeout(r, 60));
   dl.dispose();

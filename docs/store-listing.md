@@ -112,11 +112,11 @@ Open source (MIT): github.com/Tendo33/zhihu-md
 
 | 文件 | 尺寸 | 内容 |
 | --- | --- | --- |
-| `docs/store/screenshot-1.png` | 1280×800 | 一键把知乎内容存为 Markdown（演示页 + 弹窗） |
+| `docs/store/screenshot-1.png` | 1280×800 | 一键把知乎内容存进笔记库（演示页 + 弹窗） |
 | `docs/store/screenshot-2.png` | 1280×800 | 公式、代码、表格原样保留（导出的 Markdown） |
-| `docs/store/screenshot-3.png` | 1280×800 | 按需导出，图片可打包（设置页） |
+| `docs/store/screenshot-3.png` | 1280×800 | 保存去处，选一次就好（设置页） |
 | `docs/store/screenshot-4.png` | 1280×800 | 浅色、深色都顺眼（深色模式） |
-| `docs/store/screenshot-5.png` | 1280×800 | 收藏夹更新了，只导新增（演示收藏夹 + 弹窗） |
+| `docs/store/screenshot-5.png` | 1280×800 | 收藏夹、专栏批量导出，可暂停可续传（演示收藏夹 + 弹窗） |
 | `docs/store/promo-small-440x280.png` | 440×280 | 小型宣传图块（必填） |
 | `docs/store/promo-marquee-1400x560.png` | 1400×560 | 顶部宣传图块（可选） |
 | `docs/store/description.zh.txt` | — | 中文详细说明，粘贴到「说明」 |

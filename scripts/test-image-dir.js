@@ -43,7 +43,6 @@ const html = `<!doctype html><html><body>
 <input type="checkbox" id="showFloatingBall" checked>
 <input type="number" id="maxAnswerCount" value="20">
 <div class="field-note" id="note-maxAnswerCount"></div>
-<input type="checkbox" id="downloadImages">
 <input type="text" id="imageDir" value="images">
 <div class="field-note" id="note-imageDir"></div>
 <div id="status"></div>
@@ -69,7 +68,7 @@ function raf() {
   const { window, document } = page();
   globalThis.window = window;
   globalThis.document = document;
-  let stored = { showFloatingBall: true, maxAnswerCount: 20, downloadImages: false, imageDir: 'assets' };
+  let stored = { showFloatingBall: true, maxAnswerCount: 20, imageDir: 'assets' };
   let pendingGet = null;
   let pendingSet = null;
   globalThis.chrome = {
@@ -97,11 +96,11 @@ function raf() {
   pendingGet();
   assert.equal(input.value, 'figures', '读取完成前改过的文件夹不被旧值盖掉');
 
-  document.getElementById('downloadImages').checked = true;
-  document.getElementById('downloadImages').dispatchEvent(new window.Event('change'));
+  document.getElementById('showFloatingBall').checked = false;
+  document.getElementById('showFloatingBall').dispatchEvent(new window.Event('change'));
   pendingSet();
   pendingSet = null;
-  assert.equal(stored.downloadImages, true);
+  assert.equal(stored.showFloatingBall, false);
   assert.equal(stored.imageDir, 'assets', '改其他设置不写图片文件夹');
 
   input.value = 'my assets';
@@ -208,15 +207,8 @@ function raf() {
   });
   await import('../background/background.js?image-dir');
   const md = '![图](assets/img_001_v2-a.jpg)';
-  const res = await new Promise((done) => L.msg({
-    action: 'download',
-    filename: 'a.md',
-    content: md,
-    images: one,
-    downloadImages: true,
-    imageDir: 'assets',
-    title: 'a',
-  }, {}, done));
+  globalThis.chrome.tabs.sendMessage = async () => ({ success: true, data: { filename: 'a.md', content: md, images: one, imageDir: 'assets' } });
+  const res = await new Promise((done) => L.msg({ action: 'exportPage', tabId: 1, url: 'https://zhuanlan.zhihu.com/p/1', target: 'download' }, {}, done));
   assert.equal(res.success, true);
   const packedZip = Buffer.from(dlUrl.split(',')[1], 'base64').toString('latin1');
   assert.ok(packedZip.includes('assets/img_001_v2-a.png'));

@@ -1,50 +1,9 @@
-// 前端打磨：设置页「图片文件夹」随「下载图片到本地」启用 / 停用；popup「在文件夹中显示」的命中区和紧凑图标按钮
+// 前端打磨：popup「在文件夹中显示」的命中区和紧凑图标按钮
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { parseHTML } from 'linkedom';
 
 const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
-const optHtml = read('options/options.html');
-
-// 静态结构：从属行默认停用，输入框带 disabled，紧跟在「下载图片到本地」后面
-{
-  const { document } = parseHTML(optHtml);
-  const row = document.getElementById('row-imageDir');
-  assert.ok(row && row.classList.contains('option-item--sub') && row.classList.contains('is-disabled'), '图片文件夹行是从属行，默认停用');
-  assert.equal(document.getElementById('imageDir').hasAttribute('disabled'), true, '输入框默认 disabled');
-  assert.ok(row.previousElementSibling.querySelector('#downloadImages'), '从属行紧跟在「下载图片到本地」后面');
-}
-
-async function load(stored, tag) {
-  const { window, document } = parseHTML(optHtml.replace(/<script[\s\S]*?<\/script>/g, ''));
-  globalThis.window = window; globalThis.document = document;
-  let store = { showFloatingBall: true, maxAnswerCount: 20, downloadImages: false, imageDir: 'images', ...stored };
-  globalThis.chrome = { storage: { sync: { get: (d, cb) => cb({ ...d, ...store }), set: (o, cb) => { store = { ...store, ...o }; cb && cb(); } } } };
-  await import(`../options/options.js?state-${tag}`);
-  document.dispatchEvent(new window.Event('DOMContentLoaded'));
-  const $ = (id) => document.getElementById(id);
-  return { window, row: $('row-imageDir'), dir: $('imageDir'), box: $('downloadImages') };
-}
-
-// 读取到「关闭」：禁用；勾选后可编辑，取消后再次禁用
-{
-  const { window, row, dir, box } = await load({ downloadImages: false }, 'off');
-  assert.equal(dir.hasAttribute('disabled'), true, '关闭时输入框禁用');
-  assert.ok(row.classList.contains('is-disabled'), '关闭时整行标记 is-disabled');
-  box.checked = true; box.dispatchEvent(new window.Event('change'));
-  assert.equal(dir.hasAttribute('disabled'), false, '打开后可编辑');
-  assert.ok(!row.classList.contains('is-disabled'));
-  box.checked = false; box.dispatchEvent(new window.Event('change'));
-  assert.equal(dir.hasAttribute('disabled'), true, '再次关闭后禁用');
-  assert.ok(row.classList.contains('is-disabled'));
-}
-// 读取到「开启」：直接可编辑
-{
-  const { row, dir } = await load({ downloadImages: true }, 'on');
-  assert.equal(dir.hasAttribute('disabled'), false, '已开启时读取后启用');
-  assert.ok(!row.classList.contains('is-disabled'));
-}
-
 // 样式：停用行只降标题颜色（整行 opacity 会让说明文字对比度不足 AA），输入框停用有灰底
 {
   const css = read('options/options.css');
@@ -58,7 +17,7 @@ async function load(stored, tag) {
 {
   const css = read('popup/popup.css');
   assert.match(read('lib/ui-v3.css'), /--hit-min:\s*32px/);
-  assert.match(css, /\.row-open\s*\{[^}]*width:\s*(?:30|32)px;\s*height:\s*(?:30|32)px;/, 'row-open 命中区');
+  assert.match(read('lib/ui-v3.css'), /\.row-open\s*\{[^}]*width:\s*(?:30|32)px;\s*height:\s*(?:30|32)px;/, 'row-open 命中区');
   assert.match(css, /\.btn-open\s*\{[^}]*width:\s*28px;/, '图标按钮 28 宽，不挤已保存的文件名');
   const doc = parseHTML(read('popup/popup.html')).document;
   for (const id of ['open-btn', 'feedback-open']) {

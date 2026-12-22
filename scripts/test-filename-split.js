@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { parseHTML } from 'linkedom';
 import { splitFilename } from '../lib/filename-split.js';
+import { withExportPage } from './lib/popup-chrome.js';
 
 assert.deepEqual(splitFilename('标题_with_images.zip'), ['标题', '_with_images.zip']);
 assert.deepEqual(splitFilename('标题.md'), ['标题', '.md']);
@@ -16,7 +17,7 @@ for (const n of ['x_with_images.zip', '很长的标题 v2.0 说明.md', 'a']) as
 
 const css = fs.readFileSync(new URL('../popup/popup.css', import.meta.url), 'utf8');
 assert.match(css, /#ok-file\s*\{\s*display:\s*flex;\s*min-width:\s*0;/);
-assert.match(css, /#ok-file \.fn-stem\s*\{\s*flex:\s*1 1 auto;\s*min-width:\s*0;\s*overflow:\s*hidden;\s*white-space:\s*nowrap;\s*text-overflow:\s*ellipsis;?\s*\}/);
+assert.match(css, /#ok-file \.fn-stem\s*\{\s*flex:\s*0 1 auto;\s*min-width:\s*0;\s*overflow:\s*hidden;\s*white-space:\s*nowrap;\s*text-overflow:\s*ellipsis;?\s*\}/);
 assert.match(css, /#ok-file \.fn-suffix\s*\{\s*flex:\s*none;\s*white-space:\s*nowrap;?\s*\}/);
 
 const flush = async () => { for (let i = 0; i < 12; i++) await new Promise((r) => setImmediate(r)); };
@@ -32,6 +33,7 @@ async function run(bg) {
     downloads: { show() {} },
     storage: { sync: { get: (d, cb) => cb({ ...d, downloadImages: true }) }, local: { get: async (d) => ({ ...d, recentExports: [] }), set: async () => {} } },
   };
+  withExportPage(globalThis.chrome);
   await import(`../popup/popup.js?fn${n++}`);
   await flush();
   document.getElementById('export-btn').dispatchEvent(new window.Event('click'));

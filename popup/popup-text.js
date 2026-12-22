@@ -3,7 +3,6 @@
  * 图片和失败原因复用悬浮球的 _locales 条目（ballImages* / fail*），部分导出、条数上限和相对时间用 pop* 条目。
  */
 import { msg } from '../lib/page-i18n.js';
-import { relativeTimeParts } from '../lib/recent-exports.js';
 import { t, tn } from '../content/modules/i18n.js';
 import { ballFailureText } from '../content/modules/ball-text.js';
 
@@ -18,7 +17,9 @@ export function partialHint({ failedPage }) {
   return msg('popPartialHint', '第 $1 页起加载失败，文件已保存，可稍后重新导出', failedPage);
 }
 
-export function truncatedText({ exported, limit, reason = 'limit' }) {
+export function truncatedText({ exported, total = 0, limit, reason = 'limit' }) {
+  if (total > exported) return msg('popTruncOf', '这次导出了前 $1 条，共 $2 条', exported, total);
+  if (reason === 'stopped') return msg('popTruncStopped', '只存了已取到的 $1 条，后面还有', exported);
   if (reason === 'timeout') return msg('popTruncTimeout', '已导出前 $1 条，滚动加载超时，可能还有更多；可稍后重新导出。', exported);
   if (limit > 0) return msg('popTruncLimit', '已导出前 $1 条，已达「最多导出条数」$2；需要更多可在设置里调高上限。', exported, limit);
   return msg('popTruncUnknown', '已导出前 $1 条，未取完；需要更多可在设置里调高上限。', exported);
@@ -40,14 +41,3 @@ export function imagePartialLine(failed, kept) {
 export const keptReason = () => t('ballImagesKeptReason');
 export const keptReasonSep = () => t('ballReasonSep');
 export const reasonColon = () => msg('popReasonColon', '：');
-
-export function relativeTime(ts, now = Date.now()) {
-  const { unit, n } = relativeTimeParts(ts, now);
-  switch (unit) {
-    case 'now': return msg('popTimeNow', '刚刚');
-    case 'minutes': return msg('popTimeMinutes', '$1 分钟前', n);
-    case 'hours': return msg('popTimeHours', '$1 小时前', n);
-    case 'yesterday': return msg('popTimeYesterday', '昨天');
-    default: return msg('popTimeDays', '$1 天前', n);
-  }
-}

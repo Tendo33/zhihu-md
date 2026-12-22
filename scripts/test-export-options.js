@@ -28,11 +28,11 @@ const fn1 = renderFilename('{date}-{author}-{title}', {
   date: '2026-12-06',
   type: 'column',
 });
-assert.equal(fn1, '2026-12-06-张三-如何用_Markdown_整理笔记.md');
+assert.equal(fn1, '2026-12-06-张三-如何用 Markdown 整理笔记.md');
 
 // Never double-suffix .md
 const fn2 = renderFilename('{title}.md', { title: 'Test Post' });
-assert.equal(fn2, 'Test_Post.md');
+assert.equal(fn2, 'Test Post.md');
 
 // Type placeholder
 const fn3 = renderFilename('{type}_{title}', { title: '想法测试', type: 'pin' });

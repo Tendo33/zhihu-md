@@ -23,9 +23,10 @@ fs.mkdirSync(out, { recursive: true });
 
 const entryPoints = {
   'content/content': 'content/content.js',
-  'popup/popup': 'popup/popup.js',
+  'popup/popup': 'popup/main.js',
   'background/background': 'background/background.js',
   'options/options': 'options/options.js',
+  'welcome/welcome': 'welcome/welcome.js',
 };
 if (target === 'chrome') {
   entryPoints['offscreen/offscreen'] = 'offscreen/offscreen.js';
@@ -59,6 +60,7 @@ copyFile('popup/popup.css');
 copyFile('popup/popup.html');
 copyFile('options/options.css');
 copyFile('options/options.html');
+copyFile('welcome/welcome.html');
 if (target === 'chrome') {
   copyFile('offscreen/offscreen.html');
 }

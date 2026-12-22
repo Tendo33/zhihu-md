@@ -4,6 +4,8 @@
  * 链接菜单「导出链接指向的知乎页面为 Markdown」有意不设 documentUrlPatterns：在任意网站上右键指向知乎问题 / 回答 / 专栏文章的链接
  * 都会出现（只按 targetUrlPatterns = LINK_PATTERNS 过滤链接本身），方便从其他网站直接导出。
  */
+import { getMessage } from '../lib/locale.js';
+
 // 审查建议 1：页面类菜单只在能导出的页面出现（以 lib/page-detector.js 的 detectPageTypeFromPathname 为准）：
 //   column  /p/*                 → zhuanlan.zhihu.com/p/*
 //   question / answer /question/* → www.zhihu.com/question/*（含 /answer/）
@@ -56,20 +58,18 @@ export function isExportableLink(url) {
   }
 }
 
-/** Z85-01：菜单文字走 chrome.i18n（_locales 的 menu* 条目）；取不到时用中文 title 兜底 */
-export function menuTitle(item, getMessage = globalThis.chrome?.i18n?.getMessage?.bind(globalThis.chrome.i18n)) {
-  let msg;
-  try { msg = getMessage ? getMessage(item.messageKey) : ''; } catch { msg = ''; }
-  return msg || item.title;
+/** Z85-01：菜单文字走 _locales 的 menu* 条目；取不到时用中文 title 兜底 */
+export function menuTitle(item, message = getMessage) {
+  return message(item.messageKey) || item.title;
 }
 
-export function createMenus(menus, getMessage) {
+export function createMenus(menus, message = getMessage) {
   menus.removeAll(() => {
     for (const item of MENU_ITEMS) {
       // messageKey 不是 contextMenus.create 认识的字段，传进去会报错，必须去掉
       const props = { ...item };
       delete props.messageKey;
-      menus.create({ ...props, title: menuTitle(item, getMessage) });
+      menus.create({ ...props, title: menuTitle(item, message) });
     }
   });
 }

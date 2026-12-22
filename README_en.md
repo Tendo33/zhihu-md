@@ -36,12 +36,15 @@
 
 ## Highlights
 
-- **Six Zhihu Page Types** — Exports column articles, single answers, question threads, home feed, Following feed, and Hot list—producing YAML front matter Markdown for articles and answers, and structured list documents for feeds and hot rankings.
+- **Nine Zhihu Page Types** — Exports column articles, single answers, question threads, ideas (pins), collections, column and author article lists, home feed, Following feed, and Hot list—producing YAML front matter Markdown for articles and answers, and structured list documents for feeds and hot rankings.
 - **Bulk Question Export** — Continues fetching answers through Zhihu's answer API using your current login (20 by default, up to 1000; numbers above 1000 count as 1000). Adds `truncated: true` and a popup notice if stopped early. Never bypasses login or paywalls, and skips comments.
+- **New Items Only for Collections & Columns** — Turn on **New only** in the popup and later exports skip everything you already exported, save just the new items, and show how many were added and skipped. The export history stays on your device.
+- **Pause and Continue Long Exports** — Collections and columns show how many items there are and how many this export will take, and you can change it on the spot. Pause at any time; if the network drops or Zhihu limits you, progress is kept and you can continue later. Images can be saved too.
 - **Formatting, Math & Author Metadata** — Preserves headings, lists, blockquotes, math as `$...$` / `$$...$$`, fenced code blocks with language detection, Markdown tables, link cards downgraded to plain links, and `author_url` for non-anonymous authors.
-- **Optional Image ZIP Bundling** — Enable "下载图片到本地" (Download images locally) to package column, answer, and question downloads into a ZIP with an image folder (defaults to `images/`, configurable in Settings) so offline archives stay intact.
+- **Local images** — Turn on "Save images locally" to keep images next to the note (folder defaults to `images/`, configurable); downloads become a ZIP.
+- **Save straight into your notes** — Pick your notes folder once in Settings; after that, **Save to …** writes the `.md` file and its images (in `images/`) there. If the browser withdraws access, one click in the popup restores it. Browsers that can't write to a folder, such as Firefox, can use **Save to Obsidian** instead (enter your vault name), with a ZIP download for images.
 - **Floating Ball, Clipboard & Recent Exports** — Draggable floating ball snaps to edges and remembers its position (can be disabled). Copy full pages or selected text from the popup, floating ball right-click, or context menu; recent exports in the popup reveal saved files in your file manager in one click.
-- **Agent / MCP Local Bridge (Optional, Zero Extra Permissions)** — Disabled by default; connects to loopback `ws://127.0.0.1:17389` with a Pairing Token. Use the unified [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp) router (`npx -y to-md-mcp`, manages Zhihu + arXiv + Journal in one MCP config) or run `node mcp/bin.js` standalone ([`mcp/README.md`](./mcp/README.md)) so Claude Code, Cursor, and Claude Desktop can read Zhihu pages or save directly to your Obsidian Vault.
+- **Agent / MCP Local Bridge (Optional, Zero Extra Permissions)** — Disabled by default; connects to loopback `ws://127.0.0.1:17389` with a Pairing Token. Use the unified [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp) router (`npx -y to-md-mcp`, manages Zhihu + arXiv + Journal in one MCP config) so Claude Code, Cursor, and Claude Desktop can read Zhihu pages or save directly to your Obsidian Vault.
 - **Local Processing, Zero Runtime Prompts** — No backend and no analytics. All conversion runs inside your browser; all permissions are granted once at install or update with zero runtime permission prompts. Supports light and dark themes.
 
 ### Supported Pages
@@ -121,7 +124,7 @@ Open `chrome://extensions`, enable Developer mode, click **Load unpacked**, and 
 
 <img src="docs/screenshots/settings.png" alt="Settings page" width="760" />
 
-<sub><strong>Settings page</strong> — bulk export limit, upvote filter, per-item split, and local image ZIP bundling</sub>
+<sub><strong>Settings page</strong> — pick your notes folder once, then save notes and images in one click</sub>
 
 </div>
 
@@ -158,6 +161,14 @@ flowchart LR
 
 ---
 
+### Moving from the bundled `mcp/`
+
+`mcp/bin.js` is gone from this repository. [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp) does everything it did, with no clone needed:
+
+1. In your AI client's config, replace `"command": "node", "args": ["…/zhihu-md/mcp/bin.js"]` with `"command": "npx", "args": ["-y", "to-md-mcp"]`.
+2. `ZHIHU_MD_PORT` and `ZHIHU_MD_TOKEN` still work, so the key in the extension stays as it is.
+3. Tools lost their prefix: `zhihu_save_url` → `save_url`, `zhihu_read_url` → `read_url`, `zhihu_save_active_tab` → `save_active_tab`, `zhihu_batch_save` → `batch_save`, `zhihu_convert_html` → `convert_offline` (`html` is now `content`, with `format: "zhihu_html"`), `zhihu_bridge_status` → `bridge_status`.
+
 ## Reference
 
 ### Privacy Boundary
@@ -185,9 +196,13 @@ Developer docs (Chinese): [Documentation Index](./docs/index.md) · [Architectur
 
 | Setting | Description | Default |
 | --- | --- | --- |
-| 悬浮球 (floating button) | Show the floating ball | On |
-| 最多导出条数 (max items) | Limit for question pages and feeds. Max 1000; larger numbers count as 1000. 0 means no limit within the cap: as many answers as the question page lists, or scroll until no new cards on feeds, up to 1000 either way; files that stop early get `truncated: true` | 20 |
-| 下载图片到本地 (download images) | Bundle images into a ZIP for column, answer, and question downloads (folder defaults to `images/`, customizable); copy, feed, and hot exports keep remote images | Off |
+| Floating ball | Show the floating ball | On |
+| Max items | Limit for question pages and feeds. Max 1000; larger numbers count as 1000. 0 means no limit within the cap: as many answers as the question page lists, or scroll until no new cards on feeds, up to 1000 either way; files that stop early get `truncated: true` | 20 |
+| Notes folder | Pick it once; the popup, floating ball and shortcut then write the `.md` and images there | Not set |
+| Language | Follow browser / 中文 / English | Follow browser |
+| Save images locally | Save images with the note, or pack them in a ZIP when downloading (folder defaults to `images/`); copy, feed, and hot exports keep online images | On for a folder, off for downloads |
+
+"Restore defaults" resets options only; it keeps your notes folder, Obsidian vault, pairing key and export history. After a failed export, "Copy diagnostics" in the popup copies only the extension version, page type, error code, route and duration.
 
 Settings live in `chrome.storage.sync` (synced with your browser account when browser sync is on); the ball position and recent exports live in `chrome.storage.local`.
 
@@ -202,7 +217,7 @@ Settings live in `chrome.storage.sync` (synced with your browser account when br
 | `offscreen` | Trigger local Blob downloads in Chrome / Edge so other extensions cannot reset exported filenames to `download.md` |
 | `storage` | Settings, ball position and recent exports |
 | `*.zhihu.com` | Run on Zhihu pages; call Zhihu's answer API for question pages |
-| `https://*.zhimg.com` | Zhihu's image CDN; download images when "download images" bundling is on |
+| `https://*.zhimg.com` | Zhihu's image CDN; download images when "Save images locally" is on |
 
 All permissions are granted once at install or update time; the extension never asks for confirmation or extra permissions while you use it.
 

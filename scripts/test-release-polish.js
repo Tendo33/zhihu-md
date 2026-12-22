@@ -18,9 +18,9 @@ const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
   }
   assert.ok(!popup.includes('转换中'), 'popup 不再出现「转换中」');
   // 悬浮球文案改走 _locales（tooltip i18n）：源码里是 key，中文在 zh_CN/messages.json
-  for (const t of ["t('ballLoadingContent')", "t('ballExportingHot')", "downloadImages ? t('ballDownloadingImages') : t('ballExporting')", "t('ballExported')", "t('ballCopying')"]) assert.ok(ball.includes(t), t);
+  for (const t of ["t('ballLoadingContent')", "t('ballExportingHot')", "t('ballExporting')", "t('ballExported')", "t('ballCopying')"]) assert.ok(ball.includes(t), t);
   const zhMsgs = JSON.parse(read('_locales/zh_CN/messages.json'));
-  assert.deepEqual(['ballLoadingContent', 'ballExportingHot', 'ballDownloadingImages', 'ballExporting', 'ballExported', 'ballCopying'].map((k) => zhMsgs[k].message), ['正在加载内容…', '正在导出热榜…', '正在下载图片…', '正在导出…', '已导出', '正在复制…']);
+  assert.deepEqual(['ballLoadingContent', 'ballExportingHot', 'ballExporting', 'ballExported', 'ballCopying'].map((k) => zhMsgs[k].message), ['正在加载内容…', '正在导出热榜…', '正在导出…', '已导出', '正在复制…']);
   for (const v of Object.values(zhMsgs)) assert.ok(!/\.\.\.$|!$/.test(v.message), '悬浮球文案不用半角 ... 或 !');
   const lits = [...ball.matchAll(/'([^'\n]*)'/g)].map((m) => m[1]);
   assert.deepEqual(lits.filter((x) => /\.\.\.$|!$/.test(x)), [], '悬浮球文案不用半角 ... 或 !');

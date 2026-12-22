@@ -97,15 +97,23 @@ async function connected() {
   connection.stop();
 }
 
-// Token mismatch does not reconnect; other closes do.
+// A rejected token asks to be paired once and then waits for the user; other closes reconnect.
 {
   const { connection, socket } = await connected();
   const before = sockets.length;
   socket.onclose({ code: CLOSE_CODE_TOKEN_MISMATCH });
-  assert.equal(connection.getStatus().state, 'error');
-  assert.equal(connection.getStatus().lastError, 'Token mismatch');
+  assert.equal(sockets.length, before + 1);
+  const pairSocket = sockets.at(-1);
+  pairSocket.open();
+  assert.equal(pairSocket.sent[0].type, 'pair_request');
+  assert.match(pairSocket.sent[0].code, /^\d{6}$/);
+  assert.equal(connection.getStatus().errorCode, 'token_mismatch');
+  assert.equal(connection.getStatus().pairing.code, pairSocket.sent[0].code);
+  // An older server does not know pair_request and rejects it the same way.
+  pairSocket.onclose({ code: CLOSE_CODE_TOKEN_MISMATCH });
+  assert.equal(connection.getStatus().pairing, null);
   await sleep(60);
-  assert.equal(sockets.length, before);
+  assert.equal(sockets.length, before + 1);
   connection.stop();
 }
 {

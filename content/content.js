@@ -11,6 +11,7 @@ import { HotExporter } from './modules/exporters/hot.js';
 import { PinExporter } from './modules/exporters/pin.js';
 import { CollectionExporter } from './modules/exporters/collection.js';
 import { FloatingBall } from './modules/floating-ball.js';
+import { loadLocale } from '../lib/locale.js';
 import { PageDetector } from './modules/detector.js';
 
 const Logger = createLogger('[Zhihu-MD Content]');
@@ -21,6 +22,9 @@ if (window.__zhihuMdInjected) {
   Logger.warn('脚本已经注入过，跳过重复注入');
 } else {
   window.__zhihuMdInjected = true;
+
+  // 选过界面语言时，先读到对应的文字再画悬浮球（悬浮球本来就晚 500 毫秒出现）
+  loadLocale();
 
   const scheduleFloatingBallInit = createInitScheduler({
     init: () => FloatingBall.init(),
@@ -40,6 +44,8 @@ if (window.__zhihuMdInjected) {
       } else {
         sendResponse(ArticleExporter.getArticleInfo());
       }
+    } else if (message.action === 'collectionPage') {
+      CollectionExporter.fetchPage(PageDetector.detectPageType(), message).then(sendResponse);
     } else if (message.action === 'exportMarkdown') {
       const downloadImages = message.downloadImages || false;
       const overrides = message.options && typeof message.options === 'object' ? message.options : {};

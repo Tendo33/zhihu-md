@@ -6,7 +6,6 @@ const html = read('options/options.html');
 const opt = read('options/options.css');
 const ui = read('lib/ui-v3.css');
 const content = read('content/content.css');
-const popup = read('popup/popup.css');
 
 assert.match(html, /<html[^>]*data-brand="zhihu"/);
 assert.ok(!html.includes('shared.css'), '设置页不再引用旧的 lib/shared.css');
@@ -27,7 +26,7 @@ assert.match(fv, /outline-offset: 2px !important;/);
 assert.ok(!/color-mix/.test(fv), '单层焦点环：不再有 color-mix 外圈');
 const err = content.match(/#zhihu-md-floating-ball\.error \.tooltip,\n#zhihu-md-floating-ball\.warning \.tooltip \{([^}]*)\}/)[1];
 assert.match(err, /box-sizing: border-box;/);
-assert.match(popup, /\.row small \{[^}]*font-size: var\(--fs-2?xs\)/);
+assert.match(read('lib/ui-v3.css'), /\.recent-row small \{[^}]*font-size: var\(--fs-2?xs\)/);
 const tip = content.match(/(?:^|\n)#zhihu-md-floating-ball \.tooltip \{([^}]*)\}/g);
 assert.equal(tip.length, 1, '提示框基础规则只有一份');
 console.log('design-r3 css tests passed');

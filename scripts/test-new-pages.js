@@ -121,11 +121,11 @@ assert.equal(checkUrlType('https://www.zhihu.com/column/c_123456789').isColumnLi
     frontMatterStyle: 'obsidian',
   });
   assert.equal(splitExported.success, true);
-  assert.equal(splitExported.data.folderName, 'AI_工程收藏夹');
+  assert.equal(splitExported.data.folderName, 'AI 工程收藏夹');
   assert.equal(splitExported.data.splitFiles.length, 2);
   assert.equal(splitExported.data.splitFiles[0].filename, 'INDEX.md');
-  assert.equal(splitExported.data.splitFiles[1].filename, '01-Agent_架构笔记.md');
-  assert.match(splitExported.data.splitFiles[0].content, /01-Agent_/);
+  assert.equal(splitExported.data.splitFiles[1].filename, '01-Agent 架构笔记.md');
+  assert.match(splitExported.data.splitFiles[0].content, /01-Agent%20/);
   assert.match(splitExported.data.splitFiles[1].content, /source: "zhihu"/);
 
   const bundle = buildSplitCollectionFiles({

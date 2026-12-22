@@ -47,11 +47,10 @@ assert.match(n, /-moz-appearance:\s*textfield;/);
 
 assert.equal(descText(html, 'showFloatingBall'), '在知乎首页、关注、热榜、问题、回答、专栏、想法与收藏夹页显示悬浮球：点击下载，右键复制。');
 assert.equal(descText(html, 'maxAnswerCount'), '问题页的回答、收藏夹、专栏目录，以及首页、关注信息流都按这个数量导出。填 0 表示尽量全部导出（最多 1000 条）；没导完时文件会标注已截断。');
-assert.equal(descText(html, 'downloadImages'), '把文中图片一起保存，导出为含 .md 和图片文件夹的 ZIP 包；关闭时图片保留在线链接。');
-assert.equal(descText(html, 'imageDir'), '下载图片到本地时，图片放在 ZIP 里的这个文件夹中。默认是 images。只能用文字、数字、下划线、短横线和点。');
+assert.equal(descText(html, 'imageDir'), '图片存到本地时放在笔记旁边的这个文件夹里。默认是 images。只能用文字、数字、下划线、短横线和点。');
 
 // 5. 语义无障碍（label for / role=switch / 原生 checkbox 不写 aria-checked）与真实交互
-for (const k of ['showFloatingBall', 'maxAnswerCount', 'downloadImages', 'imageDir', 'includeComments', 'maxComments', 'filenameTemplate', 'mcpEnabled', 'mcpPort', 'mcpToken']) {
+for (const k of ['showFloatingBall', 'maxAnswerCount', 'imageDir', 'includeComments', 'maxComments', 'filenameTemplate', 'mcpEnabled', 'mcpPort', 'mcpToken']) {
   assert.match(html, new RegExp(`<label class="option-label" id="label-${k}" for="${k}">`), `${k} 用 <label for>`);
 }
 assert.ok(!html.includes('<label class="switch">'), '开关外层不再是 label');
@@ -61,7 +60,7 @@ assert.ok(!html.includes('aria-checked'), '原生 checkbox 不写 aria-checked')
   const page = parseHTML(html.replace(/<script[\s\S]*?<\/script>/g, ''));
   globalThis.window = page.window;
   globalThis.document = page.document;
-  let store = { showFloatingBall: true, maxAnswerCount: 20, downloadImages: false };
+  let store = { showFloatingBall: true, maxAnswerCount: 20 };
   globalThis.chrome = {
     storage: {
       sync: { get: (d, cb) => cb({ ...d, ...store }), set: (o, cb) => { store = { ...store, ...o }; cb && cb(); } },
@@ -71,12 +70,11 @@ assert.ok(!html.includes('aria-checked'), '原生 checkbox 不写 aria-checked')
   await import('../options/options.js?v3-m7');
   page.document.dispatchEvent(new page.window.Event('DOMContentLoaded'));
   const ball = page.document.getElementById('showFloatingBall');
-  const img = page.document.getElementById('downloadImages');
   assert.equal(ball.checked, true);
-  assert.equal(img.checked, false);
-  img.checked = true;
-  img.dispatchEvent(new page.window.Event('change'));
-  assert.equal(store.downloadImages, true);
+  ball.checked = false;
+  ball.dispatchEvent(new page.window.Event('change'));
+  assert.equal(store.showFloatingBall, false);
+  assert.equal(store.downloadImages, undefined, '改别的设置时不能把「没选过」写成「不要图片」');
   assert.equal(page.document.getElementById('status').textContent, '✓ 已保存');
 }
 

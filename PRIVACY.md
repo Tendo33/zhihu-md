@@ -26,7 +26,7 @@ The extension uses page data only to:
 - Read the article, answer, question list, feed items, or hot list items needed for the export you start
 - Request additional Zhihu answer records from `*.zhihu.com` when the current page does not already contain them
 - Convert that HTML into Markdown
-- Download the generated Markdown file, or a ZIP package when local image download is enabled
+- Save the generated Markdown and its images to the folder you chose, or download them as a file or ZIP
 - Copy the generated Markdown to your device clipboard when you choose Copy
 
 All of this processing happens locally in your browser.
@@ -45,7 +45,7 @@ The current extension manifest requests only these permissions:
 The extension also declares host access for:
 
 - `*://*.zhihu.com/*`: run the content script on Zhihu pages and request Zhihu answer data
-- `https://*.zhimg.com/*`: download images from Zhihu's image CDN, only when local image packaging is enabled and you start a download export
+- `https://*.zhimg.com/*`: download images from Zhihu's image CDN, only when images are saved locally and you start an export
 
 All of these permissions are required and granted once when you install or update the extension. The extension declares no optional permissions and never asks for confirmation or additional permissions while you use it. It does not request access to any other site.
 
@@ -56,9 +56,10 @@ The extension stores the following data through Chrome storage APIs:
 - `showFloatingBall` (`chrome.storage.sync`)
 - `maxAnswerCount` (`chrome.storage.sync`; values above 1000 are treated as 1000; 0 means up to 1000)
 - `downloadImages` (`chrome.storage.sync`)
+- `language` (`chrome.storage.sync`): the interface language you chose
 - `imageDir` (`chrome.storage.sync`; the folder name used for images inside a ZIP, default `images`. Only letters, numbers, `_`, `-` and `.` are kept)
 - `floatingBallPosition` (`chrome.storage.local`)
-- `recentExports` (`chrome.storage.local`): the most recent exports shown in the popup, up to 20 entries. Each entry has only the title (at most 200 characters), whether the export succeeded, and the time. No page content or link is stored. When a 21st entry is added the oldest is dropped; exporting the same title again keeps only the newest entry. It stays in your browser until you clear the extension's data or remove the extension, and it never leaves your browser. Because these titles and times record which Zhihu pages you exported, the store listing declares this as web history (stored only locally, latest 20 entries).
+- `recentExports` (`chrome.storage.local`): the most recent exports shown in the popup, up to 20 entries. Each entry has only the title (at most 200 characters), whether the export succeeded, the time, and the browser's download number so the file can be shown in its folder. No page content or link is stored. When a 21st entry is added the oldest is dropped; exporting the same title again keeps only the newest entry. It stays in your browser until you clear the extension's data or remove the extension, and it never leaves your browser. Because these titles and times record which Zhihu pages you exported, the store listing declares this as web history (stored only locally, latest 20 entries).
 - `incrementalSync` (`chrome.storage.sync`): whether the "New only" quick toggle is on
 - `syncLedger` (`chrome.storage.local`): for each collection or column you export, its id and title, the links (or ids) of the items already exported, and the time of the last export, so that "New only" can skip them. It is recorded for every collection or column export, whether or not "New only" is on. Up to 10,000 items per collection or column, 50 collections or columns, and 100,000 items in total. No page content is stored. Like the recent exports list, it records which Zhihu content you exported; it never leaves your browser and stays until you clear the extension's data or remove the extension
 - `syncLedgerPending` (`chrome.storage.local`): the same links for a download that has not finished yet; removed once the download completes or is cancelled
@@ -69,9 +70,15 @@ These values are used only to preserve your preferences and UI state. We do not 
 
 ## 5. Image Download Mode
 
-If you enable "download images to local":
+**Notes folder**: if you choose a folder in Settings, the browser gives the extension access to that folder only. The extension keeps the browser's reference to it in its own local storage (IndexedDB), writes the notes and images you save into it, and does not read your existing notes or send anything about the folder anywhere. "Turn off" in Settings removes the reference; the browser can also withdraw access at any time.
 
-- The browser fetches image resources referenced by the Zhihu page so they can be packaged into a ZIP file
+**Paused collection and column exports**: while a collection or column is being exported, the items read so far (title, author, link, text and image addresses) are kept in the extension's own local storage (IndexedDB) so the export can be paused and continued. They are deleted once the export is saved, or after 7 days. They never leave your device.
+
+**Export progress and results** (page address, title, saved file name, error code; never the article text) are kept on your device for the 20 most recent pages, so the popup can show them after it is reopened.
+
+If images are saved locally ("Save images locally"):
+
+- The browser fetches image resources referenced by the Zhihu page so they can be saved next to the note or packed into a ZIP file
 - Those requests are made directly from your browser runtime
 - We do not receive, proxy, or store those image files on our own infrastructure
 
@@ -81,7 +88,7 @@ We do **not** send exported text, page content, settings, or generated Markdown 
 
 ### Optional Local Agent / MCP Bridge (Loopback Only)
 
-If you explicitly enable the optional **Agent / MCP & Direct Vault Save** bridge in Options, the extension opens a local WebSocket connection strictly to `ws://127.0.0.1:<port>` (default port `17389`) on your own device so a local MCP server (either the repository's `mcp/server.js` or the unified [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp) router) can receive exported Markdown or trigger exports for your local knowledge base.
+If you explicitly enable the optional **Agent / MCP & Direct Vault Save** bridge in Options, the extension opens a local WebSocket connection strictly to `ws://127.0.0.1:<port>` (default port `17389`) on your own device so a local MCP server ([`to-md-mcp`](https://github.com/Tendo33/to-md-mcp)) can receive exported Markdown or trigger exports for your local knowledge base.
 
 - **Off by default**: nothing connects until you turn the bridge on in Options.
 - **Loopback only**: traffic never leaves `127.0.0.1` and requires no additional browser permissions.

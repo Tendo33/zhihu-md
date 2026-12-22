@@ -148,19 +148,18 @@ texts.push(ball.querySelector('.tooltip').textContent, ball.getAttribute('aria-l
 for (const s of ['loading', 'success', 'warning', 'error', 'normal']) texts.push(ballA11y(s).label, ballA11y(s, 'Copying…').label);
 for (const s of texts) assert.ok(!CJK.test(s), `en 下注入页文字含中文：${s}`);
 assert.ok(texts.includes('Export failed: Sign in to Zhihu to see this content, then export again. Press Enter to retry'));
-// 审查 P3-2：导出失败的 catch 分支（floating-ball.js 的 try/catch）。exporter 抛出或返回内部中文错误时，
+// 审查 P3-2：导出失败的 catch 分支（floating-ball.js 的 try/catch）。后台没应答或返回内部中文错误时，
 // tooltip、aria-label 和播报里都只能是英文的通用失败文案
 {
-  const { ArticleExporter } = await import('../content/modules/exporters/article.js');
   const { PageDetector } = await import('../content/modules/detector.js');
-  const saved = { detect: PageDetector.detectPageType, exp: ArticleExporter.exportMarkdown };
+  const saved = { detect: PageDetector.detectPageType };
   PageDetector.detectPageType = () => 'article';
   const cases = [
     () => { throw new Error('导出失败: 无法解析内容'); },
-    async () => ({ success: false, error: '无法解析内容' }),
+    async () => ({ success: false, code: 'failed', error: '无法解析内容' }),
   ];
   for (const impl of cases) {
-    ArticleExporter.exportMarkdown = impl;
+    globalThis.chrome.runtime.sendMessage = async () => impl();
     FloatingBall.busy = false;
     await FloatingBall.handleBallClick(ball);
     const shown = [ball.querySelector('.tooltip').textContent, ball.getAttribute('aria-label'), live()];
@@ -169,8 +168,7 @@ assert.ok(texts.includes('Export failed: Sign in to Zhihu to see this content, t
     assert.ok(ball.classList.contains('error'));
   }
   // 审查 P3-3：成功路径上 1 张图失败时，tooltip 和读屏用单数
-  ArticleExporter.exportMarkdown = async () => ({ success: true, data: { filename: 'a.md', content: '' } });
-  globalThis.chrome.runtime.sendMessage = async () => ({ failedImages: 1, keptImages: 1 });
+  globalThis.chrome.runtime.sendMessage = async () => ({ success: true, failedImages: 1, keptImages: 1 });
   FloatingBall.busy = false;
   await FloatingBall.handleBallClick(ball);
   assert.equal(ball.querySelector('.tooltip').textContent, 'Exported. 1 image couldn\'t be downloaded; online link kept');
@@ -181,7 +179,7 @@ assert.ok(texts.includes('Export failed: Sign in to Zhihu to see this content, t
     const nwOf = () => [...tipEl.querySelectorAll('.nw')].map((n) => n.textContent);
     assert.deepEqual(nwOf(), ["couldn't be downloaded"]);
     assert.equal(tipEl.querySelector('.nw').tagName, 'SPAN');
-    globalThis.chrome.runtime.sendMessage = async () => ({ failedImages: 3, keptImages: 0 });
+    globalThis.chrome.runtime.sendMessage = async () => ({ success: true, failedImages: 3, keptImages: 0 });
     FloatingBall.busy = false;
     await FloatingBall.handleBallClick(ball);
     assert.equal(tipEl.textContent, 'Exported. 3 images couldn\'t be downloaded; online links kept');
@@ -189,7 +187,7 @@ assert.ok(texts.includes('Export failed: Sign in to Zhihu to see this content, t
     FloatingBall.setMessage(ball, 'Exported');
     assert.deepEqual(nwOf(), []);
   }
-  PageDetector.detectPageType = saved.detect; ArticleExporter.exportMarkdown = saved.exp;
+  PageDetector.detectPageType = saved.detect;
 }
 globalThis.setTimeout = realSetTimeout;
 

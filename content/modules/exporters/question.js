@@ -300,10 +300,11 @@ ${detailMarkdown}
 `;
       }
 
-      answers.forEach((answer, index) => {
+      answers.forEach((answer) => {
+        // 标题写作者和赞同数，大纲里就能挑回答
         markdown += `---
 
-## 回答 ${index + 1}
+## ${answer.author}${answer.voteCount > 0 ? ` · ${answer.voteCount} 赞同` : ''}
 
 **作者**: ${answer.author}`;
         if (answer.authorUrl) markdown += authorHomeLine(answer.authorUrl);
@@ -331,7 +332,7 @@ ${answer.content}
       const customTpl = exportOpts.filenameTemplate && exportOpts.filenameTemplate !== DEFAULT_FILENAME_TEMPLATE;
       const filename = customTpl
         ? renderFilename(exportOpts.filenameTemplate, { title, author: 'zhihu', type: 'question' })
-        : `${cleanFilename(title)}_多回答.md`;
+        : `${cleanFilename(title)} 多回答.md`;
 
       return {
         success: true,

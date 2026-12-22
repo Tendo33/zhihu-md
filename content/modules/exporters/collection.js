@@ -4,19 +4,15 @@
  */
 
 import { capAnswerCount } from '../../../lib/answer-limit.js';
-import {
-  DEFAULT_EXPORT_OPTIONS,
-  buildFrontMatter,
-  renderFilename,
-  sanitizeFilenameSegment,
-} from '../../../lib/export-options.js';
+import { DEFAULT_EXPORT_OPTIONS } from '../../../lib/export-options.js';
+import { buildSplitCollectionFiles, composeCollection, pageUrl } from '../../../lib/collection-doc.js';
+import { normalizeImageDir } from '../../../lib/image-pack.js';
 import { FAILURE_MESSAGES, failureResult } from '../../../lib/failure-reason.js';
-import { MAX_KEYS_PER_SOURCE, filterNewItems, ledgerItemKey, ledgerSource, readLedgerEntry } from '../../../lib/sync-ledger.js';
+import { MAX_KEYS_PER_SOURCE, filterNewItems, ledgerSource, readLedgerEntry } from '../../../lib/sync-ledger.js';
 import { parseHtmlInert } from '../../../lib/safe-dom.js';
 import { CONSTANTS, normalizeUrl } from '../constants.js';
-import { createTurndownService, tidyMarkdown } from '../turndown-rules.js';
+import { createTurndownService } from '../turndown-rules.js';
 import {
-  authorHomeLine,
   authorUrlFromApi,
   cleanText,
   findAuthorName,
@@ -28,14 +24,9 @@ import {
 } from '../zhihu-dom.js';
 
 const UNLIMITED_CAP = 1000;
-const MAX_PAGES = 50;
-// 增量导出要翻过已导出的条目才能看到后面的新条目，页数上限按账本容量（每页 20 条）放宽
-const MAX_INCREMENTAL_PAGES = MAX_KEYS_PER_SOURCE / 20;
-
-function localDate(d = new Date()) {
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
+const MAX_PAGES = 100; // 专栏接口每页最多给 10 条
+// 增量导出要翻过已导出的条目才能看到后面的新条目，页数上限按账本容量放宽
+const MAX_INCREMENTAL_PAGES = MAX_KEYS_PER_SOURCE / 10;
 
 /**
  * Parse API rows for a collection (/api/v4/collections/{id}/items) or column (/api/v4/columns/{id}/items).
@@ -43,11 +34,7 @@ function localDate(d = new Date()) {
  */
 export async function fetchCollectionOrColumnItems({ kind, id, targetCount, fetchImpl = fetch, isKnown = null }) {
   if (!id) return { items: [], isEnd: true, failedPage: 0, skipped: 0 };
-  const baseUrl = kind === 'collection'
-    ? `https://www.zhihu.com/api/v4/collections/${encodeURIComponent(id)}/items?offset=0&limit=20`
-    : `https://www.zhihu.com/api/v4/columns/${encodeURIComponent(id)}/items?offset=0&limit=20`;
-
-  let url = baseUrl;
+  let url = pageUrl(kind, id);
   const items = [];
   const seen = new Set();
   const seenUrls = new Set();
@@ -80,33 +67,21 @@ export async function fetchCollectionOrColumnItems({ kind, id, targetCount, fetc
       failedPage = pages;
       break;
     }
-    if (!json || !Array.isArray(json.data)) {
+    if (!json || !Array.isArray(json.data) || needsLogin(json)) {
       failedPage = pages;
       break;
     }
     let leftInPage = false;
     for (const [rowIndex, row] of json.data.entries()) {
-      const target = row?.content || row;
-      if (!target || typeof target !== 'object') continue;
-      const itemId = String(target.id || '');
-      const itemUrl = normalizeItemUrl(target);
-      const key = itemUrl || itemId;
+      const item = readRow(row);
+      const key = item && (item.url || item.id);
       if (!key || seen.has(key)) continue;
       seen.add(key);
       if (isKnown && isKnown(key)) {
         skipped += 1;
         continue;
       }
-      items.push({
-        id: itemId,
-        type: target.type || 'article',
-        title: target.question?.title || target.title || '无标题',
-        url: itemUrl,
-        author: target.author?.name || '匿名用户',
-        authorUrl: authorUrlFromApi(target.author),
-        time: formatUnixTime(target.updated || target.updated_time || target.created || target.created_time),
-        html: target.content || target.excerpt || '',
-      });
+      items.push(item);
       if (items.length >= targetCount) {
         leftInPage = rowIndex < json.data.length - 1;
         break;
@@ -121,6 +96,30 @@ export async function fetchCollectionOrColumnItems({ kind, id, targetCount, fetc
   }
 
   return { items, isEnd, failedPage, skipped };
+}
+
+/** 没登录时只给第一页，后面的页状态正常但内容是空的，不能当作到底 */
+const needsLogin = (json) => Boolean(json.need_force_login) && !json.data.length;
+
+/** 接口的一行 → 条目；正文是 HTML */
+function readRow(row) {
+  // 收藏夹的条目包在 content 里；专栏的一行就是文章本身，content 是正文 HTML
+  const target = row?.content && typeof row.content === 'object' ? row.content : row;
+  if (!target || typeof target !== 'object') return null;
+  return {
+    id: String(target.id || ''),
+    type: target.type || 'article',
+    title: target.question?.title || target.title || '无标题',
+    url: normalizeItemUrl(target),
+    author: target.author?.name || '匿名用户',
+    authorUrl: authorUrlFromApi(target.author),
+    time: formatUnixTime(target.updated || target.updated_time || target.created || target.created_time),
+    html: target.content || target.excerpt || '',
+  };
+}
+
+function toMarkdown(source, turndownService) {
+  return source ? turndownService.turndown(typeof source === 'string' ? parseHtmlInert(source) : source).trim() : '';
 }
 
 function normalizeItemUrl(target) {
@@ -185,58 +184,7 @@ function readCollectionAuthor(doc) {
   return cleanText(el) || '知乎';
 }
 
-/**
- * Build individual Markdown files (01-title.md, ..., plus INDEX.md) for split collection/column export.
- * Pure helper exported for Node unit testing.
- */
-export function buildSplitCollectionFiles({ title, author, sourceUrl, pageType, items, opts = {} }) {
-  const folderName = sanitizeFilenameSegment(title || (pageType === 'collection' ? 'zhihu-collection' : 'zhihu-column'), 80) || 'zhihu-collection';
-  const files = [];
-  const usedNames = new Set(['INDEX.md']);
-  const indexLines = [
-    buildFrontMatter({
-      title: title || folderName,
-      author: author || '知乎',
-      url: sourceUrl || '',
-      type: pageType || 'collection',
-      extra: { count: items.length, split: true },
-    }, opts).trimEnd(),
-    '',
-    `# ${title || folderName}`,
-    '',
-    `> 共拆分导出 ${items.length} 篇独立文档`,
-    '',
-  ];
-
-  const pad = String(Math.max(items.length, 10)).length;
-  items.forEach((item, index) => {
-    const seq = String(index + 1).padStart(pad, '0');
-    const stem = sanitizeFilenameSegment(item.title || `item-${seq}`, 72) || `item-${seq}`;
-    let fileName = `${seq}-${stem}.md`;
-    let suffix = 1;
-    while (usedNames.has(fileName)) {
-      fileName = `${seq}-${stem}_${suffix++}.md`;
-    }
-    usedNames.add(fileName);
-
-    const itemFm = buildFrontMatter({
-      title: item.title || '无标题',
-      author: item.author || '匿名用户',
-      authorUrl: item.authorUrl || '',
-      url: item.url || sourceUrl || '',
-      createdTime: item.time || '',
-      type: item.type || 'article',
-    }, opts);
-    const body = String(item.bodyMd || '').trim();
-    const content = tidyMarkdown(`${itemFm}# ${item.title || '无标题'}\n\n${body ? `${body}\n` : ''}`);
-    files.push({ filename: fileName, content });
-    const authorNote = item.author ? ` — ${item.author}` : '';
-    indexLines.push(`${index + 1}. [${item.title || fileName}](./${encodeURI(fileName)})${authorNote}`);
-  });
-
-  files.unshift({ filename: 'INDEX.md', content: `${indexLines.join('\n')}\n` });
-  return { folderName, files };
-}
+export { buildSplitCollectionFiles };
 
 export const CollectionExporter = {
   getInfo(pageType, doc = document) {
@@ -272,22 +220,79 @@ export const CollectionExporter = {
     };
   },
 
+  /** 收藏夹 / 专栏的编号；作者文章列表没有对应接口，返回 null */
+  getList(pageType) {
+    const { pathname } = window.location;
+    const id = pageType === 'collection' ? pathname.match(/\/collection\/(\d+)/)?.[1] : pathname.match(/\/column\/([^/]+)/)?.[1];
+    return id ? { kind: pageType === 'collection' ? 'collection' : 'column', id } : null;
+  },
+
+  /**
+   * 后台的分页任务要一页：请求必须从知乎页面里发（带登录状态），HTML 也要在页面里转成 Markdown。
+   * 图片一律写成本地路径并列出地址，存不存由后台决定。
+   * @param {{ url?: string, countOnly?: boolean, imageDir?: string }} request 不带 url 时取第一页，并附上列表的标题、作者
+   */
+  async fetchPage(pageType, { url = '', countOnly = false, imageDir } = {}) {
+    const list = this.getList(pageType);
+    if (!url && !list) return { success: false, reason: 'no_list_api' };
+    let res;
+    try {
+      // 接口给的下一页有时是 http，页面里会被拦；也只认知乎自己的接口地址
+      const target = new URL((url || pageUrl(list.kind, list.id)).replace(/^http:/, 'https:'));
+      if (target.origin !== 'https://www.zhihu.com' || !target.pathname.startsWith('/api/')) return { success: false, reason: 'list_api' };
+      res = await fetch(target.href, { credentials: 'include' });
+    } catch {
+      return { success: false, reason: 'network' };
+    }
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !Array.isArray(json?.data)) {
+      if (res.status === 401) return { success: false, reason: 'login_required' };
+      if (res.status === 403 || res.status === 429 || String(json?.error?.code) === '40362') return { success: false, reason: 'security_check' };
+      return { success: false, reason: res.status >= 500 ? 'network' : 'list_api' };
+    }
+    if (needsLogin(json)) return { success: false, reason: 'login_required' };
+    const total = Number(json.paging?.totals) || 0;
+    const meta = url ? {} : {
+      meta: {
+        title: readCollectionTitle(document, pageType), author: readCollectionAuthor(document), sourceUrl: window.location.href, pageType,
+        source: ledgerSource(list.kind, list.id),
+      },
+    };
+    if (countOnly) return { success: true, total, ...meta };
+    return {
+      success: true,
+      total,
+      ...meta,
+      next: json.paging?.is_end ? '' : json.paging?.next || '',
+      items: json.data.map(readRow).filter(Boolean).map(({ html, ...item }) => {
+        const turndownService = createTurndownService(true, imageDir);
+        const { dir } = normalizeImageDir(imageDir);
+        let bodyMd = toMarkdown(html, turndownService);
+        // 每条都从 image_1 编号，合进一篇会重名：加上条目编号
+        const images = turndownService.imageCollector.images.map(({ url: src, filename }) => {
+          const unique = `${item.id || 'item'}-${filename}`;
+          bodyMd = bodyMd.replaceAll(`](${dir}/${filename})`, `](${dir}/${unique})`);
+          return { url: src, filename: unique };
+        });
+        return { ...item, bodyMd, images };
+      }),
+    };
+  },
+
   async exportCollection(pageType, overrides = {}) {
     try {
       const opts = await this.getSettings(overrides);
       const rawLimit = capAnswerCount(opts.maxAnswerCount);
       const targetCount = rawLimit === 0 ? UNLIMITED_CAP : rawLimit;
 
-      const pathname = window.location.pathname;
-      const collectionId = pageType === 'collection' ? pathname.match(/\/collection\/(\d+)/)?.[1] : '';
-      const columnId = pageType === 'column-list' ? pathname.match(/\/column\/([^/]+)/)?.[1] : '';
+      const list = this.getList(pageType);
 
       let items = [];
       let truncated = null;
       let partial = null;
 
       // 「只导新增」只认调用方显式传入的开关（popup / 悬浮球导出），复制和 Agent 导出不受已保存开关影响
-      const source = ledgerSource(collectionId ? 'collection' : columnId ? 'column' : '', collectionId || columnId);
+      const source = ledgerSource(list?.kind, list?.id);
       const incrementalOn = overrides.incrementalSync === true && Boolean(source);
       let known = null;
       let skippedKnown = 0;
@@ -297,10 +302,9 @@ export const CollectionExporter = {
         known = new Set(Array.isArray(entry?.keys) ? entry.keys : []);
       }
 
-      if (collectionId || columnId) {
+      if (list) {
         const apiResult = await fetchCollectionOrColumnItems({
-          kind: collectionId ? 'collection' : 'column',
-          id: collectionId || columnId,
+          ...list,
           targetCount,
           isKnown: known ? (key) => known.has(key) : null,
         });
@@ -335,81 +339,23 @@ export const CollectionExporter = {
         return failureResult();
       }
 
-      const incremental = incrementalOn ? { added: items.length, skipped: skippedKnown } : null;
-
-      const baseTitle = readCollectionTitle(document, pageType);
-      const title = incremental ? `${baseTitle} - 新增 ${localDate()}` : baseTitle;
-      const author = readCollectionAuthor(document);
-      const sourceUrl = window.location.href;
       const turndownService = createTurndownService(false);
-
-      const extra = {
-        type: pageType,
-        count: items.length,
-      };
-      if (truncated) extra.truncated = true;
-      if (incremental) extra.incremental = true;
-
-      let markdown = buildFrontMatter({
-        title,
-        author,
-        url: sourceUrl,
-        type: pageType,
-        extra,
-      }, opts);
-
-      markdown += `# ${title}\n\n`;
-      markdown += incremental
-        ? `> 新增 ${items.length} 条内容（已跳过 ${incremental.skipped} 条之前导出过的）\n\n---\n\n`
-        : `> 共导出 ${items.length} 条内容\n\n---\n\n`;
-
-      const renderedItems = items.map((item) => {
-        let bodyMd = '';
-        if (item.contentEl || item.html) {
-          const parsed = item.contentEl || parseHtmlInert(item.html);
-          bodyMd = turndownService.turndown(parsed).trim();
-        }
-        return { ...item, bodyMd };
-      });
-
-      renderedItems.forEach((item, index) => {
-        markdown += `## ${index + 1}. ${item.title}\n\n`;
-        if (item.url) markdown += `**链接**: ${item.url}  \n`;
-        markdown += `**作者**: ${item.author}`;
-        markdown += authorHomeLine(item.authorUrl);
-        if (item.time) markdown += `  \n**时间**: ${item.time}`;
-        markdown += '\n\n';
-        if (item.bodyMd) markdown += `${item.bodyMd}\n\n`;
-        markdown += '---\n\n';
-      });
-
-      markdown = tidyMarkdown(markdown);
-      const filename = renderFilename(opts.filenameTemplate, {
-        title,
-        author,
-        type: pageType,
-      });
-
-      const splitBundle = opts.splitCollectionExport
-        ? buildSplitCollectionFiles({ title, author, sourceUrl, pageType, items: renderedItems, opts })
-        : null;
-
       return {
         success: true,
         data: {
-          content: markdown,
-          filename,
-          title,
-          author,
-          type: pageType,
-          count: items.length,
-          images: [],
+          ...composeCollection({
+            title: readCollectionTitle(document, pageType),
+            author: readCollectionAuthor(document),
+            sourceUrl: window.location.href,
+            pageType,
+            items: items.map(({ contentEl, html, ...item }) => ({ ...item, bodyMd: toMarkdown(contentEl || html, turndownService) })),
+            opts,
+            source,
+            incremental: incrementalOn ? { added: items.length, skipped: skippedKnown } : null,
+            truncated,
+            partial,
+          }),
           downloadImages: false,
-          ...(splitBundle ? { splitFiles: splitBundle.files, folderName: splitBundle.folderName } : {}),
-          ...(incremental ? { incremental } : {}),
-          ...(source ? { syncCommit: { source, title: baseTitle, keys: items.map(ledgerItemKey).filter(Boolean) } } : {}),
-          ...(truncated ? { truncated } : {}),
-          ...(partial ? { partial } : {}),
         },
       };
     } catch (error) {

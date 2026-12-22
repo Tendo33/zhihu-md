@@ -38,9 +38,12 @@
 
 - **覆盖九类知乎页面** — 支持专栏文章、单条回答、问题页、知乎想法、收藏夹、专栏目录/作者文章、首页推荐、关注动态与热榜。单篇输出带 YAML Front Matter 的 Markdown 文件，列表与热榜整理为结构化条目清单。
 - **问题页与列表分页批量拉取** — 通过知乎接口继续向后补取未展开回答或收藏夹/专栏条目，默认 20 条，最高支持 1000 条（填更大数值按 1000 条算）；提前截断时自动写入 `truncated: true` 并在弹窗提示调整方式。不绕过登录或付费限制。
+- **收藏夹与专栏可暂停、可续传** — 导出前显示共多少条、这次导多少条，可当场修改；途中能暂停，断网或被限流时保留进度，恢复后接着取，图片也能一起存下。
+- **收藏夹与专栏只导新增** — 打开弹窗里的「只导新增」后，再次导出会跳过之前导出过的条目，只保存新内容，并显示新增与跳过的条数；导出记录只存在本机。
 - **输出定制与可选热评** — 支持自定义文件名模板（`{title}` / `{author}` / `{date}` / `{type}`）与 **标准 / Obsidian** 两套 YAML Front Matter 预设（实时预览）；单篇导出支持可选附带按热度排序的精选热评（默认关闭）。
-- **Agent / MCP 本地桥接** — 内置零新增权限的本地 WebSocket 桥接（`ws://127.0.0.1:17389` + Pairing Token 鉴权），推荐使用统一路由包 [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp)（`npx -y to-md-mcp`，一条配置同时接管知乎/arXiv/期刊三插件，零 clone 接入），也支持单独运行仓库内 `node mcp/bin.js`（[`mcp/README.md`](./mcp/README.md)），让 Claude Code、Cursor、Claude Desktop 直接复用浏览器登录态读取知乎内容或直存 Obsidian Vault。
-- **排版、公式与图片保留** — 完整保留标题层级、列表、引用、LaTeX 公式（`$...$` / `$$...$$`）、代码块与语言标记、Markdown 表格、作者主页 `author_url`；开启「下载图片到本地」后打包为含自定义图片目录（默认 `images/`）的 ZIP。
+- **Agent / MCP 本地桥接** — 内置零新增权限的本地 WebSocket 桥接（`ws://127.0.0.1:17389` + Pairing Token 鉴权），使用统一路由包 [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp)（`npx -y to-md-mcp`，一条配置同时接管知乎/arXiv/期刊三插件，零 clone 接入），让 Claude Code、Cursor、Claude Desktop 直接复用浏览器登录态读取知乎内容或直存 Obsidian Vault。
+- **排版、公式与图片保留** — 完整保留标题层级、列表、引用、LaTeX 公式（`$...$` / `$$...$$`）、代码块与语言标记、Markdown 表格、作者主页 `author_url`；开启「图片存到本地」后图片随正文保存，下载时打成 ZIP（图片目录默认 `images/`）。
+- **直接存进笔记库** — 在设置里选一次笔记文件夹，之后点「保存到 …」就把 `.md` 和图片写进去，图片放在 `images/`。浏览器收回权限时，弹窗里点一下即可恢复。Firefox 等不支持直接写文件夹的浏览器可以填 Obsidian 库名，用「存入 Obsidian」新建笔记，图片改用 ZIP 下载。
 - **v3 现代化界面与零运行时弹窗** — Linear / Raycast 风格弹窗（内置快捷选项胶囊与 MCP 状态指示）、双栏侧边设置页与精修悬浮球，浅色/深色均满足 WCAG AA 对比度；无后端、无统计埋点，所有权限安装时一次授予。
 
 ### 支持的页面
@@ -123,7 +126,7 @@ npm run build
 
 <img src="docs/screenshots/settings.png" alt="设置页" width="760" />
 
-<sub><strong>设置页</strong> — 配置批量导出上限、赞同数过滤、按篇拆分与本地图片 ZIP 打包</sub>
+<sub><strong>设置页</strong> — 选好笔记文件夹，之后一次点击就把正文和图片存进去</sub>
 
 </div>
 
@@ -156,9 +159,17 @@ flowchart LR
 ```
 
 > [!IMPORTANT]
-> **零服务器与隐私保证**：扩展没有自己的服务器，也没有统计或埋点。页面内容只在你的浏览器本地转换，不上传给开发者或第三方，仅访问知乎及（开启打包图片时的）知乎图床 `zhimg.com`。详见下方「隐私边界」与 [PRIVACY.md](./PRIVACY.md)。
+> **零服务器与隐私保证**：扩展没有自己的服务器，也没有统计或埋点。页面内容只在你的浏览器本地转换，不上传给开发者或第三方，仅访问知乎及（开启「图片存到本地」时的）知乎图床 `zhimg.com`。详见下方「隐私边界」与 [PRIVACY.md](./PRIVACY.md)。
 
 ---
+
+### 从仓库内 `mcp/` 迁移
+
+仓库自带的 `mcp/bin.js` 已删除，能力全部由 [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp) 提供，不需要再克隆仓库：
+
+1. 把 AI 客户端配置里的 `"command": "node", "args": ["…/zhihu-md/mcp/bin.js"]` 换成 `"command": "npx", "args": ["-y", "to-md-mcp"]`。
+2. 原来的 `ZHIHU_MD_PORT` / `ZHIHU_MD_TOKEN` 环境变量继续有效，扩展里的密钥不用改。
+3. 工具名去掉了前缀：`zhihu_save_url` → `save_url`，`zhihu_read_url` → `read_url`，`zhihu_save_active_tab` → `save_active_tab`，`zhihu_batch_save` → `batch_save`，`zhihu_convert_html` → `convert_offline`（`html` 改叫 `content`，并加 `format: "zhihu_html"`），`zhihu_bridge_status` → `bridge_status`。
 
 ## 参考文档
 
@@ -189,7 +200,11 @@ npm run package   # build/zhihu-md-v<version>-chrome.zip 与 -firefox.zip，外�
 | --- | --- | --- |
 | 悬浮球 | 是否显示页面右下角悬浮球 | 开启 |
 | 最多导出条数 | 问题页和信息流的条数上限。最多 1000，填更大的数按 1000 算。0 表示上限内不限：问题页按页面显示的回答总数取，信息流滚到没有新卡片为止，都最多 1000 条；没下完时文首写 `truncated: true` | 20 |
-| 下载图片到本地 | 专栏、回答、问题页的下载导出打包为 ZIP（默认图片目录 `images/`，可自定义目录名）；复制、信息流和热榜仍用远程图片 | 关闭 |
+| 笔记文件夹 | 选一次后，弹窗、悬浮球和快捷键都直接写入 `.md` 和图片 | 未选择 |
+| 界面语言 | 跟随浏览器 / 中文 / English | 跟随浏览器 |
+| 图片存到本地 | 存文件夹时一起保存图片，下载时打成 ZIP（图片目录默认 `images/`，可改名）；复制、信息流和热榜仍用在线图片 | 存文件夹时开启，下载时关闭 |
+
+「恢复默认」只重置选项，不动笔记文件夹、Obsidian 库、配对密钥和导出记录。导出失败时可在弹窗里「复制诊断信息」，内容只有扩展版本、页面类型、错误码、路径和耗时。
 
 设置保存在 `chrome.storage.sync`（开启浏览器同步时会随你的浏览器账号同步），悬浮球位置和最近导出记录保存在 `chrome.storage.local`。
 
@@ -204,7 +219,7 @@ npm run package   # build/zhihu-md-v<version>-chrome.zip 与 -firefox.zip，外�
 | `offscreen` | Chrome / Edge 下通过本地离屏页触发 Blob 下载，避免其他扩展覆盖导出文件名（变成 `下载.md`） |
 | `storage` | 保存设置、悬浮球位置和最近导出记录 |
 | `*.zhihu.com` | 在知乎页面运行；问题页批量导出时请求知乎回答接口 |
-| `https://*.zhimg.com` | 知乎图片 CDN；开启「下载图片到本地」时下载文中图片打包 |
+| `https://*.zhimg.com` | 知乎图片 CDN；开启「图片存到本地」时下载文中图片 |
 
 所有权限都在安装或更新时一次授予，使用时不会再弹出确认或授权请求。
 

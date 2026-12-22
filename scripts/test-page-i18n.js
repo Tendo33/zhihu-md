@@ -42,7 +42,7 @@ for (const [page, file, map] of [['popup', 'popup/popup.html', POPUP_I18N], ['op
 }
 
 // 动态文字：msg('key', '中文兜底') 的兜底要和 zh_CN 一致
-const SRC = ['popup/popup.js', 'popup/popup-text.js', 'options/options.js', 'lib/shortcut-guide.js'];
+const SRC = ['popup/popup.js', 'popup/popup-text.js', 'popup/batch.js', 'options/options.js', 'lib/shortcut-guide.js'];
 const CALL = /\bmsgn?\(\s*'(\w+)'\s*,\s*(?:[\w.]+\s*,\s*)?'([^'\n]*)'/g;
 let checked = 0;
 for (const f of SRC) {
@@ -68,10 +68,7 @@ for (const k of PAGE_KEYS) assert.ok(used.has(k), `${k} 没有被任何页面使
 {
   const { partialText: libPartialText, partialHint: libPartialHint, truncatedText: libTruncatedText } = await import('../lib/partial-export.js');
   const img = await import('../lib/image-pack.js');
-  const { relativeTime: libRelative } = await import('../lib/recent-exports.js');
   const pt = await import('../popup/popup-text.js');
-  const now = new Date(2026, 10, 15, 15, 0, 0).getTime();
-  const stamps = [now - 5e3, now - 5 * 60e3, now - 2 * 3600e3, new Date(2026, 10, 14, 12).getTime(), new Date(2026, 10, 10, 12).getTime()];
   for (const mock of [undefined, { i18n: { getMessage: getFrom(zh) } }]) {
     if (mock) globalThis.chrome = mock; else delete globalThis.chrome;
     const tag = mock ? '中文界面' : '无 chrome.i18n';
@@ -89,11 +86,9 @@ for (const k of PAGE_KEYS) assert.ok(used.has(k), `${k} 没有被任何页面使
     }
     assert.equal(pt.keptReason(), img.IMAGE_KEPT_REASON, `${tag} keptReason`);
     assert.equal(pt.keptReasonSep(), img.IMAGE_KEPT_REASON_SEP, `${tag} keptReasonSep`);
-    for (const ts of stamps) assert.equal(pt.relativeTime(ts, now), libRelative(ts, now), `${tag} relativeTime`);
   }
   // 英文界面：不含中文，并且单复数、相对时间正确
   globalThis.chrome = { i18n: { getMessage: getFrom(en) } };
-  assert.deepEqual(stamps.map((ts) => pt.relativeTime(ts, now)), ['Just now', '5 min ago', '2 h ago', 'Yesterday', '5 d ago']);
   assert.equal(pt.partialText({ exported: 3, total: 10 }), '3/10 items exported, 7 couldn\'t load');
   assert.equal(pt.imageFailText(1), '1 image couldn\'t be downloaded; online link kept');
   assert.equal(pt.imageKeptText(3), '3 images kept as online links');

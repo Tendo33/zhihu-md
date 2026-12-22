@@ -22,22 +22,26 @@
       </header>
 
       <nav class="sidebar-nav" role="tablist" aria-label="设置分组">
-        <button class="nav-item is-active" type="button" role="tab" aria-selected="true" aria-controls="panel-general" tabindex="0" data-tab="general" id="tab-general">
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18"/></svg>
-          <span id="nav-general">页面与交互</span>
-        </button>
-        <button class="nav-item" type="button" role="tab" aria-selected="false" aria-controls="panel-export" tabindex="-1" data-tab="export" id="tab-export">
+        <button class="nav-item is-active" type="button" role="tab" aria-selected="true" aria-controls="panel-save" tabindex="0" data-tab="save" id="tab-save">
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg>
-          <span id="nav-export">导出与格式</span>
+          <span id="nav-save">保存</span>
         </button>
-        <button class="nav-item" type="button" role="tab" aria-selected="false" aria-controls="panel-mcp" tabindex="-1" data-tab="mcp" id="tab-mcp">
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"/><path d="m6.8 14-3.5 2"/><path d="m20.7 16-3.5-2"/><path d="M6.8 10 3.3 8"/><path d="m20.7 8-3.5 2"/><circle cx="12" cy="12" r="4"/><path d="M12 18v4"/></svg>
-          <span id="nav-mcp">Agent / MCP</span>
+        <button class="nav-item" type="button" role="tab" aria-selected="false" aria-controls="panel-format" tabindex="-1" data-tab="format" id="tab-format">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16"/><path d="M4 12h10"/><path d="M4 18h13"/></svg>
+          <span id="nav-format">格式</span>
+        </button>
+        <button class="nav-item" type="button" role="tab" aria-selected="false" aria-controls="panel-page" tabindex="-1" data-tab="page" id="tab-page">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18"/></svg>
+          <span id="nav-page">页面与外观</span>
+        </button>
+        <button class="nav-item" type="button" role="tab" aria-selected="false" aria-controls="panel-advanced" tabindex="-1" data-tab="advanced" id="tab-advanced">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9"/><path d="M19 7h1"/><path d="M4 17h1"/><path d="M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>
+          <span id="nav-advanced">高级</span>
           <span id="sidebar-mcp-dot" class="nav-dot" aria-hidden="true"></span>
         </button>
         <button class="nav-item" type="button" role="tab" aria-selected="false" aria-controls="panel-about" tabindex="-1" data-tab="about" id="tab-about">
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
-          <span id="nav-about">关于与系列</span>
+          <span id="nav-about">关于</span>
         </button>
       </nav>
 
@@ -48,59 +52,95 @@
     </aside>
 
     <main class="opt-main">
-      <!-- Panel 1: General & Page -->
-      <section class="panel is-active" role="tabpanel" id="panel-general" data-panel="general" aria-labelledby="tab-general">
+      <section class="panel is-active" role="tabpanel" id="panel-save" data-panel="save" aria-labelledby="tab-save">
         <div class="panel-hd">
-          <h2 id="sec-page">页面与交互</h2>
-          <p class="panel-sub" id="sec-page-sub">控制扩展在知乎页面上的入口表现与覆盖范围。</p>
+          <h2 id="sec-save">保存</h2>
+          <p class="panel-sub" id="sec-save-sub">选好保存去处，以后一次点击就能把笔记和图片存进去。</p>
+        </div>
+
+        <div class="grp" id="save-panel"></div>
+
+        <div class="grp">
+          <div class="option-item option-item--stack">
+            <div class="option-row-top">
+              <div class="option-content">
+                <label class="option-label" id="label-filenameTemplate" for="filenameTemplate">文件名模板</label>
+                <div class="option-desc" id="desc-filenameTemplate">可以用 {title}、{author}、{date}、{type}，默认是标题。</div>
+              </div>
+              <div class="field-col">
+                <input type="text" id="filenameTemplate" name="filenameTemplate" value="{title}" autocomplete="off" spellcheck="false" class="field text-input text-input--wide" aria-labelledby="label-filenameTemplate" aria-describedby="desc-filenameTemplate">
+                <div class="field-note" id="note-filenameTemplate" role="status" aria-live="polite"></div>
+              </div>
+            </div>
+            <div class="preset-row">
+              <button type="button" class="preset-chip" data-tpl="{title}">{title}</button>
+              <button type="button" class="preset-chip" data-tpl="{date}-{title}">{date}-{title}</button>
+              <button type="button" class="preset-chip" data-tpl="{author}-{title}">{author}-{title}</button>
+              <button type="button" class="preset-chip" data-tpl="{date}_{type}_{title}">{date}_{type}_{title}</button>
+            </div>
+            <div class="live-preview">
+              <span class="preview-tag" id="preview-fn-label">预览</span>
+              <code id="filename-preview">如何用 Markdown 整理阅读笔记.md</code>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" role="tabpanel" id="panel-format" data-panel="format" aria-labelledby="tab-format">
+        <div class="panel-hd">
+          <h2 id="sec-format">格式</h2>
+          <p class="panel-sub" id="sec-format-sub">笔记里写什么、一次导出多少。</p>
+        </div>
+
+        <div class="grp">
+          <div class="option-item option-item--stack">
+            <div class="option-row-top">
+              <div class="option-content">
+                <div class="option-label" id="label-frontMatterStyle">笔记属性</div>
+                <div class="option-desc" id="desc-frontMatterStyle">写在文件开头。标准只有标题、作者、链接和日期；「Obsidian 属性」再加上标签、别名和来源。</div>
+              </div>
+              <div class="segmented" role="radiogroup" aria-labelledby="label-frontMatterStyle">
+                <label><input type="radio" name="frontMatterStyle" value="standard" checked><span id="fm-standard-label">标准</span></label>
+                <label><input type="radio" name="frontMatterStyle" value="obsidian"><span id="fm-obsidian-label">Obsidian 属性</span></label>
+              </div>
+            </div>
+
+            <div class="option-row-top option-sub-row">
+              <div class="option-content">
+                <label class="option-label" id="label-customTags" for="customTags">自定义标签</label>
+                <div class="option-desc" id="desc-customTags">可选，用逗号分隔，例如 reading, AI。</div>
+              </div>
+              <input type="text" id="customTags" name="customTags" placeholder="reading, tech" autocomplete="off" spellcheck="false" class="field text-input text-input--wide" aria-labelledby="label-customTags" aria-describedby="desc-customTags">
+            </div>
+
+            <pre class="code-preview"><code id="frontmatter-preview"></code></pre>
+          </div>
         </div>
 
         <div class="grp">
           <div class="option-item">
             <div class="option-content">
-              <label class="option-label" id="label-showFloatingBall" for="showFloatingBall">悬浮球</label>
-              <div class="option-desc" id="desc-showFloatingBall">在知乎首页、关注、热榜、问题、回答、专栏、想法与收藏夹页显示悬浮球：点击下载，右键复制。</div>
+              <label class="option-label" id="label-includeComments" for="includeComments">附带精选热评</label>
+              <div class="option-desc" id="desc-includeComments">导出专栏文章、单条回答或想法时，在文末附带按热度排序的精选评论。</div>
             </div>
             <span class="switch">
-              <input type="checkbox" role="switch" id="showFloatingBall" aria-labelledby="label-showFloatingBall" aria-describedby="desc-showFloatingBall">
+              <input type="checkbox" role="switch" id="includeComments" aria-labelledby="label-includeComments" aria-describedby="desc-includeComments">
               <span class="slider" aria-hidden="true"></span>
             </span>
           </div>
 
-          <div class="option-item">
+          <div class="option-item option-item--field option-item--sub is-disabled" id="row-maxComments">
             <div class="option-content">
-              <div class="option-label" id="label-themePreference">外观主题</div>
-              <div class="option-desc" id="desc-themePreference">手动指定弹窗与设置页的浅色或深色外观，默认跟随系统。</div>
+              <label class="option-label" id="label-maxComments" for="maxComments">最多评论条数</label>
+              <div class="option-desc" id="desc-maxComments">单篇最多附带的顶级评论数量（1–100，默认 20）。</div>
             </div>
-            <div class="segmented" role="radiogroup" aria-labelledby="label-themePreference">
-              <label><input type="radio" name="themePreference" value="auto" checked><span id="theme-auto-label">跟随系统</span></label>
-              <label><input type="radio" name="themePreference" value="light"><span id="theme-light-label">浅色</span></label>
-              <label><input type="radio" name="themePreference" value="dark"><span id="theme-dark-label">深色</span></label>
+            <div class="field-col">
+              <div class="num">
+                <input type="number" id="maxComments" name="maxComments" min="1" max="100" value="20" inputmode="numeric" autocomplete="off" class="field number-input" aria-labelledby="label-maxComments" aria-describedby="desc-maxComments" disabled>
+                <span class="num-unit-comments" aria-hidden="true">条</span>
+              </div>
             </div>
           </div>
-        </div>
-
-        <div class="grp info-card">
-          <div class="grp-title" id="sec-supported-title">支持的知乎页面</div>
-          <div class="tag-grid">
-            <span class="page-pill">专栏文章 <code>/p/*</code></span>
-            <span class="page-pill">单条回答 <code>/answer/*</code></span>
-            <span class="page-pill">问题批量 <code>/question/*</code></span>
-            <span class="page-pill">知乎想法 <code>/pin/*</code></span>
-            <span class="page-pill">收藏夹 <code>/collection/*</code></span>
-            <span class="page-pill">专栏目录 <code>/column/*</code></span>
-            <span class="page-pill">首页推荐 <code>/</code></span>
-            <span class="page-pill">关注动态 <code>/follow</code></span>
-            <span class="page-pill">知乎热榜 <code>/hot</code></span>
-          </div>
-        </div>
-      </section>
-
-      <!-- Panel 2: Export & Format -->
-      <section class="panel" role="tabpanel" id="panel-export" data-panel="export" aria-labelledby="tab-export">
-        <div class="panel-hd">
-          <h2 id="sec-export">导出与格式</h2>
-          <p class="panel-sub" id="sec-export-sub">自定义批量上限、图片打包、热评附带、文件名模板与 YAML Front Matter。</p>
         </div>
 
         <div class="grp">
@@ -134,127 +174,98 @@
           <div class="option-item">
             <div class="option-content">
               <label class="option-label" id="label-splitCollectionExport" for="splitCollectionExport">收藏夹 / 专栏按篇拆分</label>
-              <div class="option-desc" id="desc-splitCollectionExport">导出收藏夹或专栏目录时，为每篇内容生成独立 .md 与 INDEX.md（浏览器模式打成 ZIP，直存知识库模式写入同名子文件夹）。</div>
+              <div class="option-desc" id="desc-splitCollectionExport">导出收藏夹或专栏目录时，为每篇内容生成独立 .md 与 INDEX.md（下载时打成 ZIP，存进笔记文件夹时放在同名子文件夹里）。</div>
             </div>
             <span class="switch">
               <input type="checkbox" role="switch" id="splitCollectionExport" aria-labelledby="label-splitCollectionExport" aria-describedby="desc-splitCollectionExport">
               <span class="slider" aria-hidden="true"></span>
             </span>
           </div>
+        </div>
+      </section>
 
-          <div class="option-item">
-            <div class="option-content">
-              <label class="option-label" id="label-downloadImages" for="downloadImages">下载图片到本地</label>
-              <div class="option-desc" id="desc-downloadImages">把文中图片一起保存，导出为含 .md 和图片文件夹的 ZIP 包；关闭时图片保留在线链接。</div>
-            </div>
-            <span class="switch">
-              <input type="checkbox" role="switch" id="downloadImages" aria-labelledby="label-downloadImages" aria-describedby="desc-downloadImages">
-              <span class="slider" aria-hidden="true"></span>
-            </span>
-          </div>
-
-          <div class="option-item option-item--field option-item--sub is-disabled" id="row-imageDir">
-            <div class="option-content">
-              <label class="option-label" id="label-imageDir" for="imageDir">图片文件夹</label>
-              <div class="option-desc" id="desc-imageDir">下载图片到本地时，图片放在 ZIP 里的这个文件夹中。默认是 images。只能用文字、数字、下划线、短横线和点。</div>
-            </div>
-            <div class="field-col">
-              <input type="text" id="imageDir" name="imageDir" value="images" autocomplete="off" spellcheck="false" class="field text-input" aria-labelledby="label-imageDir" aria-describedby="desc-imageDir" aria-invalid="false" data-error="note-imageDir" disabled>
-              <div class="field-note" id="note-imageDir" role="status" aria-live="polite"></div>
-            </div>
-          </div>
-
-          <div class="option-item">
-            <div class="option-content">
-              <label class="option-label" id="label-includeComments" for="includeComments">附带精选热评</label>
-              <div class="option-desc" id="desc-includeComments">导出专栏文章、单条回答或想法时，在文末附带按热度排序的精选评论。</div>
-            </div>
-            <span class="switch">
-              <input type="checkbox" role="switch" id="includeComments" aria-labelledby="label-includeComments" aria-describedby="desc-includeComments">
-              <span class="slider" aria-hidden="true"></span>
-            </span>
-          </div>
-
-          <div class="option-item option-item--field option-item--sub is-disabled" id="row-maxComments">
-            <div class="option-content">
-              <label class="option-label" id="label-maxComments" for="maxComments">最多评论条数</label>
-              <div class="option-desc" id="desc-maxComments">单篇最多附带的顶级评论数量（1–100，默认 20）。</div>
-            </div>
-            <div class="field-col">
-              <div class="num">
-                <input type="number" id="maxComments" name="maxComments" min="1" max="100" value="20" inputmode="numeric" autocomplete="off" class="field number-input" aria-labelledby="label-maxComments" aria-describedby="desc-maxComments" disabled>
-                <span class="num-unit-comments" aria-hidden="true">条</span>
-              </div>
-            </div>
-          </div>
+      <section class="panel" role="tabpanel" id="panel-page" data-panel="page" aria-labelledby="tab-page">
+        <div class="panel-hd">
+          <h2 id="sec-page">页面与外观</h2>
+          <p class="panel-sub" id="sec-page-sub">界面语言、外观主题和知乎页面上的悬浮球。</p>
         </div>
 
         <div class="grp">
-          <div class="option-item option-item--stack">
-            <div class="option-row-top">
-              <div class="option-content">
-                <label class="option-label" id="label-filenameTemplate" for="filenameTemplate">文件名模板</label>
-                <div class="option-desc" id="desc-filenameTemplate">支持变量 <code>{title}</code>、<code>{author}</code>、<code>{date}</code>、<code>{type}</code>，默认 <code>{title}</code>。</div>
-              </div>
-              <div class="field-col">
-                <input type="text" id="filenameTemplate" name="filenameTemplate" value="{title}" autocomplete="off" spellcheck="false" class="field text-input text-input--wide" aria-labelledby="label-filenameTemplate" aria-describedby="desc-filenameTemplate">
-                <div class="field-note" id="note-filenameTemplate" role="status" aria-live="polite"></div>
-              </div>
+          <div class="option-item">
+            <div class="option-content">
+              <div class="option-label" id="label-language">界面语言</div>
+              <div class="option-desc" id="desc-language">默认跟随浏览器。</div>
             </div>
-            <div class="preset-row">
-              <button type="button" class="preset-chip" data-tpl="{title}">{title}</button>
-              <button type="button" class="preset-chip" data-tpl="{date}-{title}">{date}-{title}</button>
-              <button type="button" class="preset-chip" data-tpl="{author}-{title}">{author}-{title}</button>
-              <button type="button" class="preset-chip" data-tpl="{date}_{type}_{title}">{date}_{type}_{title}</button>
-            </div>
-            <div class="live-preview">
-              <span class="preview-tag" id="preview-fn-label">预览</span>
-              <code id="filename-preview">如何用_Markdown_整理阅读笔记.md</code>
+            <div class="segmented" role="radiogroup" aria-labelledby="label-language" aria-describedby="desc-language">
+              <label><input type="radio" name="language" value="auto" checked><span id="language-auto-label">跟随浏览器</span></label>
+              <label><input type="radio" name="language" value="zh"><span>中文</span></label>
+              <label><input type="radio" name="language" value="en"><span>English</span></label>
             </div>
           </div>
 
-          <div class="option-item option-item--stack">
-            <div class="option-row-top">
-              <div class="option-content">
-                <div class="option-label" id="label-frontMatterStyle">Front Matter 风格</div>
-                <div class="option-desc" id="desc-frontMatterStyle">标准模式保持精简元数据；Obsidian 模式额外写入 <code>tags</code>、<code>aliases</code>、<code>saved_at</code> 与 <code>source</code>。</div>
-              </div>
-              <div class="segmented" role="radiogroup" aria-labelledby="label-frontMatterStyle">
-                <label><input type="radio" name="frontMatterStyle" value="standard" checked><span id="fm-standard-label">标准</span></label>
-                <label><input type="radio" name="frontMatterStyle" value="obsidian"><span id="fm-obsidian-label">Obsidian</span></label>
-              </div>
+          <div class="option-item">
+            <div class="option-content">
+              <div class="option-label" id="label-themePreference">外观主题</div>
+              <div class="option-desc" id="desc-themePreference">手动指定弹窗与设置页的浅色或深色外观，默认跟随系统。</div>
             </div>
-
-            <div class="option-row-top option-sub-row">
-              <div class="option-content">
-                <label class="option-label" id="label-customTags" for="customTags">自定义标签</label>
-                <div class="option-desc" id="desc-customTags">可选，用逗号分隔（如 <code>reading, AI</code>），自动写入 YAML <code>tags</code>。</div>
-              </div>
-              <input type="text" id="customTags" name="customTags" placeholder="reading, tech" autocomplete="off" spellcheck="false" class="field text-input text-input--wide" aria-labelledby="label-customTags" aria-describedby="desc-customTags">
+            <div class="segmented" role="radiogroup" aria-labelledby="label-themePreference">
+              <label><input type="radio" name="themePreference" value="auto" checked><span id="theme-auto-label">跟随系统</span></label>
+              <label><input type="radio" name="themePreference" value="light"><span id="theme-light-label">浅色</span></label>
+              <label><input type="radio" name="themePreference" value="dark"><span id="theme-dark-label">深色</span></label>
             </div>
+          </div>
 
-            <pre class="code-preview"><code id="frontmatter-preview"></code></pre>
+          <div class="option-item">
+            <div class="option-content">
+              <label class="option-label" id="label-showFloatingBall" for="showFloatingBall">悬浮球</label>
+              <div class="option-desc" id="desc-showFloatingBall">在知乎首页、关注、热榜、问题、回答、专栏、想法与收藏夹页显示悬浮球：点击下载，右键复制。</div>
+            </div>
+            <span class="switch">
+              <input type="checkbox" role="switch" id="showFloatingBall" aria-labelledby="label-showFloatingBall" aria-describedby="desc-showFloatingBall">
+              <span class="slider" aria-hidden="true"></span>
+            </span>
+          </div>
+        </div>
+
+        <div class="grp info-card">
+          <div class="grp-title" id="sec-supported-title">支持的知乎页面</div>
+          <div class="tag-grid">
+            <span class="page-pill" data-page="column"><span>专栏文章</span> <code>/p/*</code></span>
+            <span class="page-pill" data-page="answer"><span>回答</span> <code>/answer/*</code></span>
+            <span class="page-pill" data-page="question"><span>问题</span> <code>/question/*</code></span>
+            <span class="page-pill" data-page="pin"><span>想法</span> <code>/pin/*</code></span>
+            <span class="page-pill" data-page="collection"><span>收藏夹</span> <code>/collection/*</code></span>
+            <span class="page-pill" data-page="column-list"><span>文章列表</span> <code>/column/*</code></span>
+            <span class="page-pill" data-page="home"><span>首页推荐</span> <code>/</code></span>
+            <span class="page-pill" data-page="follow"><span>关注动态</span> <code>/follow</code></span>
+            <span class="page-pill" data-page="hot"><span>热榜</span> <code>/hot</code></span>
           </div>
         </div>
       </section>
 
-      <!-- Panel 3: Agent / MCP Bridge -->
-      <section class="panel" role="tabpanel" id="panel-mcp" data-panel="mcp" aria-labelledby="tab-mcp">
+      <section class="panel" role="tabpanel" id="panel-advanced" data-panel="advanced" aria-labelledby="tab-advanced">
         <div class="panel-hd">
-          <h2 id="sec-mcp">Agent / MCP 桥接</h2>
-          <p class="panel-sub" id="sec-mcp-sub">让 Claude Code、Cursor、Claude Desktop 等本机 AI Agent 通过当前浏览器登录态读取或直接保存知乎内容到指定目录。</p>
+          <h2 id="sec-advanced">高级</h2>
+          <p class="panel-sub" id="sec-advanced-sub">连接本机 AI 工具、图片文件夹名称和恢复默认设置。</p>
+        </div>
+
+        <div class="sub-hd">
+          <h3 id="sec-mcp">连接本机 AI 工具（MCP）</h3>
+          <p class="panel-sub" id="sec-mcp-sub">让 Claude Code、Cursor、Claude Desktop 等工具通过你已登录的浏览器读取知乎内容，或保存到指定目录。不用这类工具就不必开启。</p>
         </div>
 
         <div class="mcp-status-banner" id="mcp-status-banner" data-state="disabled">
           <div class="mcp-status-left">
             <span class="mcp-status-dot" aria-hidden="true"></span>
             <div>
-              <b id="mcp-status-title">未启用本地桥接</b>
-              <span id="mcp-status-desc">仅在本机 127.0.0.1 通信，零额外浏览器权限</span>
+              <b id="mcp-status-title"></b>
+              <span id="mcp-status-desc"></span>
             </div>
           </div>
           <button id="mcp-reconnect-btn" class="btn btn-secondary btn-xs" type="button">重新连接</button>
         </div>
+
+        <div class="mcp-pair hidden" id="mcp-pairing" role="status" aria-live="polite"></div>
 
         <div class="grp">
           <div class="option-item">
@@ -293,8 +304,8 @@
           <div class="option-item option-item--stack">
             <div class="option-row-top">
               <div class="option-content">
-                <label class="option-label" id="label-mcpToken" for="mcpToken">Pairing Token</label>
-                <div class="option-desc" id="desc-mcpToken">本机配对密钥，不跨设备同步。可直接粘贴 <code>npx to-md-mcp init</code> 生成的 Token；三款扩展填同一个，就能共用一份 MCP 配置。</div>
+                <label class="option-label" id="label-mcpToken" for="mcpToken">配对密钥</label>
+                <div class="option-desc" id="desc-mcpToken">只存在这台电脑上，不会同步。第一个扩展粘贴 <code>npx to-md-mcp init</code> 给出的密钥；其他扩展在已连接的扩展里点「允许」就行，不用粘贴。</div>
               </div>
               <div class="token-actions">
                 <input type="text" id="mcpToken" name="mcpToken" autocomplete="off" spellcheck="false" maxlength="128" class="field text-input token-input" aria-labelledby="label-mcpToken" aria-describedby="desc-mcpToken note-mcpToken">
@@ -306,7 +317,7 @@
           </div>
         </div>
 
-        <div class="grp code-card">
+        <div class="grp code-card" id="mcp-config-card">
           <div class="code-card-hd">
             <div>
               <b id="mcp-config-title">MCP 客户端配置（Claude Code / Cursor / Claude Desktop）</b>
@@ -316,13 +327,37 @@
           </div>
           <pre class="code-preview"><code id="mcp-config-json"></code></pre>
         </div>
+
+        <div class="grp">
+          <div class="option-item option-item--field" id="row-imageDir">
+            <div class="option-content">
+              <label class="option-label" id="label-imageDir" for="imageDir">图片文件夹</label>
+              <div class="option-desc" id="desc-imageDir">图片存到本地时放在笔记旁边的这个文件夹里。默认是 images。只能用文字、数字、下划线、短横线和点。</div>
+            </div>
+            <div class="field-col">
+              <input type="text" id="imageDir" name="imageDir" value="images" autocomplete="off" spellcheck="false" class="field text-input" aria-labelledby="label-imageDir" aria-describedby="desc-imageDir" aria-invalid="false" data-error="note-imageDir">
+              <div class="field-note" id="note-imageDir" role="status" aria-live="polite"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grp" id="reset-card"></div>
       </section>
 
-      <!-- Panel 4: About & Series -->
       <section class="panel" role="tabpanel" id="panel-about" data-panel="about" aria-labelledby="tab-about">
         <div class="panel-hd">
-          <h2 id="sec-about">关于与系列</h2>
+          <h2 id="sec-about">关于</h2>
           <p class="panel-sub" id="sec-about-sub">隐私承诺、开源仓库与「to Markdown」同系列扩展。</p>
+        </div>
+
+        <div class="grp">
+          <div class="option-item">
+            <div class="option-content">
+              <div class="option-label" id="label-guide">使用引导</div>
+              <div class="option-desc" id="desc-guide">再看一遍怎样打开示例页、导出和选择保存去处。</div>
+            </div>
+            <button id="open-guide" class="btn btn-secondary btn-xs" type="button">打开引导</button>
+          </div>
         </div>
 
         <div class="grp about-card">

@@ -31,9 +31,7 @@ assert.match(popCss, /\.chip-toggle\[aria-pressed="true"\]/);
 
 // 3. Options v3 structure: 2-column sidebar workspace + 4 panels + live previews + MCP config
 assert.match(optHtml, /class="opt-sidebar"/);
-assert.match(optHtml, /data-tab="general"/);
-assert.match(optHtml, /data-tab="export"/);
-assert.match(optHtml, /data-tab="mcp"/);
+assert.deepEqual([...optHtml.matchAll(/data-tab="(\w+)"/g)].map((m) => m[1]), ['save', 'format', 'page', 'advanced', 'about']);
 assert.match(optHtml, /data-tab="about"/);
 assert.match(optHtml, /id="filename-preview"/);
 assert.match(optHtml, /id="frontmatter-preview"/);

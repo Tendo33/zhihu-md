@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { parseHTML } from 'linkedom';
+import { withExportPage } from './lib/popup-chrome.js';
 
 const flush = async () => { for (let i = 0; i < 12; i++) await new Promise((r) => setImmediate(r)); };
 const html = fs.readFileSync(new URL('../popup/popup.html', import.meta.url), 'utf8').replace(/<script[^>]*><\/script>/g, '');
@@ -17,11 +18,12 @@ async function boot(info, exportRes) {
     downloads: { show() {} },
     storage: { sync: { get: (d, cb) => cb(d) }, local: { get: async (d) => ({ ...d, ...local }), set: async (o) => Object.assign(local, o) } },
   };
+  withExportPage(globalThis.chrome);
   await import(`../popup/popup.js?${Math.random()}`);
   await flush();
   return document;
 }
-const rows = (d) => d.querySelectorAll('#recent-list .row').length;
+const rows = (d) => d.querySelectorAll('#recent-list .recent-row').length;
 
 const ok = await boot({ success: true, data: { title: 'T', author: 'A' } }, { success: false, error: '知乎安全验证：请完成验证后重试', reason: 'security_check' });
 assert.equal(rows(ok), 3, '正常 3 行');

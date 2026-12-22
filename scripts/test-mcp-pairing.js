@@ -22,8 +22,8 @@ assert.equal(normalizeMcpToken('x'.repeat(129)).error, 'invalid');
 const pasted = 'abcdefabcdefabcdefabcdefabcdefab';
 assert.deepEqual(resolveMcpTokenInput({ raw: pasted }), { token: pasted, invalid: false });
 assert.deepEqual(resolveMcpTokenInput({ raw: 'bad token' }), { token: '', invalid: true });
-assert.deepEqual(resolveMcpTokenInput({ raw: '', enabled: false }), { token: '', invalid: false });
-assert.match(resolveMcpTokenInput({ raw: '', enabled: true }).token, /^[0-9a-f]{32}$/);
+// 留空就保持留空：自己生成一把只会和服务端的对不上，应当走配对
+assert.deepEqual(resolveMcpTokenInput({ raw: '' }), { token: '', invalid: false });
 const regen = resolveMcpTokenInput({ raw: pasted, regen: true });
 assert.equal(regen.invalid, false);
 assert.match(regen.token, /^[0-9a-f]{32}$/);
@@ -42,7 +42,6 @@ assert.doesNotMatch(html, /mcp\/bin\.js/);
 for (const loc of ['en', 'zh_CN']) {
   const m = JSON.parse(fs.readFileSync(path.join(root, `_locales/${loc}/messages.json`), 'utf8'));
   for (const k of ['optMcpEnabledDesc', 'optMcpTokenDesc', 'optMcpTokenErr', 'optMcpConfigSub']) assert.ok(m[k]?.message, `${loc} ${k}`);
-  assert.doesNotMatch(m.optMcpStateErrorDesc.message, /mcp\/bin\.js/);
 }
 const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
 assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), [], 'options.html has duplicated element ids');

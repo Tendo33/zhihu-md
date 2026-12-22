@@ -29,7 +29,8 @@ const images = [
   { url: 'https://pic2.zhimg.com/redir/v2-b.png', filename: 'img_002_b.png' },
 ];
 const md = images.map((im) => `![](images/${im.filename})`).join('\n');
-const res = await new Promise((done) => L.msg({ action: 'download', filename: 'a.md', content: md, images, downloadImages: true, title: 'a' }, {}, done));
+globalThis.chrome.tabs.sendMessage = async () => ({ success: true, data: { filename: 'a.md', content: md, images } });
+const res = await new Promise((done) => L.msg({ action: 'exportPage', tabId: 1, url: 'https://zhuanlan.zhihu.com/p/1', target: 'download', title: 'a' }, {}, done));
 assert.ok(calls.every((c) => c.redirect === 'error'), '每次图片 fetch 都带 redirect:error');
 assert.equal(res.failedImages, 1, '跳到白名单外主机的图片算下载失败');
 const zip = Buffer.from(dlUrl.split(',')[1], 'base64').toString('latin1');

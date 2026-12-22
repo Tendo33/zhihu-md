@@ -153,10 +153,7 @@ function authorScope(root) {
 }
 
 /** 列表里的作者主页。链接文字固定，作者名里的 ] 不会把链接拆开。 */
-export function authorHomeLine(url) {
-  if (!url) return '';
-  return `  \n**作者主页**: [查看主页](${url})`;
-}
+export { authorHomeLine } from '../../lib/tidy-markdown.js';
 
 function digits(value) {
   const text = String(value ?? '').trim();

@@ -22,7 +22,7 @@ assert.equal(sp.children.length, 0, 'span 文本不能被当成 HTML');
 assert.equal(sp.textContent, '<b>x</b>');
 
 for (const f of ['lib/safe-dom.js', 'content/modules/floating-ball.js', 'content/modules/exporters/question.js',
-  'content/modules/exporters/article.js', 'popup/popup.js']) {
+  'content/modules/exporters/article.js', 'popup/popup.js', 'popup/popup-view.js', 'popup/quick-bar.js']) {
   const src = fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
   assert.doesNotMatch(src, /\.innerHTML\s*=(?!=)/, `${f} 不应再给 innerHTML 赋值`);
 }

@@ -14,8 +14,8 @@ import { copyText, copyTextLater } from '../../lib/clipboard.js';
 import { selectionToMarkdown } from './selection-md.js';
 import { floatingBallDrag } from './floating-ball-drag.js';
 import { applyBallA11y, idleAriaLabel } from './ball-a11y.js';
-import { t, tn } from './i18n.js';
-import { ballFailureText, ballImageSrExtra, ballKeptSrExtra } from './ball-text.js';
+import { t, tn } from '../../lib/content-i18n.js';
+import { ballFailureText, ballImageSrExtra, ballKeptSrExtra } from '../../lib/ball-text.js';
 import { span, svgIcon } from '../../lib/safe-dom.js';
 import { placeTooltip } from './tooltip-layout.js';
 

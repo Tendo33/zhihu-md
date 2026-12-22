@@ -1,7 +1,7 @@
 /**
  * Z2：悬浮球的读屏状态。aria-label 随状态更新，导出中设 aria-busy。
  */
-import { t } from './i18n.js';
+import { t } from '../../lib/content-i18n.js';
 
 /** 空闲态读屏名称，按界面语言（_locales）取 */
 export const idleAriaLabel = () => t('ballAriaIdle');

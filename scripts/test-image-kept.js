@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { parseHTML } from 'linkedom';
 import { applyImageResults, imagePartialLine, imageKeptText, imageKeptMoreText, IMAGE_KEPT_REASON } from '../lib/image-pack.js';
+import { withExportPage } from './lib/popup-chrome.js';
 
 const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const SVG = new TextEncoder().encode('<svg/>');
@@ -43,6 +44,7 @@ async function runPopup(bg, data = {}) {
     downloads: { show() {} },
     storage: { sync: { get: (d, cb) => cb({ ...d, downloadImages: true }) }, local: { get: async (d) => ({ ...d, recentExports: [] }), set: async () => {} } },
   };
+  withExportPage(globalThis.chrome);
   await import(`../popup/popup.js?kept${n++}`);
   await flush();
   document.getElementById('export-btn').dispatchEvent(new window.Event('click'));

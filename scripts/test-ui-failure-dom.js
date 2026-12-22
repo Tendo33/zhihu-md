@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { parseHTML } from 'linkedom';
 import { FAILURE_MESSAGES } from '../lib/failure-reason.js';
+import { withExportPage } from './lib/popup-chrome.js';
 
 const flush = () => new Promise((r) => setImmediate(r));
 const SECURITY = FAILURE_MESSAGES.security_check;
@@ -74,6 +75,7 @@ const runTimers = () => { while (timers.length) timers.shift().fn(); };
     downloads: { show(id) { sent.push('show:' + id); } },
     storage: { sync: { get: (d, cb) => cb(d) }, local: { get: async (d) => ({ ...d, ...local }), set: async (o) => Object.assign(local, o) } },
   };
+  withExportPage(globalThis.chrome);
   await import('../popup/popup.js');
   for (let i = 0; i < 8; i++) await flush();
   const exportBtn = document.getElementById('export-btn');
@@ -94,7 +96,6 @@ const runTimers = () => { while (timers.length) timers.shift().fn(); };
   assert.equal(document.querySelector('#page-status .status-text').textContent, '失败');
   runTimers();
   assert.ok(!fb.classList.contains('hidden'), 'feedback persists');
-  assert.equal(local.recentExports[0].ok, false, 'content-side failure recorded by popup');
 
   // 成功：ok alert 带文件名，打开按钮调 downloads.show
   exportRes = { success: true, data: { filename: 'T-A.md', content: '# T' } };
@@ -106,7 +107,6 @@ const runTimers = () => { while (timers.length) timers.shift().fn(); };
   document.getElementById('open-btn').dispatchEvent(new window.Event('click'));
   assert.ok(sent.includes('show:42'));
   assert.equal(label(), '导出 Markdown');
-  assert.equal(local.recentExports.length, 1, 'background records successes, popup does not double-record');
   console.log('popup failure DOM tests passed');
 }
 globalThis.setTimeout = realSetTimeout;

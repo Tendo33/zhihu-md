@@ -37,7 +37,8 @@
 • 收藏夹和专栏只导新增：打开「只导新增」后，再次导出会跳过之前导出过的条目，并显示新增和跳过的条数。
 • 首页推荐、关注动态、热榜：整理成清单，热榜带排名和热度。
 • 格式完整：标题层级、列表、引用；公式转 $…$ / $$…$$；代码块保留并识别语言；表格转 Markdown。
-• 图片可打包：开启「下载图片到本地」后导出为 ZIP。图片文件夹默认是 images，可在设置里改名。
+• 直接存进笔记库：选一次笔记文件夹，之后点一下就写入 .md 和图片；也可以填 Obsidian 库名，一键新建笔记。
+• 图片存到本地：和正文一起保存；直接下载时打成 ZIP。图片文件夹默认是 images，可在设置里改名。
 • 复制 Markdown：弹窗、悬浮球右键、右键菜单都能复制，也可以只复制选中的内容。
 • 页面悬浮球：可拖拽、靠边停靠、记住位置，可在设置里关闭。
 • 最近导出记录，刚保存的文件一键在文件夹中显示。
@@ -74,7 +75,8 @@ What it does
 • New items only: for collections and columns, turn on "New only" and later exports skip what you already exported, showing how many were added and skipped.
 • Home feed, Following and the hot list: saved as tidy lists; the hot list keeps rank and heat.
 • Formatting intact: headings, lists and quotes; math as $…$ / $$…$$; code blocks with language; tables as Markdown.
-• Bundle images: turn on "Download images" to get a ZIP. The image folder defaults to images and can be renamed in settings.
+• Save straight into your notes: pick a folder once, then one click writes the .md file and its images there. Or enter your Obsidian vault name and create the note in one click.
+• Save images locally: images are kept with the note, or packed in a ZIP when you download. The image folder defaults to images and can be renamed in settings.
 • Copy Markdown from the popup, the floating ball (right-click) or the context menu — or copy just your selection.
 • Floating ball: drag it, dock it to an edge, it remembers where you left it; can be turned off.
 • Recent exports, with one click to show the file in its folder.

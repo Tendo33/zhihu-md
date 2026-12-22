@@ -150,24 +150,6 @@ export const FloatingBall = {
   },
 
   /**
-   * Get user settings
-   * @returns {Promise<Object>}
-   */
-  async getSettings() {
-    return new Promise(resolve => {
-      if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.sync) {
-        chrome.storage.sync.get({
-          downloadImages: false,
-          maxAnswerCount: 20,
-          incrementalSync: false
-        }, resolve);
-      } else {
-        resolve({ downloadImages: false, maxAnswerCount: 20, incrementalSync: false });
-      }
-    });
-  },
-
-  /**
    * Handle floating ball click export
    * @param {HTMLElement} ball 
    * @param {Function} checkHasMoved 
@@ -223,83 +205,40 @@ export const FloatingBall = {
     this.updateBallState(ball, 'loading');
 
     const pageType = PageDetector.detectPageType();
-    const settings = await this.getSettings();
-    const downloadImages = settings.downloadImages;
-
     if (pageType === 'question' || pageType === 'home' || pageType === 'follow' || pageType === 'collection' || pageType === 'column-list') {
       this.setMessage(ball, t('ballLoadingContent'));
     } else if (pageType === 'hot') {
       this.setMessage(ball, t('ballExportingHot'));
     } else {
-      this.setMessage(ball, downloadImages ? t('ballDownloadingImages') : t('ballExporting'));
+      this.setMessage(ball, t('ballExporting'));
     }
 
     try {
-      let result;
-      if (pageType === 'question') {
-        result = await QuestionExporter.exportMultipleAnswers(downloadImages);
-      } else if (pageType === 'pin') {
-        result = await PinExporter.exportPin(downloadImages);
-      } else if (pageType === 'collection' || pageType === 'column-list') {
-        result = await CollectionExporter.exportCollection(pageType, { incrementalSync: Boolean(settings.incrementalSync) });
-      } else if (pageType === 'home' || pageType === 'follow') {
-        result = await FeedExporter.exportFeedItems(pageType);
-      } else if (pageType === 'hot') {
-        result = await HotExporter.exportHotList();
+      // 后台回头向本页取内容，再保存；设了笔记文件夹就存进去，否则下载
+      const res = await chrome.runtime.sendMessage({ action: 'exportPage' });
+      if (!res?.success) throw Object.assign(new Error(res?.error || ''), { reason: res?.code, folder: res?.folder });
+      const { partial, truncated } = res;
+      const failedN = res.failedImages || 0;
+      const keptN = res.keptImages || 0;
+      if (partial) {
+        // 发版 QA ZR-02 / 设计 M1：文件已保存但不完整 → 警告态（琥珀色三角，持续显示，polite 播报）
+        // QA P2Z-02：tooltip 不变，读屏末尾补上图片失败数和保留数（与弹窗琥珀提示的图片行一致）
+        const { exported, total } = partial;
+        this.finishBall(ball, generation, 'warning', t('ballPartial', exported, total, total - exported), ballImageSrExtra(failedN, keptN), t('ballPartialSep'));
+      } else if (truncated) {
+        // 到了「最多导出条数」/ 信息流超时：文件已保存但没取完，球上说明导出了多少（与弹窗一致）
+        this.finishBall(ball, generation, 'success', tn('ballTruncated', truncated.exported), ballKeptSrExtra(failedN, keptN));
       } else {
-        result = await ArticleExporter.exportMarkdown(downloadImages);
-      }
-
-      if (result.success) {
-        const messageData = {
-          action: 'download',
-          filename: result.data.filename,
-          content: result.data.content,
-          ...(result.data.syncCommit ? { syncCommit: result.data.syncCommit } : {}),
-        };
-
-        // Include images if download mode
-        if (result.data.images && result.data.images.length > 0) {
-          messageData.images = result.data.images;
-          messageData.downloadImages = true;
-          messageData.imageDir = result.data.imageDir;
-        }
-
-        const dl = await chrome.runtime.sendMessage(messageData);
-
-        if (result.data.partial) {
-          // 发版 QA ZR-02 / 设计 M1：文件已保存但不完整 → 警告态（琥珀色三角，持续显示，polite 播报）
-          // QA P2Z-02：tooltip 不变，读屏末尾补上图片失败数和保留数（与弹窗琥珀提示的图片行一致）
-          const srExtra = ballImageSrExtra((dl && dl.failedImages) || 0, (dl && dl.keptImages) || 0);
-          const { exported, total } = result.data.partial;
-          this.finishBall(ball, generation, 'warning', t('ballPartial', exported, total, total - exported), srExtra, t('ballPartialSep'));
-        } else if (result.data.truncated) {
-          // 到了「最多导出条数」/ 信息流超时：文件已保存但没取完，球上说明导出了多少（与弹窗一致）
-          const failedN = (dl && dl.failedImages) || 0;
-          const keptN = (dl && dl.keptImages) || 0;
-          this.finishBall(ball, generation, 'success', tn('ballTruncated', result.data.truncated.exported), ballKeptSrExtra(failedN, keptN));
-        } else {
-          // 发版 QA ZR-09：部分图片没打进 zip 时，成功提示里带上数量
-          // 第三轮 B：只有 kept 按普通成功处理，读屏末尾补原因
-          // QA e2fa5da P4（Z85-02）：只有 kept 时 tooltip 也带上张数，不再只显示「已导出」
-          const failedN = (dl && dl.failedImages) || 0;
-          const keptN = (dl && dl.keptImages) || 0;
-          const keptOnly = failedN === 0 && keptN > 0;
-          const message = failedN > 0 ? tn('ballExportedImagesFailed', failedN) : keptOnly ? tn('ballExportedImagesKept', keptN) : t('ballExported');
-          const srExtra = keptOnly ? t('ballImagesKeptReason') : ballKeptSrExtra(failedN, keptN);
-          this.finishBall(ball, generation, 'success', message, srExtra, keptOnly ? t('ballReasonSep') : undefined);
-        }
-      } else if (result.reason === 'no_new_items') {
-        // 「只导新增」没有新内容不是故障：警告态，不是红色错误
-        this.finishBall(ball, generation, 'warning', ballFailureText(result, 'export'));
-      } else if (result.reason) {
-        // 页面未加载完 / 需要登录 / 安全验证：直接告诉用户怎么办
-        this.finishBall(ball, generation, 'error', ballFailureText(result, 'export'));
-      } else {
-        throw new Error(result.error || '导出失败');
+        // 发版 QA ZR-09：部分图片没存下来时，成功提示里带上数量
+        // QA e2fa5da P4（Z85-02）：只有 kept 时 tooltip 也带上张数，不再只显示「已导出」
+        const keptOnly = failedN === 0 && keptN > 0;
+        const message = failedN > 0 ? tn('ballExportedImagesFailed', failedN) : keptOnly ? tn('ballExportedImagesKept', keptN) : t('ballExported');
+        const srExtra = keptOnly ? t('ballImagesKeptReason') : ballKeptSrExtra(failedN, keptN);
+        this.finishBall(ball, generation, 'success', message, srExtra, keptOnly ? t('ballReasonSep') : undefined);
       }
     } catch (error) {
-      this.finishBall(ball, generation, 'error', ballFailureText(error, 'export'));
+      // 「只导新增」没有新内容不是故障：警告态，不是红色错误
+      this.finishBall(ball, generation, error?.reason === 'no_new_items' ? 'warning' : 'error', ballFailureText(error, 'export'));
     }
   },
 

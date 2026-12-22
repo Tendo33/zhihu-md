@@ -298,14 +298,12 @@ class FakeFileReader {
   });
 
   await import('../background/background.js?blob-dl-zip-name');
-  const res = await new Promise((done) => L.msg({
-    action: 'download',
+  globalThis.chrome.tabs.sendMessage = async () => ({ success: true, data: {
     filename: 'readme.md_教程.md',
     content: '![图](images/img_001_v2-a.jpg)',
     images: [{ url: 'https://pic1.zhimg.com/v2-a.jpg', filename: 'img_001_v2-a.jpg' }],
-    downloadImages: true,
-    title: 'readme.md 教程',
-  }, {}, done));
+  } });
+  const res = await new Promise((done) => L.msg({ action: 'exportPage', tabId: 1, url: 'https://zhuanlan.zhihu.com/p/1', target: 'download' }, {}, done));
   assert.equal(res.success, true);
   assert.equal(res.filename, 'readme.md_教程_with_images.zip');
   assert.equal(dlOpts.filename, 'readme.md_教程_with_images.zip');

@@ -390,7 +390,7 @@ html, body {
 }
 
 #ok-file { display: flex; min-width: 0; font-family: var(--font-mono); font-size: var(--fs-2xs); margin-top: 2px; }
-#ok-file .fn-stem { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#ok-file .fn-stem { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #ok-file .fn-suffix { flex: none; white-space: nowrap; }
 
 /* Recent exports */

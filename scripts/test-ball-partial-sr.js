@@ -19,17 +19,13 @@ globalThis.chrome = {
 };
 const { FloatingBall } = await import('../content/modules/floating-ball.js');
 const { PageDetector } = await import('../content/modules/detector.js');
-const { QuestionExporter } = await import('../content/modules/exporters/question.js');
 PageDetector.detectPageType = () => 'question';
-QuestionExporter.exportMultipleAnswers = async () => ({
-  success: true,
-  data: { filename: 'q.md', content: '# q', images: [{ url: '//pic3.zhimg.com/a.jpg', filename: 'img_001_a.jpg' }], partial: { exported: 43, total: 60, failedPage: 3 } },
-});
+let page = { partial: { exported: 43, total: 60, failedPage: 3 } };
 const ball = FloatingBall.createFloatingBall();
 
 const TOOLTIP = '部分导出：已导出 43/60 条，17 条未能加载';
 async function run(res) {
-  dl = res;
+  dl = { ...page, ...res };
   FloatingBall.busy = false;
   await FloatingBall.handleBallClick(ball);
   return {
@@ -60,10 +56,7 @@ for (const [res, spoken] of cases) {
 
 // 审查预提示：「；」只用在部分导出读屏里概况和图片情况之间；成功态（同一个 setMessage）仍用「，」，
 // 「保留为在线链接，原因」内部的逗号也不变
-QuestionExporter.exportMultipleAnswers = async () => ({
-  success: true,
-  data: { filename: 'q.md', content: '# q', images: [{ url: '//pic3.zhimg.com/a.jpg', filename: 'img_001_a.jpg' }] },
-});
+page = {};
 const successCases = [
   [{ success: true, failedImages: 3, keptImages: 0 }, '已导出，3 张图片未能下载，已保留在线链接', '已导出，3 张图片未能下载，已保留在线链接'],
   [{ success: true, failedImages: 3, keptImages: 2 }, '已导出，3 张图片未能下载，已保留在线链接', '已导出，3 张图片未能下载，已保留在线链接，另有 2 张保留为在线链接'],

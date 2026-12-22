@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { parseHTML } from 'linkedom';
+import { withExportPage } from './lib/popup-chrome.js';
 
 const flush = async () => { for (let i = 0; i < 12; i++) await new Promise((r) => setImmediate(r)); };
 const html = fs.readFileSync(new URL('../popup/popup.html', import.meta.url), 'utf8').replace(/<script[^>]*><\/script>/g, '');
@@ -17,6 +18,7 @@ globalThis.chrome = {
   downloads: { show() {} },
   storage: { sync: { get: (d, cb) => cb(d) }, local: { get: async (d) => ({ ...d, ...local }), set: async (o) => Object.assign(local, o) } },
 };
+withExportPage(globalThis.chrome);
 await import(`../popup/popup.js?${Math.random()}`);
 await flush();
 document.getElementById('export-btn').dispatchEvent(new window.Event('click'));

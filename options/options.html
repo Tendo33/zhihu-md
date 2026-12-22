@@ -103,6 +103,8 @@
           <p class="panel-sub" id="sec-export-sub">自定义批量上限、图片打包、热评附带、文件名模板与 YAML Front Matter。</p>
         </div>
 
+        <div class="grp" id="save-panel"></div>
+
         <div class="grp">
           <div class="option-item option-item--field">
             <div class="option-content">
@@ -134,7 +136,7 @@
           <div class="option-item">
             <div class="option-content">
               <label class="option-label" id="label-splitCollectionExport" for="splitCollectionExport">收藏夹 / 专栏按篇拆分</label>
-              <div class="option-desc" id="desc-splitCollectionExport">导出收藏夹或专栏目录时，为每篇内容生成独立 .md 与 INDEX.md（浏览器模式打成 ZIP，直存知识库模式写入同名子文件夹）。</div>
+              <div class="option-desc" id="desc-splitCollectionExport">导出收藏夹或专栏目录时，为每篇内容生成独立 .md 与 INDEX.md（下载时打成 ZIP，存进笔记文件夹时放在同名子文件夹里）。</div>
             </div>
             <span class="switch">
               <input type="checkbox" role="switch" id="splitCollectionExport" aria-labelledby="label-splitCollectionExport" aria-describedby="desc-splitCollectionExport">
@@ -142,24 +144,13 @@
             </span>
           </div>
 
-          <div class="option-item">
-            <div class="option-content">
-              <label class="option-label" id="label-downloadImages" for="downloadImages">下载图片到本地</label>
-              <div class="option-desc" id="desc-downloadImages">把文中图片一起保存，导出为含 .md 和图片文件夹的 ZIP 包；关闭时图片保留在线链接。</div>
-            </div>
-            <span class="switch">
-              <input type="checkbox" role="switch" id="downloadImages" aria-labelledby="label-downloadImages" aria-describedby="desc-downloadImages">
-              <span class="slider" aria-hidden="true"></span>
-            </span>
-          </div>
-
-          <div class="option-item option-item--field option-item--sub is-disabled" id="row-imageDir">
+          <div class="option-item option-item--field" id="row-imageDir">
             <div class="option-content">
               <label class="option-label" id="label-imageDir" for="imageDir">图片文件夹</label>
-              <div class="option-desc" id="desc-imageDir">下载图片到本地时，图片放在 ZIP 里的这个文件夹中。默认是 images。只能用文字、数字、下划线、短横线和点。</div>
+              <div class="option-desc" id="desc-imageDir">图片存到本地时放在笔记旁边的这个文件夹里。默认是 images。只能用文字、数字、下划线、短横线和点。</div>
             </div>
             <div class="field-col">
-              <input type="text" id="imageDir" name="imageDir" value="images" autocomplete="off" spellcheck="false" class="field text-input" aria-labelledby="label-imageDir" aria-describedby="desc-imageDir" aria-invalid="false" data-error="note-imageDir" disabled>
+              <input type="text" id="imageDir" name="imageDir" value="images" autocomplete="off" spellcheck="false" class="field text-input" aria-labelledby="label-imageDir" aria-describedby="desc-imageDir" aria-invalid="false" data-error="note-imageDir">
               <div class="field-note" id="note-imageDir" role="status" aria-live="polite"></div>
             </div>
           </div>
@@ -221,7 +212,7 @@
               </div>
               <div class="segmented" role="radiogroup" aria-labelledby="label-frontMatterStyle">
                 <label><input type="radio" name="frontMatterStyle" value="standard" checked><span id="fm-standard-label">标准</span></label>
-                <label><input type="radio" name="frontMatterStyle" value="obsidian"><span id="fm-obsidian-label">Obsidian</span></label>
+                <label><input type="radio" name="frontMatterStyle" value="obsidian"><span id="fm-obsidian-label">Obsidian 属性</span></label>
               </div>
             </div>
 

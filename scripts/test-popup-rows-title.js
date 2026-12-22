@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { parseHTML } from 'linkedom';
+import { withExportPage } from './lib/popup-chrome.js';
 
 const flush = async () => { for (let i = 0; i < 12; i++) await new Promise((r) => setImmediate(r)); };
 const RECENT = Array.from({ length: 4 }, (_, i) => ({ title: `R${i}`, ok: true, ts: Date.now() - i * 1000 }));
@@ -18,6 +19,7 @@ async function run(bg, data = {}, { click = true, fail = false, notReady = false
     downloads: { show() {} },
     storage: { sync: { get: (d, cb) => cb({ ...d, downloadImages: true }) }, local: { get: async (d) => ({ ...d, recentExports: RECENT }), set: async () => {} } },
   };
+  withExportPage(globalThis.chrome);
   await import(`../popup/popup.js?rt${n++}`);
   await flush();
   if (click) { document.getElementById('export-btn').dispatchEvent(new window.Event('click')); await flush(); }

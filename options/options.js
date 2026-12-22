@@ -21,6 +21,7 @@ import {
   normalizeVaultSubdir,
 } from '../lib/mcp-protocol.js';
 import { createMcpPanel, mcpStatusText } from '../lib/mcp-panel.js';
+import { createSavePanel } from '../lib/save-panel.js';
 import { applyI18n, msg } from '../lib/page-i18n.js';
 import { OPTIONS_I18N } from './i18n-map.js';
 
@@ -45,14 +46,6 @@ function localizeCountNote(note) {
 const savedText = () => msg('optSaved', '✓ 已保存');
 const saveFailedText = () => msg('optSaveFailed', '未能保存，请再试一次');
 const imageDirNotSavedText = () => msg('optImageDirNotSaved', '图片文件夹名未保存');
-
-function syncImageDirState() {
-  const input = document.getElementById('imageDir');
-  if (!input) return;
-  const enabled = Boolean(document.getElementById('downloadImages')?.checked);
-  input.disabled = !enabled;
-  document.getElementById('row-imageDir')?.classList.toggle('is-disabled', !enabled);
-}
 
 function syncCommentsState() {
   const input = document.getElementById('maxComments');
@@ -154,7 +147,6 @@ function saveOptions() {
   const { value: validCount, note: countNote } = normalizeAnswerCount(document.getElementById('maxAnswerCount').value);
   const minVoteCount = normalizeMinVoteCount(document.getElementById('minVoteCount')?.value);
   const splitCollectionExport = Boolean(document.getElementById('splitCollectionExport')?.checked);
-  const downloadImages = document.getElementById('downloadImages').checked;
   const includeComments = Boolean(document.getElementById('includeComments')?.checked);
   const maxComments = normalizeCommentCount(document.getElementById('maxComments')?.value);
   const frontMatterStyle = getSelectedFrontMatterStyle();
@@ -166,7 +158,6 @@ function saveOptions() {
   const maxCmtEl = document.getElementById('maxComments');
   if (maxCmtEl) maxCmtEl.value = maxComments;
   applyThemePreference(themePreference);
-  syncImageDirState();
   syncCommentsState();
   updateLivePreviews();
 
@@ -177,7 +168,6 @@ function saveOptions() {
     maxAnswerCount: validCount,
     minVoteCount,
     splitCollectionExport,
-    downloadImages,
     includeComments,
     maxComments,
     frontMatterStyle,
@@ -187,7 +177,7 @@ function saveOptions() {
       showStatus(saveFailedText(), true);
       return;
     }
-    Logger.info('设置已保存:', { showFloatingBall, maxAnswerCount: validCount, downloadImages, includeComments, maxComments, frontMatterStyle });
+    Logger.info('设置已保存:', { showFloatingBall, maxAnswerCount: validCount, includeComments, maxComments, frontMatterStyle });
     const note = document.getElementById('note-maxAnswerCount');
     if (note) announceNote(note, localizeCountNote(countNote));
     showStatus(savedText());
@@ -273,6 +263,21 @@ function saveImageDir() {
 
 // --- MCP Local Bridge settings (stored in chrome.storage.local, never synced across devices) ---
 const uiLang = () => chrome.i18n?.getUILanguage?.() || 'zh-CN';
+
+// 「保存去处」用三个插件共用的卡片；图片开关沿用本插件原来的设置名 downloadImages
+const savePanel = createSavePanel({
+  root: () => document.getElementById('save-panel'),
+  lang: uiLang,
+  example: 'Inbox/Zhihu',
+  load: async () => {
+    const { downloadImages, ...rest } = await chrome.storage.sync.get(['downloadImages', 'obsidianVault', 'obsidianFolder']);
+    return { ...rest, saveImages: downloadImages };
+  },
+  save: async ({ saveImages, ...rest }) => {
+    await chrome.storage.sync.set({ ...rest, ...(saveImages === undefined ? {} : { downloadImages: saveImages }) });
+    showStatus(savedText());
+  },
+});
 
 function renderMcpStatus(status) {
   const st = status?.state || 'disabled';
@@ -370,7 +375,6 @@ function restoreOptions() {
     showFloatingBall: true,
     themePreference: 'auto',
     maxAnswerCount: 20,
-    downloadImages: false,
     imageDir: DEFAULT_IMAGE_DIR,
     ...DEFAULT_EXPORT_OPTIONS,
   }, (items) => {
@@ -385,7 +389,6 @@ function restoreOptions() {
     if (minVoteEl) minVoteEl.value = normalizeMinVoteCount(items.minVoteCount);
     const splitEl = document.getElementById('splitCollectionExport');
     if (splitEl) splitEl.checked = Boolean(items.splitCollectionExport);
-    document.getElementById('downloadImages').checked = items.downloadImages;
     const incCmt = document.getElementById('includeComments');
     if (incCmt) incCmt.checked = Boolean(items.includeComments);
     const maxCmt = document.getElementById('maxComments');
@@ -398,8 +401,7 @@ function restoreOptions() {
     const radio = document.querySelector(`input[name="frontMatterStyle"][value="${style}"]`);
     if (radio) radio.checked = true;
 
-    syncImageDirState();
-    syncCommentsState();
+      syncCommentsState();
     updateLivePreviews();
     syncSegmentedIndicators();
 
@@ -415,6 +417,7 @@ function restoreOptions() {
     }
   });
   restoreMcpOptions();
+  if (document.getElementById('save-panel')) savePanel.render().catch((e) => Logger.warn('保存去处没能显示', e && e.message));
 }
 
 // --- Sidebar tab switching + WAI-ARIA keyboard nav + hash deep-linking ---
@@ -479,7 +482,6 @@ document.querySelectorAll('input[name="themePreference"]').forEach((r) => {
 document.getElementById('maxAnswerCount')?.addEventListener('change', saveOptions);
 document.getElementById('minVoteCount')?.addEventListener('change', saveOptions);
 document.getElementById('splitCollectionExport')?.addEventListener('change', saveOptions);
-document.getElementById('downloadImages')?.addEventListener('change', saveOptions);
 document.getElementById('includeComments')?.addEventListener('change', saveOptions);
 document.getElementById('maxComments')?.addEventListener('change', saveOptions);
 document.getElementById('customTags')?.addEventListener('input', updateLivePreviews);

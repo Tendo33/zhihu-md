@@ -8,7 +8,6 @@ export const ZH_FALLBACK = {
   ballAriaIdle: "导出 Markdown（点击下载，右键复制）",
   ballLoadingContent: "正在加载内容…",
   ballExportingHot: "正在导出热榜…",
-  ballDownloadingImages: "正在下载图片…",
   ballExporting: "正在导出…",
   ballCopying: "正在复制…",
   ballExported: "已导出",

@@ -35,16 +35,17 @@ const check = (name, want) => {
   assert.ok(s[2].includes(s[0]), `${name}：live region 要播报同一条通用文案`);
 };
 
-// 1) result.reason 分支（floating-ball.js 的 else if (result.reason)）
-ArticleExporter.exportMarkdown = async () => ({ success: false, reason: 'login_required', error: RAW });
+const reply = (fn) => { globalThis.chrome.runtime.sendMessage = fn; };
+// 1) 有原因的失败
+reply(async () => ({ success: false, code: 'login_required', error: RAW }));
 FloatingBall.busy = false; await FloatingBall.handleBallClick(ball);
-check('export reason', getMessage('failLoginRequired') || undefined);
-// 2) 没有 reason、只有 error → throw → catch
-ArticleExporter.exportMarkdown = async () => ({ success: false, error: RAW });
+check('export reason', getMessage('failLoginRequired'));
+// 2) 没有原因、只有原始错误
+reply(async () => ({ success: false, code: 'failed', error: RAW }));
 FloatingBall.busy = false; await FloatingBall.handleBallClick(ball);
-check('export result.error', 'Export failed. Refresh the Zhihu page and try again');
-// 3) exporter 直接抛错 → catch
-ArticleExporter.exportMarkdown = async () => { throw rawErr(); };
+check('export error', 'Export failed. Refresh the Zhihu page and try again');
+// 3) 后台没有应答
+reply(async () => { throw rawErr(); });
 FloatingBall.busy = false; await FloatingBall.handleBallClick(ball);
 check('export throw', 'Export failed. Refresh the Zhihu page and try again');
 // 4) copyMarkdown 的 catch：剪贴板写入抛原始错误

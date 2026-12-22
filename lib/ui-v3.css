@@ -878,3 +878,8 @@ kbd {
   font-variant-numeric: tabular-nums;
 }
 .mcp-pair-actions { display: flex; gap: 8px; margin-left: auto; }
+
+/* "Where notes go" settings card (save-panel.js) */
+.save-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+#row-saveFolder[data-state="ready"] .option-desc { color: var(--success); }
+#row-saveFolder[data-state="locked"] .option-desc { color: var(--warning); }

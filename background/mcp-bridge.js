@@ -228,36 +228,22 @@ export function createMcpBridge({
     heartbeatMs,
   });
 
-  async function saveExportToVault(exportData, wantImages = false) {
+  /**
+   * @param {{ filename: string, content: string, images: { filename: string, base64: string }[] }[]} notes
+   * @param {{ imageDir: string, folderName?: string }} options folderName：拆分导出时的子文件夹
+   */
+  function saveNotes(notes, { imageDir, folderName = '' }) {
     const baseSubdir = connection.getStatus().vaultSubdir;
-    if (Array.isArray(exportData?.splitFiles) && exportData.splitFiles.length > 0) {
-      const folder = normalizeVaultSubdir(exportData.folderName || '').subdir;
-      const subdir = [baseSubdir, folder].filter(Boolean).join('/');
-      return connection.saveToVault({
-        subdir,
-        files: exportData.splitFiles,
-        overwrite: false,
-      });
+    if (folderName) {
+      const subdir = [baseSubdir, normalizeVaultSubdir(folderName).subdir].filter(Boolean).join('/');
+      return connection.saveToVault({ subdir, files: notes, imageDir, overwrite: false });
     }
-    const packed = await packExportForMcp(exportData, wantImages);
-    const saved = await connection.saveToVault({
-      subdir: baseSubdir,
-      filename: packed.filename,
-      content: packed.content,
-      images: packed.images,
-      imageDir: packed.imageDir,
-      overwrite: false,
-    });
-    return {
-      ...saved,
-      failedImages: packed.failedImages,
-      keptImages: packed.keptImages,
-    };
+    return connection.saveToVault({ subdir: baseSubdir, ...notes[0], imageDir, overwrite: false });
   }
 
   return {
     ...connection,
     handleRpc,
-    saveExportToVault,
+    saveNotes,
   };
 }

@@ -29,8 +29,6 @@ export const OPTIONS_I18N = [
   ['.num-unit', 'optUnitItems'],
   ['.num-unit-votes', 'optUnitVotes'],
   ['.num-unit-comments', 'optUnitItems'],
-  ['#label-downloadImages', 'optDownloadImagesLabel'],
-  ['#desc-downloadImages', 'optDownloadImagesDesc'],
   ['#label-imageDir', 'optImageDirLabel'],
   ['#desc-imageDir', 'optImageDirDesc'],
   ['#label-includeComments', 'optIncludeCommentsLabel'],

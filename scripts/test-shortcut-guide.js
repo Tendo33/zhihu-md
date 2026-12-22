@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { parseHTML } from 'linkedom';
 import { shortcutGuide, detectBrowser } from '../lib/shortcut-guide.js';
+import { withExportPage } from './lib/popup-chrome.js';
 
 const UA = {
   chrome: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36',
@@ -52,6 +53,7 @@ async function renderPopup(ua, cmds) {
     commands: { getAll: async () => cmds },
     storage: { sync: { get: (d, cb) => cb(d) }, local: { get: async (d) => d, set: async () => {} } },
   };
+  withExportPage(globalThis.chrome);
   await import(`../popup/popup.js?case=${++n}`);
   for (let i = 0; i < 8; i++) await flush();
   return { document, created };

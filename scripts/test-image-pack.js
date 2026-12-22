@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { parseHTML } from 'linkedom';
 import { applyImageResults, extFromContentType, extFromMagic, imageFailText, withExt } from '../lib/image-pack.js';
+import { withExportPage } from './lib/popup-chrome.js';
 
 const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const JPG = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10]);
@@ -104,7 +105,8 @@ for (const f of linked) assert.ok(r.files.some((x) => x.filename === f), '没有
     ? { ok: false, status: 403 }
     : { ok: true, headers: { get: () => 'image/png' }, blob: async () => new Blob([PNG], { type: 'image/png' }) });
   await import('../background/background.js?zr09');
-  const res = await new Promise((done) => L.msg({ action: 'download', filename: 'a.md', content: md, images, downloadImages: true, title: 'a' }, {}, done));
+  globalThis.chrome.tabs.sendMessage = async () => ({ success: true, data: { filename: 'a.md', content: md, images } });
+  const res = await new Promise((done) => L.msg({ action: 'exportPage', tabId: 1, url: 'https://zhuanlan.zhihu.com/p/1', target: 'download', title: 'a' }, {}, done));
   assert.equal(res.success, true);
   assert.equal(res.failedImages, 1);
   const zip = Buffer.from(dlUrl.split(',')[1], 'base64').toString('latin1');
@@ -126,6 +128,7 @@ for (const f of linked) assert.ok(r.files.some((x) => x.filename === f), '没有
     downloads: { show() {} },
     storage: { sync: { get: (d, cb) => cb({ ...d, downloadImages: true }) }, local: { get: async (d) => ({ ...d, recentExports: [1, 2, 3].map((n) => ({ title: `t${n}`, ok: true, ts: Date.now() })) }), set: async () => {} } },
   };
+  withExportPage(globalThis.chrome);
   await import('../popup/popup.js?zr09');
   await flush();
   document.getElementById('export-btn').dispatchEvent(new window.Event('click'));

@@ -40,7 +40,8 @@
 - **Bulk Question Export** — Continues fetching answers through Zhihu's answer API using your current login (20 by default, up to 1000; numbers above 1000 count as 1000). Adds `truncated: true` and a popup notice if stopped early. Never bypasses login or paywalls, and skips comments.
 - **New Items Only for Collections & Columns** — Turn on **New only** in the popup and later exports skip everything you already exported, save just the new items, and show how many were added and skipped. The export history stays on your device.
 - **Formatting, Math & Author Metadata** — Preserves headings, lists, blockquotes, math as `$...$` / `$$...$$`, fenced code blocks with language detection, Markdown tables, link cards downgraded to plain links, and `author_url` for non-anonymous authors.
-- **Optional Image ZIP Bundling** — Enable "下载图片到本地" (Download images locally) to package column, answer, and question downloads into a ZIP with an image folder (defaults to `images/`, configurable in Settings) so offline archives stay intact.
+- **Local images** — Turn on "Save images locally" to keep images next to the note (folder defaults to `images/`, configurable); downloads become a ZIP.
+- **Save straight into your notes** — Pick your notes folder once in Settings; after that, **Save to …** writes the `.md` file and its images (in `images/`) there. If the browser withdraws access, one click in the popup restores it. Browsers that can't write to a folder, such as Firefox, can use **Save to Obsidian** instead (enter your vault name), with a ZIP download for images.
 - **Floating Ball, Clipboard & Recent Exports** — Draggable floating ball snaps to edges and remembers its position (can be disabled). Copy full pages or selected text from the popup, floating ball right-click, or context menu; recent exports in the popup reveal saved files in your file manager in one click.
 - **Agent / MCP Local Bridge (Optional, Zero Extra Permissions)** — Disabled by default; connects to loopback `ws://127.0.0.1:17389` with a Pairing Token. Use the unified [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp) router (`npx -y to-md-mcp`, manages Zhihu + arXiv + Journal in one MCP config) so Claude Code, Cursor, and Claude Desktop can read Zhihu pages or save directly to your Obsidian Vault.
 - **Local Processing, Zero Runtime Prompts** — No backend and no analytics. All conversion runs inside your browser; all permissions are granted once at install or update with zero runtime permission prompts. Supports light and dark themes.
@@ -196,7 +197,8 @@ Developer docs (Chinese): [Documentation Index](./docs/index.md) · [Architectur
 | --- | --- | --- |
 | 悬浮球 (floating button) | Show the floating ball | On |
 | 最多导出条数 (max items) | Limit for question pages and feeds. Max 1000; larger numbers count as 1000. 0 means no limit within the cap: as many answers as the question page lists, or scroll until no new cards on feeds, up to 1000 either way; files that stop early get `truncated: true` | 20 |
-| 下载图片到本地 (download images) | Bundle images into a ZIP for column, answer, and question downloads (folder defaults to `images/`, customizable); copy, feed, and hot exports keep remote images | Off |
+| 笔记文件夹 (notes folder) | Pick it once; the popup, floating ball and shortcut then write the `.md` and images there | Not set |
+| 图片存到本地 (save images locally) | Save images with the note, or pack them in a ZIP when downloading (folder defaults to `images/`); copy, feed, and hot exports keep online images | On for a folder, off for downloads |
 
 Settings live in `chrome.storage.sync` (synced with your browser account when browser sync is on); the ball position and recent exports live in `chrome.storage.local`.
 
@@ -211,7 +213,7 @@ Settings live in `chrome.storage.sync` (synced with your browser account when br
 | `offscreen` | Trigger local Blob downloads in Chrome / Edge so other extensions cannot reset exported filenames to `download.md` |
 | `storage` | Settings, ball position and recent exports |
 | `*.zhihu.com` | Run on Zhihu pages; call Zhihu's answer API for question pages |
-| `https://*.zhimg.com` | Zhihu's image CDN; download images when "download images" bundling is on |
+| `https://*.zhimg.com` | Zhihu's image CDN; download images when "Save images locally" is on |
 
 All permissions are granted once at install or update time; the extension never asks for confirmation or extra permissions while you use it.
 

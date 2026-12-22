@@ -26,7 +26,7 @@ The extension uses page data only to:
 - Read the article, answer, question list, feed items, or hot list items needed for the export you start
 - Request additional Zhihu answer records from `*.zhihu.com` when the current page does not already contain them
 - Convert that HTML into Markdown
-- Download the generated Markdown file, or a ZIP package when local image download is enabled
+- Save the generated Markdown and its images to the folder you chose, or download them as a file or ZIP
 - Copy the generated Markdown to your device clipboard when you choose Copy
 
 All of this processing happens locally in your browser.
@@ -45,7 +45,7 @@ The current extension manifest requests only these permissions:
 The extension also declares host access for:
 
 - `*://*.zhihu.com/*`: run the content script on Zhihu pages and request Zhihu answer data
-- `https://*.zhimg.com/*`: download images from Zhihu's image CDN, only when local image packaging is enabled and you start a download export
+- `https://*.zhimg.com/*`: download images from Zhihu's image CDN, only when images are saved locally and you start an export
 
 All of these permissions are required and granted once when you install or update the extension. The extension declares no optional permissions and never asks for confirmation or additional permissions while you use it. It does not request access to any other site.
 
@@ -69,9 +69,13 @@ These values are used only to preserve your preferences and UI state. We do not 
 
 ## 5. Image Download Mode
 
-If you enable "download images to local":
+**Notes folder**: if you choose a folder in Settings, the browser gives the extension access to that folder only. The extension keeps the browser's reference to it in its own local storage (IndexedDB), writes the notes and images you save into it, and does not read your existing notes or send anything about the folder anywhere. "Turn off" in Settings removes the reference; the browser can also withdraw access at any time.
 
-- The browser fetches image resources referenced by the Zhihu page so they can be packaged into a ZIP file
+**Export progress and results** (page address, title, saved file name, error code; never the article text) are kept on your device for the 20 most recent pages, so the popup can show them after it is reopened.
+
+If images are saved locally ("Save images locally"):
+
+- The browser fetches image resources referenced by the Zhihu page so they can be saved next to the note or packed into a ZIP file
 - Those requests are made directly from your browser runtime
 - We do not receive, proxy, or store those image files on our own infrastructure
 

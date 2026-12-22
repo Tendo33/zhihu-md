@@ -9,6 +9,7 @@ import { createLedgerRecorder } from '../lib/sync-ledger.js';
 import { createJobRunner } from '../lib/export-jobs.js';
 import { createMenus, handleMenuClick, openAndWait, showLinkFailure } from './context-menu.js';
 import { createBlobDownloader, downloadViaApi } from '../lib/blob-download.js';
+import { isExtensionPageSender } from '../lib/sender-guards.js';
 import { downloadImages } from './image-download.js';
 import { createMcpBridge } from './mcp-bridge.js';
 import { createPageExporter } from './page-exporter.js';
@@ -77,7 +78,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   } else if (message.action === 'mcpDecidePairing') {
     // 放行别的扩展等于交出密钥：只接受本扩展自己的页面，内容脚本不行
-    if (!String(sender?.url || '').startsWith(chrome.runtime.getURL(''))) return false;
+    if (!isExtensionPageSender(sender, chrome.runtime.id)) return false;
     mcpBridge.decidePairing(message.ids, message.approve === true);
     sendResponse({ success: true });
     return false;

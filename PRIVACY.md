@@ -1,6 +1,6 @@
 # Privacy Policy for Zhihu-md
 
-**Last Updated: December 12, 2026**
+**Last Updated: December 22, 2026**
 
 Zhihu-md ("we", "us", or "our") is a browser extension for exporting Zhihu content into Markdown files. This policy explains what the extension can access, how data is processed, and what is stored locally.
 
@@ -40,7 +40,7 @@ The current extension manifest requests only these permissions:
 - `contextMenus`: Add right-click menu items (export page, copy page, copy selection, open and export a Zhihu link)
 - `downloads`: Save generated Markdown files or ZIP packages to your device, and show a saved file in its folder when you ask
 - `offscreen` (Chrome / Edge): Open a hidden local extension page to trigger Blob downloads with their intended filenames so other extensions cannot reset exported filenames to `download.md` / `下载.md`
-- `storage`: Save extension settings such as floating button visibility, answer count limit, image download preference, image folder name, the floating button position, and the recent exports list
+- `storage`: Save extension settings such as floating button visibility, answer count limit, image download preference, image folder name, the floating button position, the recent exports list, and which collection and column items were already exported
 
 The extension also declares host access for:
 
@@ -59,8 +59,11 @@ The extension stores the following data through Chrome storage APIs:
 - `imageDir` (`chrome.storage.sync`; the folder name used for images inside a ZIP, default `images`. Only letters, numbers, `_`, `-` and `.` are kept)
 - `floatingBallPosition` (`chrome.storage.local`)
 - `recentExports` (`chrome.storage.local`): the most recent exports shown in the popup, up to 20 entries. Each entry has only the title (at most 200 characters), whether the export succeeded, and the time. No page content or link is stored. When a 21st entry is added the oldest is dropped; exporting the same title again keeps only the newest entry. It stays in your browser until you clear the extension's data or remove the extension, and it never leaves your browser. Because these titles and times record which Zhihu pages you exported, the store listing declares this as web history (stored only locally, latest 20 entries).
+- `incrementalSync` (`chrome.storage.sync`): whether the "New only" quick toggle is on
+- `syncLedger` (`chrome.storage.local`): for each collection or column you export, its id and title, the links (or ids) of the items already exported, and the time of the last export, so that "New only" can skip them. It is recorded for every collection or column export, whether or not "New only" is on. Up to 10,000 items per collection or column, 50 collections or columns, and 100,000 items in total. No page content is stored. Like the recent exports list, it records which Zhihu content you exported; it never leaves your browser and stays until you clear the extension's data or remove the extension
+- `syncLedgerPending` (`chrome.storage.local`): the same links for a download that has not finished yet; removed once the download completes or is cancelled
 
-Settings in `chrome.storage.sync` are synced with your browser account when browser sync is turned on. That is the browser's own sync feature: it carries these four settings only, never page content, and is not sent to the developer. The other values stay on this device.
+Settings in `chrome.storage.sync` are synced with your browser account when browser sync is turned on. That is the browser's own sync feature: it carries the settings marked `chrome.storage.sync` only, never page content, and is not sent to the developer. The other values stay on this device.
 
 These values are used only to preserve your preferences and UI state. We do not transmit them to our own servers.
 
@@ -97,7 +100,7 @@ The extension does not maintain cloud-side retention because it does not store y
 
 Data remains:
 
-- in your browser storage, if it is a saved setting or the recent exports list, until you clear the extension's data or remove the extension
+- in your browser storage, if it is a saved setting, the recent exports list or the record of exported collection and column items, until you clear the extension's data or remove the extension
 - on your local device, if it is a downloaded Markdown or ZIP file
 
 ## 8. Policy Updates

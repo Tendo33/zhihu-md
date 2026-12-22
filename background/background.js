@@ -90,6 +90,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       .then((status) => sendResponse({ success: true, status }))
       .catch((error) => sendResponse({ success: false, error: error?.message || 'Reconnect failed' }));
     return true;
+  } else if (message.action === 'mcpDecidePairing') {
+    // 放行别的扩展等于交出密钥：只接受本扩展自己的页面，内容脚本不行
+    if (!String(sender?.url || '').startsWith(chrome.runtime.getURL(''))) return false;
+    mcpBridge.decidePairing(message.ids, message.approve === true);
+    sendResponse({ success: true });
+    return false;
   } else if (message.action === 'mcpSaveToVault') {
     mcpBridge.saveExportToVault(message.data || message, Boolean(message.downloadImages))
       .then((result) => {

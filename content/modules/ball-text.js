@@ -9,6 +9,7 @@ const FAIL_KEY = {
   security_check: 'failSecurityCheck',
   login_required: 'failLoginRequired',
   not_loaded: 'failNotLoaded',
+  needs_refresh: 'failNeedsRefresh',
   no_new_items: 'failNoNewItems',
   incomplete_check: 'failIncompleteCheck',
   clipboard: 'failClipboard',

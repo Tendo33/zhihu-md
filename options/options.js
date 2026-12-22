@@ -13,15 +13,14 @@ import {
   renderFilename,
 } from '../lib/export-options.js';
 import {
-  DEFAULT_MCP_PORT,
   MCP_STORAGE_DEFAULTS,
   buildUnifiedMcpClientConfig,
-  generateMcpToken,
   normalizeMcpPort,
   normalizeMcpToken,
   resolveMcpTokenInput,
   normalizeVaultSubdir,
 } from '../lib/mcp-protocol.js';
+import { createMcpPanel, mcpStatusText } from '../lib/mcp-panel.js';
 import { applyI18n, msg } from '../lib/page-i18n.js';
 import { OPTIONS_I18N } from './i18n-map.js';
 
@@ -273,42 +272,30 @@ function saveImageDir() {
 }
 
 // --- MCP Local Bridge settings (stored in chrome.storage.local, never synced across devices) ---
+const uiLang = () => chrome.i18n?.getUILanguage?.() || 'zh-CN';
+
 function renderMcpStatus(status) {
   const st = status?.state || 'disabled';
-  const banner = document.getElementById('mcp-status-banner');
-  const titleEl = document.getElementById('mcp-status-title');
-  const descEl = document.getElementById('mcp-status-desc');
-  const dot = document.getElementById('sidebar-mcp-dot');
-  if (banner) banner.dataset.state = st;
-  if (dot) dot.dataset.state = st;
-  if (!titleEl || !descEl) return;
-
-  if (st === 'connected') {
-    titleEl.textContent = msg('optMcpStateConnected', '已连接到本机 MCP Server');
-    const vaultPart = status.vaultEnabled && status.vaultDirName
-      ? ` · ${msg('optMcpVaultLabel', '直存目录：$1', status.vaultDirName)}`
-      : '';
-    descEl.textContent = `ws://127.0.0.1:${status.port || DEFAULT_MCP_PORT}${vaultPart}`;
-  } else if (st === 'connecting') {
-    titleEl.textContent = msg('optMcpStateConnecting', '正在连接本机 MCP Server…');
-    descEl.textContent = `ws://127.0.0.1:${status.port || DEFAULT_MCP_PORT}`;
-  } else if (st === 'error') {
-    titleEl.textContent = msg('optMcpStateError', '未检测到本机 MCP Server');
-    descEl.textContent = status.lastError || msg('optMcpStateErrorDesc', '请确认已运行 npx -y to-md-mcp（或 to-md-mcp daemon），且端口与 Token 一致。');
-  } else {
-    titleEl.textContent = msg('optMcpStateDisabled', '未启用本地桥接');
-    descEl.textContent = msg('optMcpStateDisabledDesc', '仅在本机 127.0.0.1 通信，零额外浏览器权限');
-  }
+  const { title, desc } = mcpStatusText(status, uiLang());
+  document.getElementById('mcp-status-banner').dataset.state = st;
+  document.getElementById('sidebar-mcp-dot').dataset.state = st;
+  document.getElementById('mcp-status-title').textContent = title;
+  document.getElementById('mcp-status-desc').textContent = desc;
+  // 服务已经配好、只差配对时，再复制一份配置只会把密钥弄乱
+  const unpaired = status?.errorCode === 'token_mismatch' || status?.errorCode === 'token_missing';
+  document.getElementById('mcp-config-card').classList.toggle('hidden', unpaired);
+  document.getElementById('mcp-regen-token').classList.toggle('hidden', unpaired || st === 'connected');
 }
 
-function pollMcpStatus() {
-  if (!chrome.runtime?.sendMessage) return;
-  try {
-    Promise.resolve(chrome.runtime.sendMessage({ action: 'mcpGetStatus' }))
-      .then((res) => { if (res?.status) renderMcpStatus(res.status); })
-      .catch(() => {});
-  } catch { /* non-extension env */ }
-}
+const mcpPanel = createMcpPanel({
+  root: () => document.getElementById('mcp-pairing'),
+  lang: uiLang,
+  send: (action, extra) => Promise.resolve(chrome.runtime?.sendMessage?.({ action, ...extra })),
+  onStatus: renderMcpStatus,
+  onPaired: () => restoreMcpOptions(),
+  focusToken: () => { const input = document.getElementById('mcpToken'); input.focus(); input.select(); },
+  isVisible: () => !document.hidden && document.getElementById('panel-mcp').classList.contains('is-active'),
+});
 
 function saveMcpOptions({ regenToken = false } = {}) {
   if (!chrome.storage?.local?.set) return;
@@ -337,9 +324,9 @@ function saveMcpOptions({ regenToken = false } = {}) {
   }
 
   // 可粘贴 `npx to-md-mcp init` 生成的共享 Token；格式不对时保留原 Token 并提示
-  const { token, invalid: tokenInvalid } = resolveMcpTokenInput({ raw: tokenInput?.value, regen: regenToken, enabled });
+  const { token, invalid: tokenInvalid } = resolveMcpTokenInput({ raw: tokenInput?.value, regen: regenToken });
   const tokenNote = document.getElementById('note-mcpToken');
-  if (tokenNote) announceNote(tokenNote, tokenInvalid ? msg('optMcpTokenErr', 'Token 需为 16–128 位字母、数字、- 或 _，已保留原 Token。') : '');
+  if (tokenNote) announceNote(tokenNote, tokenInvalid ? msg('optMcpTokenErr', '密钥需为 16–128 位字母、数字、- 或 _，已保留原来的密钥。') : '');
   if (tokenInput) {
     tokenInput.classList.toggle('is-invalid', tokenInvalid);
     if (!tokenInvalid) tokenInput.value = token;
@@ -354,7 +341,7 @@ function saveMcpOptions({ regenToken = false } = {}) {
   }, () => {
     if (storageFailed()) { showStatus(saveFailedText(), true); return; }
     showStatus(savedText());
-    setTimeout(pollMcpStatus, 250);
+    setTimeout(mcpPanel.refresh, 250);
   });
 }
 
@@ -372,14 +359,9 @@ function restoreMcpOptions() {
     if (enabledEl) enabledEl.checked = Boolean(items.mcpEnabled);
     if (portEl) portEl.value = normalizeMcpPort(items.mcpPort).port;
     if (subdirEl) subdirEl.value = normalizeVaultSubdir(items.mcpVaultSubdir).subdir;
-    let token = items.mcpToken || '';
-    if (!token) {
-      token = generateMcpToken();
-      chrome.storage.local.set({ mcpToken: token });
-    }
-    if (tokenEl) tokenEl.value = token;
+    if (tokenEl) tokenEl.value = items.mcpToken || '';
     updateMcpConfigPreview();
-    pollMcpStatus();
+    mcpPanel.refresh();
   });
 }
 
@@ -448,7 +430,7 @@ function activateTab(tabName) {
   document.querySelectorAll('.panel').forEach((panel) => {
     panel.classList.toggle('is-active', panel.dataset.panel === target);
   });
-  if (target === 'mcp') pollMcpStatus();
+  if (target === 'mcp') mcpPanel.refresh();
   if (typeof requestAnimationFrame === 'function') {
     requestAnimationFrame(syncSegmentedIndicators);
   } else {
@@ -542,6 +524,8 @@ document.getElementById('mcp-copy-token')?.addEventListener('click', async () =>
   }
 });
 document.getElementById('mcp-copy-config')?.addEventListener('click', async () => {
+  // 还没有密钥就先生成一把：带占位符的配置粘贴过去也用不了
+  if (!document.getElementById('mcpToken')?.value.trim()) saveMcpOptions({ regenToken: true });
   const text = document.getElementById('mcp-config-json')?.textContent || '';
   if (!text) return;
   try {
@@ -551,12 +535,7 @@ document.getElementById('mcp-copy-config')?.addEventListener('click', async () =
     showStatus(msg('optCopyFailed', '无法写入剪贴板'), true);
   }
 });
-document.getElementById('mcp-reconnect-btn')?.addEventListener('click', () => {
-  if (!chrome.runtime?.sendMessage) return;
-  Promise.resolve(chrome.runtime.sendMessage({ action: 'mcpReconnect' }))
-    .then((res) => { if (res?.status) renderMcpStatus(res.status); })
-    .catch(() => {});
-});
+document.getElementById('mcp-reconnect-btn')?.addEventListener('click', mcpPanel.reconnect);
 
 function syncSegmentedIndicators() {
   document.querySelectorAll('.segmented').forEach((group) => {

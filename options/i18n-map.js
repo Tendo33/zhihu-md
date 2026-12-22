@@ -48,6 +48,7 @@ export const OPTIONS_I18N = [
   ['#mcp-reconnect-btn', 'optMcpReconnect'],
   ['#label-mcpEnabled', 'optMcpEnabledLabel'],
   ['#label-mcpPort', 'optMcpPortLabel'],
+  ['#desc-mcpPort', 'optMcpPortDesc'],
   ['#label-mcpVaultSubdir', 'optMcpVaultSubdirLabel'],
   ['#desc-mcpVaultSubdir', 'optMcpVaultSubdirDesc'],
   ['#desc-mcpEnabled', 'optMcpEnabledDesc'],

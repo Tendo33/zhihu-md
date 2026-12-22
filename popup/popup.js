@@ -14,6 +14,7 @@ import { POPUP_I18N } from './i18n-map.js';
 import { failText, partialHint, partialText, truncatedText, imageFailText, imageFailedKeptText, imageKeptText, imagePartialLine, keptReason, keptReasonSep, reasonColon, relativeTime } from './popup-text.js';
 import { applyThemePreference, estimateMarkdownStats, formatTokenCount } from '../lib/export-options.js';
 import { svgIcon } from '../lib/safe-dom.js';
+import { mcpStatusText } from '../lib/mcp-panel.js';
 import { splitFilename } from '../lib/filename-split.js';
 
 const Logger = createLogger('[Zhihu-MD Popup]');
@@ -213,6 +214,19 @@ function showNotReady(tab, text, showRefresh) {
   // 设计复验 S2：原因已在下方状态区提示框里显示（#info-text），按钮的描述不再重复同一句
   setExportActionsEnabled(false, msg('popHintNotReady', '暂不可导出，原因见下方提示'));
 }
+
+/** 页面加载中：不给刷新按钮，加载完自动重新检测 */
+let waitingTabId = null;
+function waitForPage(tab, text) {
+  showNotReady(tab, text, false);
+  waitingTabId = tab.id;
+}
+chrome.tabs.onUpdated?.addListener((tabId, info) => {
+  if (tabId !== waitingTabId || info.status !== 'complete') return;
+  waitingTabId = null;
+  hideAlerts();
+  detectPage();
+});
 
 /** popup 里主按钮就是「重试」，下一步写短一点（与样稿一致） */
 const popupHint = (reason) => (reason === 'security_check' ? msg('popHintSecurity', '在知乎页面完成验证后点「重试」') : '');
@@ -425,13 +439,7 @@ function refreshMcpStatus() {
           }
           setVaultFirst(vaultReady);
         }
-        const labels = {
-          connected: msg('popMcpConnected', 'MCP 已连接'),
-          connecting: msg('popMcpConnecting', 'MCP 连接中…'),
-          error: msg('popMcpError', 'MCP 未连接'),
-          disabled: msg('popMcpAria', 'Agent / MCP 桥接设置'),
-        };
-        const label = labels[st] || labels.disabled;
+        const label = `MCP · ${mcpStatusText(res?.status, chrome.i18n?.getUILanguage?.() || 'zh-CN').title}`;
         mcpPill.title = label;
         mcpPill.setAttribute('aria-label', label);
       })
@@ -466,6 +474,11 @@ async function init() {
   refreshMcpStatus();
   syncQuickToggles();
   renderRecent().catch(() => {});
+  await detectPage();
+}
+
+/** 判断当前标签页能不能导出；页面刷新或加载完后会再跑一次 */
+async function detectPage() {
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab || !tab.url) { showUnsupported(); return; }
@@ -494,9 +507,12 @@ async function init() {
       }
     } catch (msgError) {
       Logger.warn('getArticleInfo failed:', msgError);
-      const fb = describeLocalized(msgError, 'export');
-      if (fb.reason === 'not_loaded') showNotReady(tab, msg('popLoadingInfo', '页面还在加载，加载完即可导出'), true);
-      else showNotReady(tab, fb.text, true);
+      const [now = tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (now.status === 'loading') {
+        waitForPage(now, msg('popLoadingInfo', '页面还在加载，加载完即可导出'));
+        return;
+      }
+      showNotReady(tab, describeLocalized(msgError, 'export').text, true);
     }
   } catch (error) {
     Logger.error('Init Error:', error);
@@ -787,7 +803,9 @@ openBtn.addEventListener('click', openLastDownload);
 feedbackOpen.addEventListener('click', openLastDownload);
 refreshBtn.addEventListener('click', async () => {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (tab && tab.id) { chrome.tabs.reload(tab.id); window.close(); }
+  if (!tab || !tab.id) return;
+  waitForPage(tab, msg('popRefreshing', '正在刷新页面，完成后就能导出'));
+  await chrome.tabs.reload(tab.id);
 });
 
 export const __test = { get retryMode() { return retryMode; } };

@@ -249,12 +249,13 @@
           <div class="mcp-status-left">
             <span class="mcp-status-dot" aria-hidden="true"></span>
             <div>
-              <b id="mcp-status-title">未启用本地桥接</b>
-              <span id="mcp-status-desc">仅在本机 127.0.0.1 通信，零额外浏览器权限</span>
+              <b id="mcp-status-title"></b>
+              <span id="mcp-status-desc"></span>
             </div>
           </div>
           <button id="mcp-reconnect-btn" class="btn btn-secondary btn-xs" type="button">重新连接</button>
         </div>
+        <div class="mcp-pair hidden" id="mcp-pairing" role="status" aria-live="polite"></div>
 
         <div class="grp">
           <div class="option-item">
@@ -293,8 +294,8 @@
           <div class="option-item option-item--stack">
             <div class="option-row-top">
               <div class="option-content">
-                <label class="option-label" id="label-mcpToken" for="mcpToken">Pairing Token</label>
-                <div class="option-desc" id="desc-mcpToken">本机配对密钥，不跨设备同步。可直接粘贴 <code>npx to-md-mcp init</code> 生成的 Token；三款扩展填同一个，就能共用一份 MCP 配置。</div>
+                <label class="option-label" id="label-mcpToken" for="mcpToken">配对密钥</label>
+                <div class="option-desc" id="desc-mcpToken">只存在这台电脑上，不会同步。第一个扩展粘贴 <code>npx to-md-mcp init</code> 给出的密钥；其他扩展在已连接的扩展里点「允许」就行，不用粘贴。</div>
               </div>
               <div class="token-actions">
                 <input type="text" id="mcpToken" name="mcpToken" autocomplete="off" spellcheck="false" maxlength="128" class="field text-input token-input" aria-labelledby="label-mcpToken" aria-describedby="desc-mcpToken note-mcpToken">
@@ -306,7 +307,7 @@
           </div>
         </div>
 
-        <div class="grp code-card">
+        <div class="grp code-card" id="mcp-config-card">
           <div class="code-card-hd">
             <div>
               <b id="mcp-config-title">MCP 客户端配置（Claude Code / Cursor / Claude Desktop）</b>

@@ -848,3 +848,33 @@ kbd {
     transform: none;
   }
 }
+
+/* MCP pairing block: our code while waiting, or extensions asking to connect */
+.mcp-pair {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: -4px 0 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.mcp-pair.hidden { display: none; }
+.mcp-pair-head,
+.mcp-pair-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.mcp-pair-head > div { flex: 1 1 220px; min-width: 0; }
+.mcp-pair-head b { display: block; font-weight: 600; font-size: var(--fs-sm); color: var(--text); }
+.mcp-pair-head span { font-size: var(--fs-xs); line-height: 1.5; color: var(--text-2); }
+.mcp-pair-head + .mcp-pair-row { border-top: 1px solid var(--border); padding-top: 10px; }
+.mcp-pair-label { font-size: var(--fs-xs); color: var(--text-2); }
+.mcp-pair-code {
+  padding: 2px 8px;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font: 600 15px/1.5 var(--font-mono);
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+.mcp-pair-actions { display: flex; gap: 8px; margin-left: auto; }

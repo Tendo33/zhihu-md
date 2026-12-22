@@ -34,6 +34,7 @@
 能做什么
 • 专栏、回答一键导出：生成带 YAML 头信息（标题、作者、链接、时间）的 Markdown 文件。
 • 问题页批量导出：按顺序导出多个回答，默认 20 条，最多 1000 条。
+• 收藏夹和专栏只导新增：打开「只导新增」后，再次导出会跳过之前导出过的条目，并显示新增和跳过的条数。
 • 首页推荐、关注动态、热榜：整理成清单，热榜带排名和热度。
 • 格式完整：标题层级、列表、引用；公式转 $…$ / $$…$$；代码块保留并识别语言；表格转 Markdown。
 • 图片可打包：开启「下载图片到本地」后导出为 ZIP。图片文件夹默认是 images，可在设置里改名。
@@ -50,6 +51,7 @@
 隐私
 • 没有自己的服务器，没有统计或埋点。
 • 页面内容只在你的浏览器里转换，不上传给开发者或第三方。
+• 「只导新增」用来比对的导出记录只保存在本机。
 • 只处理你打开的页面；不绕过登录或付费限制，默认不抓评论区。
 
 同系列
@@ -69,6 +71,7 @@ Save the Zhihu content worth keeping as clean Markdown in one click — ready fo
 What it does
 • Articles and answers: one Markdown file with YAML front matter (title, author, link, date).
 • Question pages: export many answers in order — 20 by default, up to 1,000.
+• New items only: for collections and columns, turn on "New only" and later exports skip what you already exported, showing how many were added and skipped.
 • Home feed, Following and the hot list: saved as tidy lists; the hot list keeps rank and heat.
 • Formatting intact: headings, lists and quotes; math as $…$ / $$…$$; code blocks with language; tables as Markdown.
 • Bundle images: turn on "Download images" to get a ZIP. The image folder defaults to images and can be renamed in settings.
@@ -85,6 +88,7 @@ How to use
 Privacy
 • No servers of our own, no analytics.
 • Pages are converted in your browser and never uploaded to the developer or any third party.
+• The export history used by "New only" stays on your device.
 • Only the pages you open are processed; login and paywalls are never bypassed, and comments are not collected.
 
 Also in the series
@@ -98,7 +102,7 @@ Open source (MIT): github.com/Tendo33/zhihu-md
 
 ## 图片素材（中文，可直接上传）
 
-全部由真实扩展界面截取后合成，三款插件同一版式。生成方式：无界面 Chromium 加载 `dist/`，截取弹窗、设置页和页面内元素，导出的 Markdown 来自真实导出结果（知乎页面为演示页，内容不来自真实用户）。
+全部由真实扩展界面截取后合成，三款插件同一版式。生成方式：在浏览器里加载发布版界面，填入演示数据后截取弹窗和设置页；导出的 Markdown 来自真实导出结果（知乎页面为演示页，内容不来自真实用户）。
 
 | 文件 | 尺寸 | 内容 |
 | --- | --- | --- |
@@ -106,6 +110,7 @@ Open source (MIT): github.com/Tendo33/zhihu-md
 | `docs/store/screenshot-2.png` | 1280×800 | 公式、代码、表格原样保留（导出的 Markdown） |
 | `docs/store/screenshot-3.png` | 1280×800 | 按需导出，图片可打包（设置页） |
 | `docs/store/screenshot-4.png` | 1280×800 | 浅色、深色都顺眼（深色模式） |
+| `docs/store/screenshot-5.png` | 1280×800 | 收藏夹更新了，只导新增（演示收藏夹 + 弹窗） |
 | `docs/store/promo-small-440x280.png` | 440×280 | 小型宣传图块（必填） |
 | `docs/store/promo-marquee-1400x560.png` | 1400×560 | 顶部宣传图块（可选） |
 | `docs/store/description.zh.txt` | — | 中文详细说明，粘贴到「说明」 |

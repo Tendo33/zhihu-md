@@ -36,8 +36,9 @@
 
 ## Highlights
 
-- **Six Zhihu Page Types** — Exports column articles, single answers, question threads, home feed, Following feed, and Hot list—producing YAML front matter Markdown for articles and answers, and structured list documents for feeds and hot rankings.
+- **Nine Zhihu Page Types** — Exports column articles, single answers, question threads, ideas (pins), collections, column and author article lists, home feed, Following feed, and Hot list—producing YAML front matter Markdown for articles and answers, and structured list documents for feeds and hot rankings.
 - **Bulk Question Export** — Continues fetching answers through Zhihu's answer API using your current login (20 by default, up to 1000; numbers above 1000 count as 1000). Adds `truncated: true` and a popup notice if stopped early. Never bypasses login or paywalls, and skips comments.
+- **New Items Only for Collections & Columns** — Turn on **New only** in the popup and later exports skip everything you already exported, save just the new items, and show how many were added and skipped. The export history stays on your device.
 - **Formatting, Math & Author Metadata** — Preserves headings, lists, blockquotes, math as `$...$` / `$$...$$`, fenced code blocks with language detection, Markdown tables, link cards downgraded to plain links, and `author_url` for non-anonymous authors.
 - **Optional Image ZIP Bundling** — Enable "下载图片到本地" (Download images locally) to package column, answer, and question downloads into a ZIP with an image folder (defaults to `images/`, configurable in Settings) so offline archives stay intact.
 - **Floating Ball, Clipboard & Recent Exports** — Draggable floating ball snaps to edges and remembers its position (can be disabled). Copy full pages or selected text from the popup, floating ball right-click, or context menu; recent exports in the popup reveal saved files in your file manager in one click.

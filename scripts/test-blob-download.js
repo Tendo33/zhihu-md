@@ -305,8 +305,8 @@ class FakeFileReader {
   } });
   const res = await new Promise((done) => L.msg({ action: 'exportPage', tabId: 1, url: 'https://zhuanlan.zhihu.com/p/1', target: 'download' }, {}, done));
   assert.equal(res.success, true);
-  assert.equal(res.filename, 'readme.md_教程_with_images.zip');
-  assert.equal(dlOpts.filename, 'readme.md_教程_with_images.zip');
+  assert.equal(res.filename, 'readme.md_教程.zip');
+  assert.equal(dlOpts.filename, 'readme.md_教程.zip');
 }
 
 console.log('blob download tests passed');

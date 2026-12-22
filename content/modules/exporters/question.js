@@ -332,7 +332,7 @@ ${answer.content}
       const customTpl = exportOpts.filenameTemplate && exportOpts.filenameTemplate !== DEFAULT_FILENAME_TEMPLATE;
       const filename = customTpl
         ? renderFilename(exportOpts.filenameTemplate, { title, author: 'zhihu', type: 'question' })
-        : `${cleanFilename(title)}_多回答.md`;
+        : `${cleanFilename(title)} 多回答.md`;
 
       return {
         success: true,

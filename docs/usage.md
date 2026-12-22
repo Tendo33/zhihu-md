@@ -142,7 +142,7 @@
 ---
 title: "示例标题"
 url: "https://www.zhihu.com/question/..."
-author: "示例作者"
+authors: ["示例作者"]
 author_url: "https://www.zhihu.com/people/..."
 date: 2026-03-31
 created: "2025-12-01"

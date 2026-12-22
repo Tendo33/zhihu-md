@@ -123,7 +123,7 @@ for (const f of linked) assert.ok(r.files.some((x) => x.filename === f), '没有
   globalThis.window = window; globalThis.document = document;
   globalThis.chrome = {
     tabs: { query: async () => [{ id: 1, url: 'https://zhuanlan.zhihu.com/p/1', title: 'p' }], sendMessage: async (id, m) => (m.action === 'getArticleInfo' ? { success: true, data: { title: 'P', author: '' } } : { success: true, data: { filename: 'p.md', content: '#', images: [{ url: 'u', filename: 'f' }] } }), reload() {} },
-    runtime: { sendMessage: async () => ({ success: true, downloadId: 5, filename: 'p_with_images.zip', failedImages: 3 }), openOptionsPage() {}, getURL: (p) => p, getManifest: () => ({ version: '0' }) },
+    runtime: { sendMessage: async () => ({ success: true, downloadId: 5, filename: 'p.zip', failedImages: 3 }), openOptionsPage() {}, getURL: (p) => p, getManifest: () => ({ version: '0' }) },
     commands: { getAll: async () => [] },
     downloads: { show() {} },
     storage: { sync: { get: (d, cb) => cb({ ...d, downloadImages: true }) }, local: { get: async (d) => ({ ...d, recentExports: [1, 2, 3].map((n) => ({ title: `t${n}`, ok: true, ts: Date.now() })) }), set: async () => {} } },

@@ -23,7 +23,7 @@ async function boot(info, exportRes) {
   await flush();
   return document;
 }
-const rows = (d) => d.querySelectorAll('#recent-list .row').length;
+const rows = (d) => d.querySelectorAll('#recent-list .recent-row').length;
 
 const ok = await boot({ success: true, data: { title: 'T', author: 'A' } }, { success: false, error: '知乎安全验证：请完成验证后重试', reason: 'security_check' });
 assert.equal(rows(ok), 3, '正常 3 行');

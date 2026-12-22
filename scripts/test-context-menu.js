@@ -132,19 +132,22 @@ assert.equal(r.reason, 'unsupported');
 // 接线（审查建议 2）：background.js 在 onInstalled 里注册菜单、在顶层挂 onClicked 并分发；去掉任一处都失败
 {
   const L = {}; const on = (k) => ({ addListener: (f) => { (L[k] = L[k] || []).push(f); } });
-  const made = []; const msgs = [];
+  const made = []; const msgs = []; const opened = [];
   globalThis.chrome = {
-    runtime: { onMessage: on('msg'), onInstalled: on('installed'), lastError: null },
+    runtime: { onMessage: on('msg'), onInstalled: on('installed'), lastError: null, getURL: (p) => `chrome-extension://x/${p}` },
     commands: { onCommand: on('command') },
     contextMenus: { removeAll: (cb) => cb && cb(), create: (o) => made.push(o), onClicked: on('clicked') },
-    tabs: { sendMessage: async (id, m) => { msgs.push([id, m.action]); return { success: true }; }, query: async () => [], onUpdated: on('updated'), create: async () => ({ id: 1 }) },
-    downloads: { download: () => {} }, storage: { local: { get: async () => ({}), set: async () => {} } },
+    tabs: { sendMessage: async (id, m) => { msgs.push([id, m.action]); return { success: true }; }, query: async () => [], onUpdated: on('updated'), create: async ({ url }) => { opened.push(url); return { id: 1 }; } },
+    downloads: { download: () => {} }, storage: { local: { get: async () => ({}), set: async () => {}, remove: async () => {} }, sync: { get: async () => ({}) } },
   };
   await import('../background/background.js?wiring');
   assert.equal(made.length, 0, '加载时不应注册（应在 onInstalled 里）');
   assert.ok((L.installed || []).length >= 1, '需监听 onInstalled');
   for (const f of L.installed) await f({ reason: 'install' });
   assert.deepEqual(made.map((m) => m.id), ['zm-page-export', 'zm-page-copy', 'zm-selection-copy', 'zm-link-export'], 'onInstalled 注册 4 项');
+  assert.deepEqual(opened, ['chrome-extension://x/welcome/welcome.html'], '第一次安装打开引导');
+  for (const f of L.installed) await f({ reason: 'update' });
+  assert.equal(opened.length, 1, '更新时不打开引导');
   assert.equal((L.clicked || []).length, 1, '需在顶层挂 contextMenus.onClicked');
   L.clicked[0]({ menuItemId: 'zm-page-copy' }, { id: 42 });
   await new Promise((res) => setTimeout(res, 5));

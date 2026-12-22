@@ -43,7 +43,8 @@
 • 复制 Markdown：弹窗、悬浮球右键、右键菜单都能复制，也可以只复制选中的内容。
 • 页面悬浮球：可拖拽、靠边停靠、记住位置，可在设置里关闭。
 • 最近导出记录，刚保存的文件一键在文件夹中显示。
-• 跟随系统浅色 / 深色。
+• 首次安装有引导：打开示例页、导出、选好保存去处。
+• 中英文界面，跟随系统浅色 / 深色。
 
 怎么用
 1. 打开知乎的专栏文章、回答、问题、首页、关注或热榜页。
@@ -82,7 +83,8 @@ What it does
 • Copy Markdown from the popup, the floating ball (right-click) or the context menu — or copy just your selection.
 • Floating ball: drag it, dock it to an edge, it remembers where you left it; can be turned off.
 • Recent exports, with one click to show the file in its folder.
-• Follows your light or dark theme.
+• A short first-use guide: open a sample page, export it, choose where notes go.
+• English and Chinese interface; follows your light or dark theme.
 
 How to use
 1. Open a Zhihu article, answer, question, home feed, Following or hot list page.

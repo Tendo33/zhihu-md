@@ -1,6 +1,8 @@
 /**
- * 注入页面向用户的文字：走 chrome.i18n（_locales），取不到时回退到中文（与 zh_CN/messages.json 一致，测试会比对）。
+ * 注入页面向用户的文字：走 _locales（见 lib/locale.js），取不到时回退到中文（与 zh_CN/messages.json 一致，测试会比对）。
  */
+import { getMessage } from '../../lib/locale.js';
+
 export const ZH_FALLBACK = {
   ballTooltipIdle: "点击下载 · 右键复制",
   ballTooltipIdlePart1: "点击下载 ·",
@@ -51,9 +53,7 @@ const fill = (text, subs) => String(text).replace(/\$(\d)/g, (_, i) => String(su
 
 /** @param {string} key  @param {...(string|number)} subs  $1..$n 替换值 */
 export function t(key, ...subs) {
-  let msg;
-  try { msg = globalThis.chrome?.i18n?.getMessage?.(key, subs.map(String)) || ''; } catch { msg = ''; }
-  return msg || fill(ZH_FALLBACK[key] ?? key, subs);
+  return getMessage(key, subs) || fill(ZH_FALLBACK[key] ?? key, subs);
 }
 
 /** 带数量的条目：数量为 1 且有 `${key}One` 时用单数（英文 1 image / N images；中文两条相同） */

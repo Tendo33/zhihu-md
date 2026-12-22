@@ -3,7 +3,6 @@
  * 图片和失败原因复用悬浮球的 _locales 条目（ballImages* / fail*），部分导出、条数上限和相对时间用 pop* 条目。
  */
 import { msg } from '../lib/page-i18n.js';
-import { relativeTimeParts } from '../lib/recent-exports.js';
 import { t, tn } from '../content/modules/i18n.js';
 import { ballFailureText } from '../content/modules/ball-text.js';
 
@@ -42,14 +41,3 @@ export function imagePartialLine(failed, kept) {
 export const keptReason = () => t('ballImagesKeptReason');
 export const keptReasonSep = () => t('ballReasonSep');
 export const reasonColon = () => msg('popReasonColon', '：');
-
-export function relativeTime(ts, now = Date.now()) {
-  const { unit, n } = relativeTimeParts(ts, now);
-  switch (unit) {
-    case 'now': return msg('popTimeNow', '刚刚');
-    case 'minutes': return msg('popTimeMinutes', '$1 分钟前', n);
-    case 'hours': return msg('popTimeHours', '$1 小时前', n);
-    case 'yesterday': return msg('popTimeYesterday', '昨天');
-    default: return msg('popTimeDays', '$1 天前', n);
-  }
-}

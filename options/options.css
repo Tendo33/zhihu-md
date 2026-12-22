@@ -619,6 +619,7 @@ body.opt-body {
 @media (max-width: 760px) {
   .opt-shell {
     grid-template-columns: minmax(0, 1fr);
+    align-content: start;
     gap: 18px;
     padding: 16px 14px 36px;
   }

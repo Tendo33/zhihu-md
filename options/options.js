@@ -21,7 +21,10 @@ import {
   normalizeVaultSubdir,
 } from '../lib/mcp-protocol.js';
 import { createMcpPanel, mcpStatusText } from '../lib/mcp-panel.js';
+import { loadSaveOptions, saveSaveOptions } from '../lib/save-options.js';
 import { createSavePanel } from '../lib/save-panel.js';
+import { createResetCard, createSettingsTabs } from '../lib/settings-page.js';
+import { LANGUAGE_KEY, applyLanguage, loadLocale, normalizeLanguage, uiLanguage } from '../lib/locale.js';
 import { applyI18n, msg } from '../lib/page-i18n.js';
 import { OPTIONS_I18N } from './i18n-map.js';
 
@@ -262,26 +265,21 @@ function saveImageDir() {
 }
 
 // --- MCP Local Bridge settings (stored in chrome.storage.local, never synced across devices) ---
-const uiLang = () => chrome.i18n?.getUILanguage?.() || 'zh-CN';
 
-// 「保存去处」用三个插件共用的卡片；图片开关沿用本插件原来的设置名 downloadImages
 const savePanel = createSavePanel({
   root: () => document.getElementById('save-panel'),
-  lang: uiLang,
+  lang: uiLanguage,
   example: 'Inbox/Zhihu',
-  load: async () => {
-    const { downloadImages, ...rest } = await chrome.storage.sync.get(['downloadImages', 'obsidianVault', 'obsidianFolder']);
-    return { ...rest, saveImages: downloadImages };
-  },
-  save: async ({ saveImages, ...rest }) => {
-    await chrome.storage.sync.set({ ...rest, ...(saveImages === undefined ? {} : { downloadImages: saveImages }) });
+  load: loadSaveOptions,
+  save: async (patch) => {
+    await saveSaveOptions(patch);
     showStatus(savedText());
   },
 });
 
 function renderMcpStatus(status) {
   const st = status?.state || 'disabled';
-  const { title, desc } = mcpStatusText(status, uiLang());
+  const { title, desc } = mcpStatusText(status, uiLanguage());
   document.getElementById('mcp-status-banner').dataset.state = st;
   document.getElementById('sidebar-mcp-dot').dataset.state = st;
   document.getElementById('mcp-status-title').textContent = title;
@@ -294,12 +292,12 @@ function renderMcpStatus(status) {
 
 const mcpPanel = createMcpPanel({
   root: () => document.getElementById('mcp-pairing'),
-  lang: uiLang,
+  lang: uiLanguage,
   send: (action, extra) => Promise.resolve(chrome.runtime?.sendMessage?.({ action, ...extra })),
   onStatus: renderMcpStatus,
   onPaired: () => restoreMcpOptions(),
   focusToken: () => { const input = document.getElementById('mcpToken'); input.focus(); input.select(); },
-  isVisible: () => !document.hidden && document.getElementById('panel-mcp').classList.contains('is-active'),
+  isVisible: () => !document.hidden && document.getElementById('panel-advanced').classList.contains('is-active'),
 });
 
 function saveMcpOptions({ regenToken = false } = {}) {
@@ -376,6 +374,7 @@ function restoreOptions() {
     themePreference: 'auto',
     maxAnswerCount: 20,
     imageDir: DEFAULT_IMAGE_DIR,
+    [LANGUAGE_KEY]: 'auto',
     ...DEFAULT_EXPORT_OPTIONS,
   }, (items) => {
     if (storageFailed()) return;
@@ -384,6 +383,8 @@ function restoreOptions() {
     const themePref = applyThemePreference(items.themePreference);
     const themeRadio = document.querySelector(`input[name="themePreference"][value="${themePref}"]`);
     if (themeRadio) themeRadio.checked = true;
+    const languageRadio = document.querySelector(`input[name="language"][value="${normalizeLanguage(items[LANGUAGE_KEY])}"]`);
+    if (languageRadio) languageRadio.checked = true;
     document.getElementById('maxAnswerCount').value = capAnswerCount(items.maxAnswerCount);
     const minVoteEl = document.getElementById('minVoteCount');
     if (minVoteEl) minVoteEl.value = normalizeMinVoteCount(items.minVoteCount);
@@ -401,7 +402,7 @@ function restoreOptions() {
     const radio = document.querySelector(`input[name="frontMatterStyle"][value="${style}"]`);
     if (radio) radio.checked = true;
 
-      syncCommentsState();
+    syncCommentsState();
     updateLivePreviews();
     syncSegmentedIndicators();
 
@@ -420,61 +421,31 @@ function restoreOptions() {
   if (document.getElementById('save-panel')) savePanel.render().catch((e) => Logger.warn('保存去处没能显示', e && e.message));
 }
 
-// --- Sidebar tab switching + WAI-ARIA keyboard nav + hash deep-linking ---
-function activateTab(tabName) {
-  const valid = ['general', 'export', 'mcp', 'about'];
-  const target = valid.includes(tabName) ? tabName : 'general';
-  document.querySelectorAll('.nav-item').forEach((btn) => {
-    const active = btn.dataset.tab === target;
-    btn.classList.toggle('is-active', active);
-    btn.setAttribute('aria-selected', active ? 'true' : 'false');
-    btn.setAttribute('tabindex', active ? '0' : '-1');
-  });
-  document.querySelectorAll('.panel').forEach((panel) => {
-    panel.classList.toggle('is-active', panel.dataset.panel === target);
-  });
-  if (target === 'mcp') mcpPanel.refresh();
-  if (typeof requestAnimationFrame === 'function') {
-    requestAnimationFrame(syncSegmentedIndicators);
-  } else {
-    syncSegmentedIndicators();
-  }
-}
+// --- Sidebar tabs ---
+createSettingsTabs({
+  onShow: (tab) => {
+    if (tab === 'advanced') mcpPanel.refresh();
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(syncSegmentedIndicators);
+    else syncSegmentedIndicators();
+  },
+});
 
-const navTabs = Array.from(document.querySelectorAll('.nav-item'));
-navTabs.forEach((btn, idx) => {
-  btn.addEventListener('click', () => {
-    const tab = btn.dataset.tab;
-    activateTab(tab);
-    try { history.replaceState(null, '', `#${tab}`); } catch { /* ignore */ }
-  });
-  btn.addEventListener('keydown', (e) => {
-    let nextIdx = -1;
-    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') nextIdx = (idx + 1) % navTabs.length;
-    else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') nextIdx = (idx - 1 + navTabs.length) % navTabs.length;
-    else if (e.key === 'Home') nextIdx = 0;
-    else if (e.key === 'End') nextIdx = navTabs.length - 1;
-    if (nextIdx >= 0) {
-      e.preventDefault();
-      const targetBtn = navTabs[nextIdx];
-      activateTab(targetBtn.dataset.tab);
-      targetBtn.focus();
-      try { history.replaceState(null, '', `#${targetBtn.dataset.tab}`); } catch { /* ignore */ }
+// Event bindings
+if (document.readyState === 'interactive' || document.readyState === 'complete') restoreOptions();
+else document.addEventListener('DOMContentLoaded', restoreOptions);
+document.querySelectorAll('input[name="language"]').forEach((r) => {
+  r.addEventListener('change', async () => {
+    try {
+      await applyLanguage(r.value); // 写进 storage.local 后，loadLocale 的 onChange 会重画页面文字
+      await chrome.storage.sync.set({ [LANGUAGE_KEY]: r.value });
+      showStatus(savedText());
+    } catch (e) {
+      Logger.warn('界面语言没能换成', e && e.message);
+      showStatus(saveFailedText(), true);
     }
   });
 });
-
-function initHashTab() {
-  const hash = String(globalThis.window?.location?.hash || '').replace(/^#/, '');
-  if (hash) activateTab(hash);
-}
-if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-  window.addEventListener('hashchange', initHashTab);
-}
-initHashTab();
-
-// Event bindings
-document.addEventListener('DOMContentLoaded', restoreOptions);
+document.getElementById('open-guide')?.addEventListener('click', () => chrome.tabs.create({ url: chrome.runtime.getURL('welcome/welcome.html') }));
 document.getElementById('showFloatingBall')?.addEventListener('change', saveOptions);
 document.querySelectorAll('input[name="themePreference"]').forEach((r) => {
   r.addEventListener('change', saveOptions);
@@ -567,7 +538,31 @@ function initSegmentedIndicators() {
   document.addEventListener('DOMContentLoaded', () => setTimeout(syncSegmentedIndicators, 0));
 }
 
-applyI18n(OPTIONS_I18N);
+/** 恢复默认：只动格式、页面和高级选项；保存去处、配对密钥和导出记录留着 */
+async function resetOptions() {
+  await chrome.storage.sync.remove([
+    'showFloatingBall', 'themePreference', 'maxAnswerCount', 'imageDir', LANGUAGE_KEY, ...Object.keys(DEFAULT_EXPORT_OPTIONS),
+  ]);
+  await applyLanguage('auto');
+  imageDirDirty = false;
+  setImageDirFeedback('', true);
+  restoreOptions();
+}
+const resetCard = createResetCard({ root: () => document.getElementById('reset-card'), lang: uiLanguage, reset: resetOptions, onDone: (text) => showStatus(text) });
+
+function renderTexts() {
+  applyI18n(OPTIONS_I18N);
+  if (document.getElementById('reset-card')) resetCard.render();
+}
+loadLocale({
+  onChange: () => {
+    renderTexts();
+    savePanel.render().catch(() => {});
+    mcpPanel.rerender();
+    mcpPanel.refresh();
+    syncSegmentedIndicators();
+  },
+}).then(renderTexts);
 updateLivePreviews();
 updateMcpConfigPreview();
 initSegmentedIndicators();

@@ -29,6 +29,7 @@ assert.equal(relativeTime(now - 3 * 3600000, now), '3 小时前');
 assert.equal(relativeTime(new Date(2026, 9, 27, 23, 0).getTime(), now), '昨天');
 assert.equal(relativeTime(new Date(2026, 9, 25, 10, 0).getTime(), now), '3 天前');
 assert.equal(relativeTime(now + 9999, now), '刚刚', '时钟回拨不出负数');
+assert.deepEqual([now, now - 5 * 60e3, now - 2 * 3600e3, now - 24 * 3600e3, now - 5 * 24 * 3600e3].map((ts) => relativeTime(ts, now, 'en')), ['Just now', '5 min ago', '2 h ago', 'Yesterday', '5 d ago']);
 
 assert.equal(titleFromFilename('zhihu/如何评价X-张三.md'), '如何评价X-张三');
 assert.equal(titleFromFilename('a_with_images.zip'), 'a');

@@ -8,10 +8,12 @@ import { checkUrlType } from '../lib/page-detector.js';
 import { copyTextLater } from '../lib/clipboard.js';
 import { describeFailure, ExportFailure } from '../lib/failure-text.js';
 import { shortcutGuide } from '../lib/shortcut-guide.js';
-import { RECENT_KEY, clearRecent } from '../lib/recent-exports.js';
+import { createRecentList } from '../lib/recent-exports.js';
+import { uiLanguage as uiLang } from '../lib/locale.js';
 import { applyI18n, msg } from '../lib/page-i18n.js';
+import { bindDiagnostics } from '../lib/diagnostics.js';
 import { POPUP_I18N } from './i18n-map.js';
-import { failText, partialHint, partialText, truncatedText, imageFailText, imageFailedKeptText, imageKeptText, imagePartialLine, keptReason, keptReasonSep, reasonColon, relativeTime } from './popup-text.js';
+import { failText, partialHint, partialText, truncatedText, imageFailText, imageFailedKeptText, imageKeptText, imagePartialLine, keptReason, keptReasonSep, reasonColon } from './popup-text.js';
 import { applyThemePreference, estimateMarkdownStats, formatTokenCount } from '../lib/export-options.js';
 import { svgIcon } from '../lib/safe-dom.js';
 import { mcpStatusText } from '../lib/mcp-panel.js';
@@ -56,7 +58,7 @@ const copyLabel = copyBtn.querySelector('.label');
 const vaultLabel = vaultBtn.querySelector('.label');
 const settingsLink = $('feedback-settings');
 
-// 文字走 _locales（chrome.i18n），取不到时回退中文（与 zh_CN/messages.json 一致）
+// 文字走 _locales，取不到时回退中文（与 zh_CN/messages.json 一致）
 const PRIMARY = msg('popExport', '导出 Markdown');
 const COPY = msg('popCopy', '复制 Markdown');
 const TYPE_LABEL = {
@@ -83,7 +85,9 @@ let savedImages; // 用户自己设过「图片存到本地」没有
 let ownRequest = false; // 正在等本弹窗发起的导出：结果由它自己显示，不看后台登记的
 let runningBtn = null;
 const JOB_SHOWN_MS = 10 * 60 * 1000;
-const uiLang = () => chrome.i18n?.getUILanguage?.() || 'zh-CN';
+/** 屏幕上这次失败的情况，给「复制诊断信息」用 */
+let failure = {};
+let startedAt = 0;
 const shared = (key, vars) => saveText(uiLang())(key, vars);
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -222,7 +226,9 @@ function showUnsupported(desc) {
 }
 
 /** 内容脚本还没就绪：info alert，按钮置灰，可刷新 */
-function showNotReady(tab, text, showRefresh) {
+function showNotReady(tab, text, showRefresh, code) {
+  $('info-diag').classList.toggle('hidden', !code);
+  if (code) failure = { page: checkUrlType(tab.url)?.pageType, code, route: 'detect' };
   articleTitle.textContent = (tab && tab.title) || msg('popBadgePage', '知乎页面');
   articleTitle.setAttribute('title', articleTitle.textContent); // 单行省略：title 写完整标题
   updateStatus('idle', msg('popStatusUnavailable', '不可用'));
@@ -268,6 +274,7 @@ function setFeedbackTone(tone) {
   const warn = tone === 'warn';
   if (!warn && feedbackOpen) feedbackOpen.classList.add('hidden');
   settingsLink.classList.add('hidden');
+  $('feedback-diag').classList.toggle('hidden', warn);
   actionFeedback.className = `alert ${warn ? 'warn' : 'err'}${actionFeedback.classList.contains('hidden') ? ' hidden' : ''}`;
   actionFeedback.setAttribute('role', warn ? 'status' : 'alert');
   const icon = svgIcon(warn ? 'warn' : 'alert');
@@ -356,45 +363,8 @@ function setRecentRows(n) {
   renderRecent().catch(() => {});
 }
 
-async function renderRecent() {
-  if (!chrome.storage || !chrome.storage.local) return;
-  const got = await chrome.storage.local.get({ [RECENT_KEY]: [] });
-  const items = (got[RECENT_KEY] || []).slice(0, recentRows);
-  const box = $('recent');
-  const list = $('recent-list');
-  list.textContent = '';
-  if (!items.length) { box.classList.add('hidden'); return; }
-  const now = Date.now();
-  for (const it of items) {
-    const row = document.createElement('div');
-    row.className = 'row';
-    const b = document.createElement('span');
-    b.className = `badge ${it.ok ? 'ok' : 'err'}`;
-    b.setAttribute('aria-label', it.ok ? msg('popOk', '成功') : msg('popFailed', '失败'));
-    b.setAttribute('role', 'img');
-    b.append(svgIcon(it.ok ? 'check' : 'alert'));
-    const n = document.createElement('span');
-    n.className = 'n';
-    n.textContent = it.title;
-    n.title = it.title;
-    const t = document.createElement('small');
-    t.textContent = relativeTime(it.ts, now);
-    row.append(b, n, t);
-    // 有文件就让它可点：在系统文件管理器里定位刚保存的 .md / .zip
-    if (it.downloadId != null && chrome.downloads && chrome.downloads.show) {
-      const open = document.createElement('button');
-      open.type = 'button';
-      open.className = 'row-open';
-      open.title = msg('popShowInFolder', '在文件夹中显示');
-      open.setAttribute('aria-label', msg('popShowInFolderNamed', '在文件夹中显示：$1', it.title));
-      open.append(svgIcon('folder'));
-      open.addEventListener('click', () => chrome.downloads.show(it.downloadId));
-      row.append(open);
-    }
-    list.append(row);
-  }
-  box.classList.remove('hidden');
-}
+const recentList = createRecentList({ root: $('recent'), lang: uiLang, rows: () => recentRows });
+const renderRecent = () => recentList.render();
 
 // Z3-03：快捷键没注册上（被其他扩展/浏览器占用）时给出「去设置」引导
 function renderShortcut(cmds) {
@@ -487,6 +457,7 @@ async function loadTarget() {
     mcpStatus = (await chrome.runtime.sendMessage({ action: 'mcpGetStatus' }))?.status || null;
   } catch { /* 后台还没起来 */ }
   mcpPill.dataset.state = mcpStatus?.state || 'disabled';
+  mcpPill.classList.toggle('hidden', mcpPill.dataset.state === 'disabled'); // 没开 MCP 的人不需要看到它
   const label = `MCP · ${mcpStatusText(mcpStatus, uiLang()).title}`;
   mcpPill.title = label;
   mcpPill.setAttribute('aria-label', label);
@@ -524,6 +495,7 @@ async function init() {
   $('quick-obsidian-label').textContent = shared('properties');
   $('quick-obsidian').title = shared('propertiesTitle');
   settingsLink.textContent = shared('openSettings');
+  for (const id of ['feedback-diag', 'info-diag']) bindDiagnostics($(id), uiLang, () => ({ app: 'zhihu-md', ...failure }));
   renderFooter();
   syncQuickToggles();
   renderRecent().catch(() => {});
@@ -567,7 +539,8 @@ async function detectPage() {
         waitForPage(now, msg('popLoadingInfo', '页面还在加载，加载完即可导出'));
         return;
       }
-      showNotReady(tab, describeLocalized(msgError, 'export').text, true);
+      const { text, reason } = describeLocalized(msgError, 'export');
+      showNotReady(tab, text, true, msgError?.reason || reason);
     }
   } catch (error) {
     Logger.error('Init Error:', error);
@@ -585,6 +558,7 @@ async function requestExport(btn, to, options = {}) {
   showActionFeedback(null);
   setRetry(null);
   setRunning(btn);
+  startedAt = Date.now();
   ownRequest = true;
   let res;
   try {
@@ -633,7 +607,7 @@ function renderJob(job) {
   if (job.state === 'paused') { showPaused(job.result); return; }
   if (Date.now() - job.finishedAt > JOB_SHOWN_MS) return;
   if (job.state === 'done') showExported(job.result);
-  else showExportFailure({ ...job.error, error: job.error.message }, () => (target.kind ? handleSave() : handleExport()));
+  else showExportFailure({ ...job.error, error: job.error.message, route: job.target, ms: job.finishedAt - job.startedAt }, () => (target.kind ? handleSave() : handleExport()));
 }
 
 /** 收藏夹、专栏停在半路：说明原因，主按钮变成「继续」 */
@@ -686,6 +660,7 @@ function showExported(res) {
     setStatusText($('info-more'), both ? cutShort : '');
     $('info-more').classList.toggle('hidden', !both);
     refreshBtn.classList.add('hidden');
+    $('info-diag').classList.add('hidden');
     actionInfo.classList.remove('hidden');
     // 提示行越多，最近导出留的行越少，保证 320 宽不出内滚动；只有「没取完」一条时给 2 行
     setRecentRows(both ? 1 : imageIssue ? (kept > 0 ? 1 : 2) : 2);
@@ -701,11 +676,12 @@ function showExported(res) {
   renderRecent().catch(() => {});
 }
 
-function showExportFailure({ code, error, folder }, retry) {
+function showExportFailure({ code, error, folder, route = target.kind || 'download', ms = Date.now() - startedAt }, retry) {
   const parts = saveErrorText(uiLang(), code, folder);
-  const failure = parts ? { reason: code, parts } : describeLocalized({ reason: code, message: error }, 'export');
-  showActionFeedback(failure);
-  if (failure.reason === 'no_new_items') {
+  const shown = parts ? { reason: code, parts } : describeLocalized({ reason: code, message: error }, 'export');
+  failure = { page: currentPageType, code: code || shown.reason, route, ms };
+  showActionFeedback(shown);
+  if (shown.reason === 'no_new_items') {
     // 没有新增不是故障：琥珀提示，不把主按钮变成「重试」
     updateStatus('warn', msg('popStatusDone', '已完成'));
     setFeedbackTone('warn');
@@ -724,6 +700,7 @@ function handleObsidianSave() {
   showActionFeedback(null);
   setRetry(null);
   setRunning(vaultBtn);
+  startedAt = Date.now();
   let data = null;
   const copied = copyTextLater(async () => {
     const response = await safeSendMessage(currentTab.id, { action: 'exportMarkdown', downloadImages: false, ...(batch.active ? { options: { maxAnswerCount: batch.value() } } : {}) });
@@ -762,6 +739,7 @@ function handleCopy() {
   setExportActionsEnabled(false, msg('popHintCopying', '正在复制'));
   copyLabel.textContent = msg('popCopying', '正在复制…');
   let copiedContent = '';
+  startedAt = Date.now();
   const pending = copyTextLater(async () => {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     const response = await safeSendMessage(tab.id, { action: 'exportMarkdown', downloadImages: false, ...(batch.active ? { options: { maxAnswerCount: batch.value() } } : {}) });
@@ -777,7 +755,10 @@ function handleCopy() {
     Logger.error('Copy Error:', error);
     copyLabel.textContent = COPY;
     updateStatus('err', msg('popFailed', '失败'));
-    showActionFeedback(describeLocalized(error, 'copy'));
+    const shown = describeLocalized(error, 'copy');
+    failure = { page: currentPageType, code: error?.reason || shown.reason, route: 'copy', ms: Date.now() - startedAt };
+    showActionFeedback(shown);
+    setRetry(handleCopy);
   }).finally(() => {
     setExportActionsEnabled(true);
     setTimeout(() => {
@@ -851,12 +832,6 @@ exportBtn.addEventListener('click', () => runPrimary(exportBtn, handleExport));
 vaultBtn.addEventListener('click', () => runPrimary(vaultBtn, handleSave));
 settingsLink.addEventListener('click', () => settingsBtn.click());
 copyBtn.addEventListener('click', handleCopy);
-const recentClearBtn = $('recent-clear');
-if (recentClearBtn) {
-  recentClearBtn.addEventListener('click', () => {
-    clearRecent(chrome.storage).then(renderRecent).catch(() => {});
-  });
-}
 function openLastDownload() {
   if (lastDownloadId != null && chrome.downloads && chrome.downloads.show) chrome.downloads.show(lastDownloadId);
 }

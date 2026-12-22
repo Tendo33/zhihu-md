@@ -39,7 +39,7 @@ async function runPopup(bg, data = {}) {
   globalThis.window = window; globalThis.document = document;
   globalThis.chrome = {
     tabs: { query: async () => [{ id: 1, url: 'https://zhuanlan.zhihu.com/p/1', title: 'p' }], sendMessage: async (id, m) => (m.action === 'getArticleInfo' ? { success: true, data: { title: 'P', author: '' } } : { success: true, data: { filename: 'p.md', content: '#', images: [{ url: 'u', filename: 'f' }], ...data } }), reload() {} },
-    runtime: { sendMessage: async () => ({ success: true, downloadId: 5, filename: 'p_with_images.zip', ...bg }), openOptionsPage() {}, getURL: (p) => p, getManifest: () => ({ version: '0' }) },
+    runtime: { sendMessage: async () => ({ success: true, downloadId: 5, filename: 'p.zip', ...bg }), openOptionsPage() {}, getURL: (p) => p, getManifest: () => ({ version: '0' }) },
     commands: { getAll: async () => [] },
     downloads: { show() {} },
     storage: { sync: { get: (d, cb) => cb({ ...d, downloadImages: true }) }, local: { get: async (d) => ({ ...d, recentExports: [] }), set: async () => {} } },

@@ -17,7 +17,7 @@ const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
 {
   const css = read('popup/popup.css');
   assert.match(read('lib/ui-v3.css'), /--hit-min:\s*32px/);
-  assert.match(css, /\.row-open\s*\{[^}]*width:\s*(?:30|32)px;\s*height:\s*(?:30|32)px;/, 'row-open 命中区');
+  assert.match(read('lib/ui-v3.css'), /\.row-open\s*\{[^}]*width:\s*(?:30|32)px;\s*height:\s*(?:30|32)px;/, 'row-open 命中区');
   assert.match(css, /\.btn-open\s*\{[^}]*width:\s*28px;/, '图标按钮 28 宽，不挤已保存的文件名');
   const doc = parseHTML(read('popup/popup.html')).document;
   for (const id of ['open-btn', 'feedback-open']) {

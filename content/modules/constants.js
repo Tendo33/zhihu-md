@@ -3,6 +3,8 @@
  * Shared constants and selectors for content scripts
  */
 
+import { sanitizeFilenameSegment } from '../../lib/export-options.js';
+
 const CONSTANTS = {
   SELECTORS: {
     COLUMN_CONTAINER: ['.Post-RichText', '.RichText.ztext.Post-RichText', 'article .RichText.ztext', '[data-za-detail-view-name="Article"] .RichText'],
@@ -55,15 +57,7 @@ function querySelectorAny(parent, selectors) {
  * @returns {string}
  */
 function cleanFilename(title) {
-  const cleaned = String(title || 'zhihu-article')
-    // eslint-disable-next-line no-control-regex -- 文件名里去掉控制字符是本意
-    .replace(/[\u0000-\u001f\u007f]/g, '')
-    .replace(/[/\\:*?"<>|]/g, '_')  // Replace illegal chars
-    .replace(/\s+/g, '_')            // Replace spaces
-    .replace(/_+/g, '_')             // Collapse multiple underscores
-    .replace(/^_|_$/g, '')           // Trim underscores
-    .substring(0, 100);              // Limit length
-  return cleaned || 'zhihu-article';
+  return sanitizeFilenameSegment(title) || 'zhihu-article';
 }
 
 /**

@@ -14,7 +14,7 @@
         <h1>Zhihu to Markdown</h1>
       </div>
       <div class="hd-actions">
-        <button id="mcp-pill" class="mcp-pill" type="button" title="Agent / MCP 桥接设置" aria-label="Agent / MCP 桥接设置">
+        <button id="mcp-pill" class="mcp-pill hidden" type="button" title="Agent / MCP 桥接设置" aria-label="Agent / MCP 桥接设置">
           <span class="mcp-dot" aria-hidden="true"></span>
           <span class="mcp-label">MCP</span>
         </button>
@@ -92,7 +92,7 @@
         <div id="action-feedback" class="alert err hidden" role="alert">
           <svg id="feedback-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16v.5"/></svg>
           <div><b id="feedback-title"></b><span id="feedback-hint"></span><span id="feedback-img" class="img-sub hidden"></span></div>
-          <div class="x"><button id="feedback-settings" class="btn btn-ghost btn-xs hidden" type="button"></button><button id="feedback-open" class="btn btn-ghost btn-xs btn-open hidden" type="button" aria-label="在文件夹中显示" title="在文件夹中显示"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg></button></div>
+          <div class="x"><button id="feedback-settings" class="btn btn-ghost btn-xs hidden" type="button"></button><button id="feedback-diag" class="btn btn-ghost btn-xs hidden" type="button"></button><button id="feedback-open" class="btn btn-ghost btn-xs btn-open hidden" type="button" aria-label="在文件夹中显示" title="在文件夹中显示"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg></button></div>
         </div>
         <div id="action-ok" class="alert ok hidden" role="status">
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5L20 7"/></svg>
@@ -102,14 +102,11 @@
         <div id="action-info" class="alert info hidden" role="status">
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 8v.5"/></svg>
           <div><span id="info-text">页面还在加载，加载完即可导出</span><span id="info-more" class="img-sub hidden"></span><span id="info-kept" class="sr-only hidden"></span></div>
-          <div class="x"><button id="refresh-btn" class="btn btn-ghost btn-xs hidden" type="button">刷新页面</button></div>
+          <div class="x"><button id="refresh-btn" class="btn btn-ghost btn-xs hidden" type="button">刷新页面</button><button id="info-diag" class="btn btn-ghost btn-xs hidden" type="button"></button></div>
         </div>
       </div>
 
-      <div id="recent" class="recent hidden">
-        <div class="sec-h"><span>最近导出</span><button id="recent-clear" class="btn btn-ghost btn-xs" type="button">清除</button></div>
-        <div id="recent-list" class="card list"></div>
-      </div>
+      <div id="recent" class="hidden"></div>
     </main>
 
     <footer class="ft">

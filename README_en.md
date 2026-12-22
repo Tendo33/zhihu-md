@@ -124,7 +124,7 @@ Open `chrome://extensions`, enable Developer mode, click **Load unpacked**, and 
 
 <img src="docs/screenshots/settings.png" alt="Settings page" width="760" />
 
-<sub><strong>Settings page</strong> — bulk export limit, upvote filter, per-item split, and local image ZIP bundling</sub>
+<sub><strong>Settings page</strong> — pick your notes folder once, then save notes and images in one click</sub>
 
 </div>
 
@@ -196,10 +196,13 @@ Developer docs (Chinese): [Documentation Index](./docs/index.md) · [Architectur
 
 | Setting | Description | Default |
 | --- | --- | --- |
-| 悬浮球 (floating button) | Show the floating ball | On |
-| 最多导出条数 (max items) | Limit for question pages and feeds. Max 1000; larger numbers count as 1000. 0 means no limit within the cap: as many answers as the question page lists, or scroll until no new cards on feeds, up to 1000 either way; files that stop early get `truncated: true` | 20 |
-| 笔记文件夹 (notes folder) | Pick it once; the popup, floating ball and shortcut then write the `.md` and images there | Not set |
-| 图片存到本地 (save images locally) | Save images with the note, or pack them in a ZIP when downloading (folder defaults to `images/`); copy, feed, and hot exports keep online images | On for a folder, off for downloads |
+| Floating ball | Show the floating ball | On |
+| Max items | Limit for question pages and feeds. Max 1000; larger numbers count as 1000. 0 means no limit within the cap: as many answers as the question page lists, or scroll until no new cards on feeds, up to 1000 either way; files that stop early get `truncated: true` | 20 |
+| Notes folder | Pick it once; the popup, floating ball and shortcut then write the `.md` and images there | Not set |
+| Language | Follow browser / 中文 / English | Follow browser |
+| Save images locally | Save images with the note, or pack them in a ZIP when downloading (folder defaults to `images/`); copy, feed, and hot exports keep online images | On for a folder, off for downloads |
+
+"Restore defaults" resets options only; it keeps your notes folder, Obsidian vault, pairing key and export history. After a failed export, "Copy diagnostics" in the popup copies only the extension version, page type, error code, route and duration.
 
 Settings live in `chrome.storage.sync` (synced with your browser account when browser sync is on); the ball position and recent exports live in `chrome.storage.local`.
 

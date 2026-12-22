@@ -12,6 +12,7 @@ import { createBlobDownloader } from './blob-download.js';
 import { downloadImages } from './image-download.js';
 import { createMcpBridge } from './mcp-bridge.js';
 import { createPageExporter } from './page-exporter.js';
+import { LANGUAGE_KEY, applyLanguage, loadLocale } from '../lib/locale.js';
 import { createCollectionJob } from './collection-job.js';
 import { collectionStore } from './collection-store.js';
 
@@ -97,7 +98,6 @@ export async function triggerExportInTab(tab) {
 
 // Round 3 C-3：右键菜单
 if (chrome.contextMenus) {
-  chrome.runtime.onInstalled.addListener(() => createMenus(chrome.contextMenus));
   chrome.contextMenus.onClicked.addListener((info, tab) => {
     handleMenuClick(info, tab, {
       tabs: chrome.tabs,
@@ -107,3 +107,20 @@ if (chrome.contextMenus) {
       .catch((e) => Logger.warn('右键菜单操作未送达', e && e.message));
   });
 }
+
+// 界面语言：安装、更新和浏览器启动时按设置备好文字；改了语言，右键菜单跟着换
+loadLocale({ onChange: () => chrome.contextMenus && createMenus(chrome.contextMenus) });
+async function prepareLanguage() {
+  try {
+    const { [LANGUAGE_KEY]: choice } = await chrome.storage.sync.get(LANGUAGE_KEY);
+    await applyLanguage(choice);
+  } catch (e) {
+    Logger.warn('界面语言没能准备好', e && e.message);
+  }
+}
+chrome.runtime.onInstalled.addListener(async ({ reason }) => {
+  await prepareLanguage();
+  if (chrome.contextMenus) createMenus(chrome.contextMenus);
+  if (reason === 'install') chrome.tabs.create({ url: chrome.runtime.getURL('welcome/welcome.html') });
+});
+chrome.runtime.onStartup?.addListener(prepareLanguage);

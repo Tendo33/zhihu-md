@@ -10,6 +10,7 @@ const FAIL_KEY = {
   login_required: 'failLoginRequired',
   not_loaded: 'failNotLoaded',
   no_new_items: 'failNoNewItems',
+  incomplete_check: 'failIncompleteCheck',
   clipboard: 'failClipboard',
 };
 

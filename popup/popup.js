@@ -621,6 +621,7 @@ async function handleExport() {
       // 没有新增不是故障：琥珀提示，不把主按钮变成「重试」
       updateStatus('warn', msg('popStatusDone', '已完成'));
       setFeedbackTone('warn');
+      setRetry(false); // 按钮文字从「正在导出…」恢复
     } else {
       setRetry(true);
     }

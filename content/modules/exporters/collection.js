@@ -11,7 +11,7 @@ import {
   sanitizeFilenameSegment,
 } from '../../../lib/export-options.js';
 import { FAILURE_MESSAGES, failureResult } from '../../../lib/failure-reason.js';
-import { filterNewItems, ledgerItemKey, ledgerSource, readLedgerEntry } from '../../../lib/sync-ledger.js';
+import { MAX_KEYS_PER_SOURCE, filterNewItems, ledgerItemKey, ledgerSource, readLedgerEntry } from '../../../lib/sync-ledger.js';
 import { parseHtmlInert } from '../../../lib/safe-dom.js';
 import { CONSTANTS, normalizeUrl } from '../constants.js';
 import { createTurndownService, tidyMarkdown } from '../turndown-rules.js';
@@ -28,6 +28,9 @@ import {
 } from '../zhihu-dom.js';
 
 const UNLIMITED_CAP = 1000;
+const MAX_PAGES = 50;
+// 增量导出要翻过已导出的条目才能看到后面的新条目，页数上限按账本容量（每页 20 条）放宽
+const MAX_INCREMENTAL_PAGES = MAX_KEYS_PER_SOURCE / 20;
 
 function localDate(d = new Date()) {
   const pad = (n) => String(n).padStart(2, '0');
@@ -54,7 +57,8 @@ export async function fetchCollectionOrColumnItems({ kind, id, targetCount, fetc
   // 「只导新增」：已导出过的条目边翻页边跳过、不占条数上限，否则新条目一多就会被截掉且永远补不回来
   let skipped = 0;
 
-  while (items.length < targetCount && url && pages < 50) {
+  const maxPages = isKnown ? MAX_INCREMENTAL_PAGES : MAX_PAGES;
+  while (items.length < targetCount && url && pages < maxPages) {
     if (seenUrls.has(url)) break;
     seenUrls.add(url);
     pages += 1;
@@ -287,6 +291,7 @@ export const CollectionExporter = {
       const incrementalOn = overrides.incrementalSync === true && Boolean(source);
       let known = null;
       let skippedKnown = 0;
+      let scannedToEnd = false;
       if (incrementalOn) {
         const entry = await readLedgerEntry(globalThis.chrome?.storage?.local, source);
         known = new Set(Array.isArray(entry?.keys) ? entry.keys : []);
@@ -301,6 +306,7 @@ export const CollectionExporter = {
         });
         items = apiResult.items;
         skippedKnown = apiResult.skipped || 0;
+        scannedToEnd = apiResult.isEnd;
         if (apiResult.failedPage > 0 && items.length > 0) {
           partial = { exported: items.length, total: targetCount, failedPage: apiResult.failedPage };
         } else if (!apiResult.isEnd && items.length >= targetCount) {
@@ -310,16 +316,19 @@ export const CollectionExporter = {
 
       // API 只是把旧条目全跳过了，不算失败，也不该退回 DOM 再导一遍
       if (items.length === 0 && skippedKnown === 0) {
-        items = extractDomItems(document, targetCount);
+        // 增量时先过滤再截断，否则已导出的条目会占掉上限、挤掉页面上的新条目
+        items = extractDomItems(document, known ? Infinity : targetCount);
         if (known) {
           const { fresh, skipped } = filterNewItems(items, { keys: [...known] });
-          items = fresh;
+          items = fresh.slice(0, targetCount);
           skippedKnown += skipped;
         }
       }
 
       if (incrementalOn && items.length === 0 && skippedKnown > 0) {
-        return { success: false, reason: 'no_new_items', error: FAILURE_MESSAGES.no_new_items };
+        // 只有翻到底才能说「没有新内容」；请求中途失败或到了页数上限时，后面可能还有
+        const reason = scannedToEnd ? 'no_new_items' : 'incomplete_check';
+        return { success: false, reason, error: FAILURE_MESSAGES[reason] };
       }
 
       if (items.length === 0) {

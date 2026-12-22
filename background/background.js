@@ -6,7 +6,7 @@
 import { createLogger } from '../lib/logger.js';
 import { createZipWithImages, createZipWithFiles } from '../lib/zip.js';
 import { recordRecent, titleFromFilename } from '../lib/recent-exports.js';
-import { commitLedger, waitForDownload } from '../lib/sync-ledger.js';
+import { createLedgerRecorder } from '../lib/sync-ledger.js';
 import { applyImageResults, DEFAULT_IMAGE_DIR, normalizeImageDir, normalizeImageUrl } from '../lib/image-pack.js';
 import { createMenus, handleMenuClick, openAndWait, showLinkFailure } from './context-menu.js';
 import { createBlobDownloader } from './blob-download.js';
@@ -14,6 +14,12 @@ import { createMcpBridge } from './mcp-bridge.js';
 
 const Logger = createLogger('[Zhihu-MD Background]');
 const downloader = createBlobDownloader({ logger: Logger });
+const ledgerRecorder = createLedgerRecorder({
+  area: chrome.storage?.local,
+  downloads: chrome.downloads,
+  onError: (e) => Logger.warn('记录已导出条目失败', e),
+});
+ledgerRecorder.resume();
 const mcpBridge = createMcpBridge({
   logger: Logger,
   openAndWaitFn: (props) => openAndWait(chrome.tabs, props),
@@ -106,27 +112,7 @@ function remember(message, ok, info) {
   const downloadId = info && info.downloadId != null ? info.downloadId : undefined;
   recordRecent(chrome.storage, { title, ok, downloadId }).catch((e) => Logger.warn('记录最近导出失败', e));
   // 「只导新增」：文件真正保存成功后才记账，失败或取消的导出下次还会再导
-  if (ok && message.syncCommit) commitAfterSave(message.syncCommit, downloadId);
-}
-
-// 账本是整对象读改写，串行提交，避免两次导出同时完成时后写覆盖先写
-let ledgerQueue = Promise.resolve();
-function enqueueLedgerCommit(commit) {
-  ledgerQueue = ledgerQueue
-    .then(() => commitLedger(chrome.storage.local, commit))
-    .catch((e) => Logger.warn('记录已导出条目失败', e));
-  return ledgerQueue;
-}
-
-/** 有下载 id 时等下载真正完成再记账（另存为对话框里取消、磁盘写失败都不记）；直存 Vault 没有 id，已经保存成功 */
-function commitAfterSave(commit, downloadId) {
-  if (downloadId == null) {
-    enqueueLedgerCommit(commit);
-    return;
-  }
-  waitForDownload(chrome.downloads, downloadId).then((state) => {
-    if (state !== 'interrupted') enqueueLedgerCommit(commit);
-  });
+  if (ok && message.syncCommit) ledgerRecorder.record(message.syncCommit, downloadId);
 }
 
 /**

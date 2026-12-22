@@ -1,17 +1,19 @@
 // 「只导新增」账本 lib/sync-ledger.js：过滤已导出条目、合并顺序、单来源与来源数上限
 import assert from 'node:assert/strict';
 import { parseHTML } from 'linkedom';
-import { CollectionExporter } from '../content/modules/exporters/collection.js';
+import { CollectionExporter, fetchCollectionOrColumnItems } from '../content/modules/exporters/collection.js';
 import {
   LEDGER_KEY,
   MAX_KEYS_PER_SOURCE,
   MAX_SOURCES,
+  MAX_TOTAL_KEYS,
+  PENDING_KEY,
   commitLedger,
+  createLedgerRecorder,
   filterNewItems,
   ledgerItemKey,
   ledgerSource,
   readLedgerEntry,
-  waitForDownload,
 } from '../lib/sync-ledger.js';
 
 function fakeArea(initial = {}) {
@@ -132,36 +134,107 @@ assert.equal(ledgerItemKey({}), '');
   const second = await CollectionExporter.exportCollection('collection', { incrementalSync: true, maxAnswerCount: 2 });
   assert.deepEqual(second.data.syncCommit.keys, ['https://zhuanlan.zhihu.com/p/14']);
   assert.deepEqual(second.data.incremental, { added: 1, skipped: 4 });
+
+  // 第二页请求失败：后面可能还有新条目，不能说「没有新内容」
+  feed = [article(10), article(11)];
+  globalThis.fetch = async (url) => (url.includes('offset=0')
+    ? { ok: true, json: async () => ({ data: feed, paging: { is_end: false, next: 'https://www.zhihu.com/api/v4/collections/555/items?offset=20' } }) }
+    : { ok: false });
+  const cut = await CollectionExporter.exportCollection('collection', { incrementalSync: true });
+  assert.equal(cut.reason, 'incomplete_check');
+
+  // 接口失败退回页面：先过滤再截断，已导出的 10、11 不能挤掉页面上的 15
+  globalThis.fetch = async () => ({ ok: false });
+  for (const n of [10, 11, 15]) {
+    const el = document.createElement('div');
+    el.className = 'ContentItem';
+    el.innerHTML = `<h2 class="ContentItem-title"><a href="https://zhuanlan.zhihu.com/p/${n}">文章${n}</a></h2><div class="RichText">正文</div>`;
+    document.body.appendChild(el);
+  }
+  const dom = await CollectionExporter.exportCollection('collection', { incrementalSync: true, maxAnswerCount: 2 });
+  assert.deepEqual(dom.data.syncCommit.keys, ['https://zhuanlan.zhihu.com/p/15']);
   delete globalThis.chrome;
 }
 
-// 下载结束才记账：complete / interrupted / 监听前已结束 / 没有 downloads API
+// 前 1000 条都导出过时，仍能翻到第 1001 条
 {
-  const fakeDownloads = (initialState) => {
-    const listeners = new Set();
+  const total = 1005;
+  const fetchImpl = async (url) => {
+    const offset = Number(new URL(url).searchParams.get('offset'));
+    const data = Array.from({ length: Math.min(20, total - offset) }, (_, i) => ({ id: offset + i + 1, type: 'article' }));
+    return { ok: true, json: async () => ({ data, paging: { is_end: offset + 20 >= total, next: `https://www.zhihu.com/x?offset=${offset + 20}` } }) };
+  };
+  const isKnown = (key) => Number(key.split('/').pop()) <= 1000;
+  const res = await fetchCollectionOrColumnItems({ kind: 'collection', id: '1', targetCount: 20, fetchImpl, isKnown });
+  assert.equal(res.items.length, 5);
+  assert.equal(res.skipped, 1000);
+  assert.equal(res.isEnd, true);
+}
+
+// 总条数超上限时丢最久没同步的来源
+{
+  const keys = Array.from({ length: MAX_KEYS_PER_SOURCE }, (_, i) => `k${i}`);
+  const ledger = {};
+  const n = MAX_TOTAL_KEYS / MAX_KEYS_PER_SOURCE;
+  for (let i = 0; i < n; i += 1) ledger[`collection:${i}`] = { keys, lastSyncAt: 1000 + i };
+  const area = fakeArea({ [LEDGER_KEY]: ledger });
+  await commitLedger(area, { source: 'column:new', keys: ['y'] }, 5000);
+  assert.ok(!area.data[LEDGER_KEY]['collection:0']);
+  assert.ok(area.data[LEDGER_KEY]['collection:1']);
+}
+
+// 读取失败时不能写回，否则会清掉其他来源的记录
+{
+  for (const get of [async () => { throw new Error('read failed'); }, (_defaults, cb) => cb(undefined)]) {
+    let writes = 0;
+    await assert.rejects(commitLedger({ get, set: async () => { writes += 1; } }, { source: 's', keys: ['a'] }));
+    assert.equal(writes, 0);
+  }
+}
+
+// 下载完成才记账；后台中途被停掉后能补记
+{
+  const fakeDownloads = (states) => {
+    const listeners = [];
     return {
-      listeners,
-      onChanged: { addListener: (f) => listeners.add(f), removeListener: (f) => listeners.delete(f) },
-      search: async () => [{ id: 7, state: initialState }],
-      fire(delta) { [...listeners].forEach((f) => f(delta)); },
+      onChanged: { addListener: (f) => listeners.push(f) },
+      search: async ({ id }) => (states[id] ? [{ id, state: states[id] }] : []),
+      fire(id, current) { listeners.forEach((f) => f({ id, state: { current } })); },
     };
   };
-  const live = fakeDownloads('in_progress');
-  const pending = waitForDownload(live, 7);
-  await new Promise((r) => setTimeout(r, 0));
-  live.fire({ id: 8, state: { current: 'complete' } });
-  live.fire({ id: 7, state: { current: 'complete' } });
-  assert.equal(await pending, 'complete');
-  assert.equal(live.listeners.size, 0, '结束后摘掉监听');
+  const tick = () => new Promise((r) => setTimeout(r, 5));
+  const commit = (k) => ({ source: 'collection:1', keys: [k] });
+  const keysOf = (area) => area.data[LEDGER_KEY]?.['collection:1']?.keys || [];
 
-  const cancelled = fakeDownloads('in_progress');
-  const p2 = waitForDownload(cancelled, 7);
-  await new Promise((r) => setTimeout(r, 0));
-  cancelled.fire({ id: 7, state: { current: 'interrupted' } });
-  assert.equal(await p2, 'interrupted');
+  const area = fakeArea();
+  const states = { 7: 'in_progress', 8: 'in_progress', 9: 'complete' };
+  const downloads = fakeDownloads(states);
+  const recorder = createLedgerRecorder({ area, downloads });
+  await recorder.record(commit('a'), 7);
+  assert.deepEqual(keysOf(area), [], '下载没结束前不记账');
+  downloads.fire(7, 'complete');
+  await tick();
+  assert.deepEqual(keysOf(area), ['a']);
+  await recorder.record(commit('b'), 8);
+  downloads.fire(8, 'interrupted');
+  await tick();
+  assert.deepEqual(keysOf(area), ['a'], '取消的下载不记账');
+  await recorder.record(commit('c'), 9);
+  assert.deepEqual(keysOf(area), ['c', 'a'], '落盘前已经下完');
+  await recorder.record(commit('d'));
+  assert.deepEqual(keysOf(area), ['d', 'c', 'a'], '直存 Vault 直接记账');
+  assert.deepEqual(area.data[PENDING_KEY], {});
 
-  assert.equal(await waitForDownload(fakeDownloads('complete'), 7), 'complete');
-  assert.equal(await waitForDownload(undefined, 7), 'unknown');
+  states[10] = 'in_progress';
+  states[11] = 'in_progress';
+  await recorder.record(commit('e'), 10);
+  await recorder.record(commit('f'), 11);
+  states[10] = 'complete';
+  delete states[11];
+  await createLedgerRecorder({ area, downloads: fakeDownloads(states) }).resume();
+  assert.deepEqual(keysOf(area), ['e', 'd', 'c', 'a'], '重启后补记已完成的，查不到的不记');
+  assert.deepEqual(area.data[PENDING_KEY], {});
 }
 
 console.log('test-sync-ledger: ok');
+

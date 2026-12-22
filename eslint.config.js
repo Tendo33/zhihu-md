@@ -5,7 +5,6 @@ import eslintComments from '@eslint-community/eslint-plugin-eslint-comments';
 const NODE_FILES = [
   'scripts/**/*.js',
   'scripts/**/*.mjs',
-  'mcp/**/*.js',
   'tools/**/*.mjs',
 ];
 

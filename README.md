@@ -40,7 +40,7 @@
 - **问题页与列表分页批量拉取** — 通过知乎接口继续向后补取未展开回答或收藏夹/专栏条目，默认 20 条，最高支持 1000 条（填更大数值按 1000 条算）；提前截断时自动写入 `truncated: true` 并在弹窗提示调整方式。不绕过登录或付费限制。
 - **收藏夹与专栏只导新增** — 打开弹窗里的「只导新增」后，再次导出会跳过之前导出过的条目，只保存新内容，并显示新增与跳过的条数；导出记录只存在本机。
 - **输出定制与可选热评** — 支持自定义文件名模板（`{title}` / `{author}` / `{date}` / `{type}`）与 **标准 / Obsidian** 两套 YAML Front Matter 预设（实时预览）；单篇导出支持可选附带按热度排序的精选热评（默认关闭）。
-- **Agent / MCP 本地桥接** — 内置零新增权限的本地 WebSocket 桥接（`ws://127.0.0.1:17389` + Pairing Token 鉴权），推荐使用统一路由包 [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp)（`npx -y to-md-mcp`，一条配置同时接管知乎/arXiv/期刊三插件，零 clone 接入），也支持单独运行仓库内 `node mcp/bin.js`（[`mcp/README.md`](./mcp/README.md)），让 Claude Code、Cursor、Claude Desktop 直接复用浏览器登录态读取知乎内容或直存 Obsidian Vault。
+- **Agent / MCP 本地桥接** — 内置零新增权限的本地 WebSocket 桥接（`ws://127.0.0.1:17389` + Pairing Token 鉴权），使用统一路由包 [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp)（`npx -y to-md-mcp`，一条配置同时接管知乎/arXiv/期刊三插件，零 clone 接入），让 Claude Code、Cursor、Claude Desktop 直接复用浏览器登录态读取知乎内容或直存 Obsidian Vault。
 - **排版、公式与图片保留** — 完整保留标题层级、列表、引用、LaTeX 公式（`$...$` / `$$...$$`）、代码块与语言标记、Markdown 表格、作者主页 `author_url`；开启「下载图片到本地」后打包为含自定义图片目录（默认 `images/`）的 ZIP。
 - **v3 现代化界面与零运行时弹窗** — Linear / Raycast 风格弹窗（内置快捷选项胶囊与 MCP 状态指示）、双栏侧边设置页与精修悬浮球，浅色/深色均满足 WCAG AA 对比度；无后端、无统计埋点，所有权限安装时一次授予。
 
@@ -160,6 +160,14 @@ flowchart LR
 > **零服务器与隐私保证**：扩展没有自己的服务器，也没有统计或埋点。页面内容只在你的浏览器本地转换，不上传给开发者或第三方，仅访问知乎及（开启打包图片时的）知乎图床 `zhimg.com`。详见下方「隐私边界」与 [PRIVACY.md](./PRIVACY.md)。
 
 ---
+
+### 从仓库内 `mcp/` 迁移
+
+仓库自带的 `mcp/bin.js` 已删除，能力全部由 [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp) 提供，不需要再克隆仓库：
+
+1. 把 AI 客户端配置里的 `"command": "node", "args": ["…/zhihu-md/mcp/bin.js"]` 换成 `"command": "npx", "args": ["-y", "to-md-mcp"]`。
+2. 原来的 `ZHIHU_MD_PORT` / `ZHIHU_MD_TOKEN` 环境变量继续有效，扩展里的密钥不用改。
+3. 工具名去掉了前缀：`zhihu_save_url` → `save_url`，`zhihu_read_url` → `read_url`，`zhihu_save_active_tab` → `save_active_tab`，`zhihu_batch_save` → `batch_save`，`zhihu_convert_html` → `convert_offline`（`html` 改叫 `content`，并加 `format: "zhihu_html"`），`zhihu_bridge_status` → `bridge_status`。
 
 ## 参考文档
 

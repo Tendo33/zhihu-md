@@ -42,7 +42,7 @@
 - **Formatting, Math & Author Metadata** — Preserves headings, lists, blockquotes, math as `$...$` / `$$...$$`, fenced code blocks with language detection, Markdown tables, link cards downgraded to plain links, and `author_url` for non-anonymous authors.
 - **Optional Image ZIP Bundling** — Enable "下载图片到本地" (Download images locally) to package column, answer, and question downloads into a ZIP with an image folder (defaults to `images/`, configurable in Settings) so offline archives stay intact.
 - **Floating Ball, Clipboard & Recent Exports** — Draggable floating ball snaps to edges and remembers its position (can be disabled). Copy full pages or selected text from the popup, floating ball right-click, or context menu; recent exports in the popup reveal saved files in your file manager in one click.
-- **Agent / MCP Local Bridge (Optional, Zero Extra Permissions)** — Disabled by default; connects to loopback `ws://127.0.0.1:17389` with a Pairing Token. Use the unified [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp) router (`npx -y to-md-mcp`, manages Zhihu + arXiv + Journal in one MCP config) or run `node mcp/bin.js` standalone ([`mcp/README.md`](./mcp/README.md)) so Claude Code, Cursor, and Claude Desktop can read Zhihu pages or save directly to your Obsidian Vault.
+- **Agent / MCP Local Bridge (Optional, Zero Extra Permissions)** — Disabled by default; connects to loopback `ws://127.0.0.1:17389` with a Pairing Token. Use the unified [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp) router (`npx -y to-md-mcp`, manages Zhihu + arXiv + Journal in one MCP config) so Claude Code, Cursor, and Claude Desktop can read Zhihu pages or save directly to your Obsidian Vault.
 - **Local Processing, Zero Runtime Prompts** — No backend and no analytics. All conversion runs inside your browser; all permissions are granted once at install or update with zero runtime permission prompts. Supports light and dark themes.
 
 ### Supported Pages
@@ -158,6 +158,14 @@ flowchart LR
 > **Zero-server privacy guarantee**: No backend and no analytics. Page content is converted locally in your browser and never uploaded to the developer or third parties—communicating only with Zhihu and its image CDN (`zhimg.com`, when image bundling is enabled). See Privacy Boundary below and [PRIVACY.md](./PRIVACY.md).
 
 ---
+
+### Moving from the bundled `mcp/`
+
+`mcp/bin.js` is gone from this repository. [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp) does everything it did, with no clone needed:
+
+1. In your AI client's config, replace `"command": "node", "args": ["…/zhihu-md/mcp/bin.js"]` with `"command": "npx", "args": ["-y", "to-md-mcp"]`.
+2. `ZHIHU_MD_PORT` and `ZHIHU_MD_TOKEN` still work, so the key in the extension stays as it is.
+3. Tools lost their prefix: `zhihu_save_url` → `save_url`, `zhihu_read_url` → `read_url`, `zhihu_save_active_tab` → `save_active_tab`, `zhihu_batch_save` → `batch_save`, `zhihu_convert_html` → `convert_offline` (`html` is now `content`, with `format: "zhihu_html"`), `zhihu_bridge_status` → `bridge_status`.
 
 ## Reference
 

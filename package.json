@@ -12,7 +12,6 @@
     "package": "npm run build && npm run build:firefox && npm run verify:dist:chrome && npm run verify:dist:firefox && node scripts/package.js",
     "check:keys": "node scripts/check-no-keys.js",
     "test": "node scripts/run-tests.js",
-    "mcp": "node mcp/bin.js",
     "test:detector": "node scripts/test-page-detector.js",
     "lint": "eslint .",
     "test:e2e": "npm run build && node scripts/e2e-shortcut.js",

@@ -9,8 +9,8 @@ import { MAX_KEYS_PER_SOURCE, ledgerItemKey, readLedgerEntry } from '../lib/sync
 
 const PAGE_GAP_MS = 400; // 对知乎保持克制
 const RETRY_WAITS_MS = [2000, 8000];
-// 已导出的条目不占条数，要翻过它们才能看到后面的新条目，页数上限按账本容量放宽
-const MAX_PAGES = MAX_KEYS_PER_SOURCE / 20;
+// 已导出的条目不占条数，要翻过它们才能看到后面的新条目，页数上限按账本容量放宽（专栏接口每页最多给 10 条）
+const MAX_PAGES = MAX_KEYS_PER_SOURCE / 10;
 
 export function createCollectionJob({ tabs, store, localArea, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
   const pauseAsked = new Set();

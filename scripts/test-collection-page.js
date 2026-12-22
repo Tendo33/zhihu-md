@@ -32,6 +32,16 @@ const before = asked.length;
 assert.equal((await CollectionExporter.fetchPage('collection', { url: 'https://example.com/api/x' })).reason, 'list_api');
 assert.equal(asked.length, before);
 
+// 专栏的一行就是文章本身，content 是正文 HTML（收藏夹的条目则包在 content 里）
+globalThis.window.location = new URL('https://www.zhihu.com/column/c_1');
+reply = { status: 200, body: { data: [{ type: 'article', id: 665, title: '专栏文章', url: 'https://zhuanlan.zhihu.com/p/665', author: { name: '乙', url_token: 'yi' }, updated: 1699378227, content: '<p>正文</p>' }], paging: { totals: 1204, is_end: false, next: 'http://www.zhihu.com/api/v4/columns/c_1/items?limit=10&offset=10' } } };
+const column = await CollectionExporter.fetchPage('column-list', { imageDir: 'images' });
+assert.deepEqual(column.items.map((i) => [i.title, i.url, i.author, i.bodyMd]), [['专栏文章', 'https://zhuanlan.zhihu.com/p/665', '乙', '正文']]);
+// 没登录时第二页是空的，不能当作到底
+reply = { status: 200, body: { data: [], need_force_login: true, paging: { totals: 1204, is_end: false, next: column.next } } };
+assert.equal((await CollectionExporter.fetchPage('column-list', { url: column.next })).reason, 'login_required');
+globalThis.window.location = new URL('https://www.zhihu.com/collection/9');
+
 // 停下来的原因要分得清
 for (const [r, reason] of [['down', 'network'], [{ status: 502, body: null }, 'network'], [{ status: 401, body: {} }, 'login_required'], [{ status: 403, body: {} }, 'security_check'], [{ status: 429, body: {} }, 'security_check'], [{ status: 200, body: { error: { code: 40362 } } }, 'security_check'], [{ status: 404, body: {} }, 'list_api']]) {
   reply = r;

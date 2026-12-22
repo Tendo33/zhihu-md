@@ -24,9 +24,9 @@ import {
 } from '../zhihu-dom.js';
 
 const UNLIMITED_CAP = 1000;
-const MAX_PAGES = 50;
-// 增量导出要翻过已导出的条目才能看到后面的新条目，页数上限按账本容量（每页 20 条）放宽
-const MAX_INCREMENTAL_PAGES = MAX_KEYS_PER_SOURCE / 20;
+const MAX_PAGES = 100; // 专栏接口每页最多给 10 条
+// 增量导出要翻过已导出的条目才能看到后面的新条目，页数上限按账本容量放宽
+const MAX_INCREMENTAL_PAGES = MAX_KEYS_PER_SOURCE / 10;
 
 /**
  * Parse API rows for a collection (/api/v4/collections/{id}/items) or column (/api/v4/columns/{id}/items).
@@ -67,7 +67,7 @@ export async function fetchCollectionOrColumnItems({ kind, id, targetCount, fetc
       failedPage = pages;
       break;
     }
-    if (!json || !Array.isArray(json.data)) {
+    if (!json || !Array.isArray(json.data) || needsLogin(json)) {
       failedPage = pages;
       break;
     }
@@ -98,9 +98,13 @@ export async function fetchCollectionOrColumnItems({ kind, id, targetCount, fetc
   return { items, isEnd, failedPage, skipped };
 }
 
+/** 没登录时只给第一页，后面的页状态正常但内容是空的，不能当作到底 */
+const needsLogin = (json) => Boolean(json.need_force_login) && !json.data.length;
+
 /** 接口的一行 → 条目；正文是 HTML */
 function readRow(row) {
-  const target = row?.content || row;
+  // 收藏夹的条目包在 content 里；专栏的一行就是文章本身，content 是正文 HTML
+  const target = row?.content && typeof row.content === 'object' ? row.content : row;
   if (!target || typeof target !== 'object') return null;
   return {
     id: String(target.id || ''),
@@ -246,6 +250,7 @@ export const CollectionExporter = {
       if (res.status === 403 || res.status === 429 || String(json?.error?.code) === '40362') return { success: false, reason: 'security_check' };
       return { success: false, reason: res.status >= 500 ? 'network' : 'list_api' };
     }
+    if (needsLogin(json)) return { success: false, reason: 'login_required' };
     const total = Number(json.paging?.totals) || 0;
     const meta = url ? {} : {
       meta: {

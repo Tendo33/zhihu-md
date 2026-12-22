@@ -31,6 +31,7 @@ export function createQuickBar({
   let savedImages;
 
   function renderImagesToggle() {
+    if (!quickImagesBtn) return;
     quickImagesBtn.setAttribute('aria-pressed', String(wantsImages(savedImages, target)));
   }
 
@@ -102,7 +103,7 @@ export function createQuickBar({
   }
 
   function bind() {
-    quickImagesBtn.addEventListener('click', () => {
+    quickImagesBtn?.addEventListener('click', () => {
       savedImages = !wantsImages(savedImages, target);
       renderImagesToggle();
       chrome.storage.sync.set({ downloadImages: savedImages });
@@ -110,7 +111,7 @@ export function createQuickBar({
     bindToggle(quickCommentsBtn, 'includeComments');
     bindToggle(quickSplitBtn, 'splitCollectionExport');
     bindToggle(quickIncrementalBtn, 'incrementalSync');
-    quickIncrementalBtn.addEventListener('click', () => onIncrementalChanged(quickIncrementalBtn.getAttribute('aria-pressed') === 'true'));
+    quickIncrementalBtn?.addEventListener('click', () => onIncrementalChanged(quickIncrementalBtn.getAttribute('aria-pressed') === 'true'));
     if (quickObsidianBtn) {
       quickObsidianBtn.addEventListener('click', () => {
         const next = quickObsidianBtn.getAttribute('aria-pressed') !== 'true';
@@ -133,8 +134,14 @@ export function createQuickBar({
         if (changes.includeComments && quickCommentsBtn) {
           quickCommentsBtn.setAttribute('aria-pressed', changes.includeComments.newValue ? 'true' : 'false');
         }
-        if (changes.incrementalSync && quickIncrementalBtn) {
-          quickIncrementalBtn.setAttribute('aria-pressed', changes.incrementalSync.newValue ? 'true' : 'false');
+        if (changes.splitCollectionExport && quickSplitBtn) {
+          quickSplitBtn.setAttribute('aria-pressed', changes.splitCollectionExport.newValue ? 'true' : 'false');
+        }
+        if (changes.incrementalSync) {
+          if (quickIncrementalBtn) {
+            quickIncrementalBtn.setAttribute('aria-pressed', changes.incrementalSync.newValue ? 'true' : 'false');
+          }
+          onIncrementalChanged(Boolean(changes.incrementalSync.newValue));
         }
       });
     }

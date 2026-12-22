@@ -277,6 +277,9 @@ const mcpPanel = createMcpSettingsController({
   onCopyFailed: () => showStatus(msg('optCopyFailed', '无法写入剪贴板'), true),
 });
 
+const syncSegmentedIndicators = initSegmentedIndicators(document);
+document.addEventListener('DOMContentLoaded', () => setTimeout(syncSegmentedIndicators, 0));
+
 function restoreOptions() {
   chrome.storage.sync.get({
     showFloatingBall: true,
@@ -390,9 +393,6 @@ if (imageDirInput) {
 }
 
 mcpPanel.bind();
-
-const syncSegmentedIndicators = initSegmentedIndicators(document);
-document.addEventListener('DOMContentLoaded', () => setTimeout(syncSegmentedIndicators, 0));
 
 /** 恢复默认：只动格式、页面和高级选项；保存去处、配对密钥和导出记录留着 */
 async function resetOptions() {

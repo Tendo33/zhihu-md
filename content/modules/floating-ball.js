@@ -19,7 +19,7 @@ import { ballFailureText, ballImageSrExtra, ballKeptSrExtra } from '../../lib/ba
 import { span, svgIcon } from '../../lib/safe-dom.js';
 import { placeTooltip } from './tooltip-layout.js';
 
-// 悬浮球上面向用户的文字都走 _locales（chrome.i18n），见 i18n.js / ball-text.js
+// 悬浮球上面向用户的文字都走 _locales（chrome.i18n），见 lib/content-i18n.js / lib/ball-text.js
 const idleLabel = () => t('ballTooltipIdle');
 
 /** 空闲提示拆成两个不换行短语，空格在 span 外：窄屏只在「·」后折行（R12）。用 createElement/textContent 构建。 */

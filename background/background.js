@@ -12,6 +12,8 @@ import { createBlobDownloader } from './blob-download.js';
 import { downloadImages } from './image-download.js';
 import { createMcpBridge } from './mcp-bridge.js';
 import { createPageExporter } from './page-exporter.js';
+import { createCollectionJob } from './collection-job.js';
+import { collectionStore } from './collection-store.js';
 
 const Logger = createLogger('[Zhihu-MD Background]');
 const downloader = createBlobDownloader({ logger: Logger });
@@ -29,7 +31,10 @@ const mcpBridge = createMcpBridge({
 });
 mcpBridge.start().catch?.((e) => Logger.warn('MCP Bridge 启动跳过', e && e.message));
 
+const collection = createCollectionJob({ tabs: chrome.tabs, store: collectionStore, localArea: chrome.storage?.local });
+if (globalThis.indexedDB) collectionStore.prune().catch(() => {});
 const exporter = createPageExporter({
+  collection,
   jobs: createJobRunner(),
   tabs: chrome.tabs,
   storage: chrome.storage,
@@ -53,6 +58,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     exporter.exportPage({ tabId: tab?.id ?? message.tabId, url: tab?.url || message.url, title: message.title, target: message.target, options: message.options })
       .then(sendResponse);
     return true;
+  } else if (message.action === 'pauseExport') {
+    collection.pause(message.url);
+    sendResponse({ success: true });
+    return false;
   } else if (message.action === 'mcpGetStatus') {
     sendResponse({ success: true, status: mcpBridge.getStatus() });
     return false;

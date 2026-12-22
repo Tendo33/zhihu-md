@@ -35,6 +35,7 @@
 • 专栏、回答一键导出：生成带 YAML 头信息（标题、作者、链接、时间）的 Markdown 文件。
 • 问题页批量导出：按顺序导出多个回答，默认 20 条，最多 1000 条。
 • 收藏夹和专栏只导新增：打开「只导新增」后，再次导出会跳过之前导出过的条目，并显示新增和跳过的条数。
+• 收藏夹和专栏可暂停、可续传：导出前可改条数，断网或被限流时保留进度，恢复后接着取。
 • 首页推荐、关注动态、热榜：整理成清单，热榜带排名和热度。
 • 格式完整：标题层级、列表、引用；公式转 $…$ / $$…$$；代码块保留并识别语言；表格转 Markdown。
 • 直接存进笔记库：选一次笔记文件夹，之后点一下就写入 .md 和图片；也可以填 Obsidian 库名，一键新建笔记。
@@ -73,6 +74,7 @@ What it does
 • Articles and answers: one Markdown file with YAML front matter (title, author, link, date).
 • Question pages: export many answers in order — 20 by default, up to 1,000.
 • New items only: for collections and columns, turn on "New only" and later exports skip what you already exported, showing how many were added and skipped.
+• Pause and continue: see and change how many items a collection or column export will take. If the network drops or Zhihu limits you, progress is kept so you can continue later.
 • Home feed, Following and the hot list: saved as tidy lists; the hot list keeps rank and heat.
 • Formatting intact: headings, lists and quotes; math as $…$ / $$…$$; code blocks with language; tables as Markdown.
 • Save straight into your notes: pick a folder once, then one click writes the .md file and its images there. Or enter your Obsidian vault name and create the note in one click.

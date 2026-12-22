@@ -18,7 +18,9 @@ export function partialHint({ failedPage }) {
   return msg('popPartialHint', '第 $1 页起加载失败，文件已保存，可稍后重新导出', failedPage);
 }
 
-export function truncatedText({ exported, limit, reason = 'limit' }) {
+export function truncatedText({ exported, total = 0, limit, reason = 'limit' }) {
+  if (total > exported) return msg('popTruncOf', '这次导出了前 $1 条，共 $2 条', exported, total);
+  if (reason === 'stopped') return msg('popTruncStopped', '只存了已取到的 $1 条，后面还有', exported);
   if (reason === 'timeout') return msg('popTruncTimeout', '已导出前 $1 条，滚动加载超时，可能还有更多；可稍后重新导出。', exported);
   if (limit > 0) return msg('popTruncLimit', '已导出前 $1 条，已达「最多导出条数」$2；需要更多可在设置里调高上限。', exported, limit);
   return msg('popTruncUnknown', '已导出前 $1 条，未取完；需要更多可在设置里调高上限。', exported);

@@ -40,6 +40,8 @@ if (window.__zhihuMdInjected) {
       } else {
         sendResponse(ArticleExporter.getArticleInfo());
       }
+    } else if (message.action === 'collectionPage') {
+      CollectionExporter.fetchPage(PageDetector.detectPageType(), message).then(sendResponse);
     } else if (message.action === 'exportMarkdown') {
       const downloadImages = message.downloadImages || false;
       const overrides = message.options && typeof message.options === 'object' ? message.options : {};

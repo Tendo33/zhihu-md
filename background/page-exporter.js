@@ -5,7 +5,10 @@
  * 弹窗、悬浮球、快捷键和右键菜单都走这里。
  */
 import { folderStatus, saveToFolder } from '../lib/folder-store.js';
-import { applyImageResults, normalizeImageDir } from '../lib/image-pack.js';
+import { itemLimit } from '../lib/answer-limit.js';
+import { DEFAULT_EXPORT_OPTIONS } from '../lib/export-options.js';
+import { applyImageResults, DEFAULT_IMAGE_DIR, normalizeImageDir } from '../lib/image-pack.js';
+import { checkUrlType } from '../lib/page-detector.js';
 import { titleFromFilename } from '../lib/recent-exports.js';
 import { wantsImages } from '../lib/save-panel.js';
 import { createZipWithFiles, createZipWithImages } from '../lib/zip.js';
@@ -25,20 +28,25 @@ function toBase64(bytes) {
   return btoa(binary);
 }
 
-const SETTINGS = { downloadImages: null, includeComments: false, splitCollectionExport: false, incrementalSync: false };
+const SETTINGS = { ...DEFAULT_EXPORT_OPTIONS, downloadImages: null, imageDir: DEFAULT_IMAGE_DIR, maxAnswerCount: 20 };
 
-export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, downloadImages, onFinished = () => {} }) {
+/** 暂停过，或刚刚中断、没存成的收藏夹任务接着做；更早的失败从头来，免得漏掉这期间的新条目 */
+const RESUME_FAILED_MS = 60 * 60 * 1000;
+const canResume = (job) => job?.state === 'paused' || job?.state === 'running' || (job?.state === 'failed' && Date.now() - (job.finishedAt || job.updatedAt) < RESUME_FAILED_MS);
+
+export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, downloadImages, collection, onFinished = () => {} }) {
   /** 选了笔记文件夹就用它；写不进去时报错，不会悄悄改成下载 */
   async function defaultTarget() {
     const { state } = await folderStatus().catch(() => ({ state: 'none' }));
     return state === 'none' ? 'download' : 'folder';
   }
 
-  async function localize(notes, imageDir, progress) {
+  /** save = false：正文里的本地图片路径换回在线地址 */
+  async function localize(notes, imageDir, progress, save) {
     const all = notes.flatMap((note) => note.images || []);
-    const fetched = all.length
+    const fetched = all.length && save
       ? await downloadImages(all, { onProgress: (done, total) => progress({ progress: { stage: 'images', done, total } }) })
-      : [];
+      : all.map(() => ({ ok: false, kept: true }));
     let offset = 0;
     let failedImages = 0;
     let keptImages = 0;
@@ -46,20 +54,20 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
       const packed = applyImageResults(content, images, fetched.slice(offset, offset + images.length), imageDir);
       offset += images.length;
       failedImages += packed.failed;
-      keptImages += packed.kept;
+      if (save) keptImages += packed.kept;
       return { filename, content: packed.content, images: packed.files };
     });
     return { files, counts: { images: files.reduce((n, f) => n + f.images.length, 0), failedImages, keptImages } };
   }
 
   /**
-   * @param {object} data 内容脚本给的导出结果：{ filename, content, images, imageDir, splitFiles, folderName }
+   * @param {object} data 内容脚本给的导出结果：{ filename, content, images, imageDir, splitFiles, folderName, saveImages }；saveImages 为 false 时不下载 images，正文改用在线地址
    * @param {'folder'|'mcp'|'download'} target
    */
   async function deliver(data, target, progress = () => {}) {
     const imageDir = normalizeImageDir(data.imageDir).dir;
     const split = data.splitFiles?.length > 0;
-    const { files, counts } = await localize(split ? data.splitFiles : [data], imageDir, progress);
+    const { files, counts } = await localize(split ? data.splitFiles : [data], imageDir, progress, data.saveImages !== false);
 
     if (target === 'folder') {
       const { folder, paths } = await saveToFolder(files.map((file) => ({ ...file, imageDir })), { subdir: split ? data.folderName : '' });
@@ -88,13 +96,10 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
     return { target: 'download', filename: info.filename || filename, downloadId: info.downloadId, ...counts };
   }
 
-  async function run({ tabId, title, target, options }, progress) {
-    const to = target || await defaultTarget();
-    if (to === 'folder' && (await folderStatus()).state !== 'ready') await saveToFolder([]); // 先报权限问题，不白取内容
-    const settings = await new Promise((resolve) => { storage.sync.get(SETTINGS, resolve); });
+  async function readPage({ tabId, options }, saveImages, settings) {
     const response = await tabs.sendMessage(tabId, {
       action: 'exportMarkdown',
-      downloadImages: wantsImages(settings.downloadImages, { kind: to }),
+      downloadImages: saveImages,
       options: {
         includeComments: settings.includeComments,
         splitCollectionExport: settings.splitCollectionExport,
@@ -103,23 +108,53 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
       },
     });
     if (!response?.success) throw new ExportError(response?.reason, response?.error);
-    const { data } = response;
+    return response.data;
+  }
+
+  /** 收藏夹、专栏一页一页取，能暂停和续传；没有列表接口的页面（作者文章页）仍由页面脚本一次读完 */
+  async function readList(request, saveImages, settings, progress) {
+    const { limit, finish } = request.options || {};
+    const restart = request.options?.restart || !canResume(request.last);
+    const count = itemLimit(limit ?? settings.maxAnswerCount);
+    const got = await collection.collect(request, {
+      limit: count, incremental: settings.incrementalSync, imageDir: normalizeImageDir(settings.imageDir).dir, opts: settings, restart, finish,
+    }, (state) => progress({ progress: state }));
+    if (got.data) return { ...got.data, saveImages };
+    if (got.paused) return got;
+    if (got.reason === 'no_list_api' || got.reason === 'list_api') return readPage({ ...request, options: { maxAnswerCount: count } }, false, settings);
+    throw new ExportError(got.reason);
+  }
+
+  async function run(request, progress) {
+    const { title, target, url } = request;
+    const to = target || await defaultTarget();
+    if (to === 'folder' && (await folderStatus()).state !== 'ready') await saveToFolder([]); // 先报权限问题，不白取内容
+    const settings = await new Promise((resolve) => { storage.sync.get(SETTINGS, resolve); });
+    const saveImages = wantsImages(settings.downloadImages, { kind: to });
+    const page = checkUrlType(url);
+    const isList = Boolean(page?.isCollection || page?.isColumnList);
+    const data = isList ? await readList(request, saveImages, settings, progress) : await readPage(request, saveImages, settings);
+    if (data.paused) return data;
     const saved = await deliver(data, to, progress);
     const { partial, truncated, incremental } = data;
     const result = { ...saved, partial, truncated, incremental };
+    if (isList) await collection.clear(url);
     onFinished({ title: title || data.title || titleFromFilename(data.filename), ok: true, result, syncCommit: data.syncCommit });
     return result;
   }
 
   /**
    * @param {{ tabId: number, url: string, title?: string, target?: 'folder'|'mcp'|'download', options?: object }} request
+   * @param {{ limit?: number, restart?: boolean, finish?: boolean }} [request.options] 收藏夹、专栏：最多几条、重新开始、先存已取到的
    * @returns {Promise<{ success: true } & object | { success: false, code: string, error: string }>}
    */
   async function exportPage(request) {
     const { url, title = '' } = request;
     const already = jobs.isRunning(url);
-    const job = await jobs.run(url, { action: 'export', title }, (progress) => run(request, progress));
+    const last = await jobs.read(url).catch(() => null);
+    const job = await jobs.run(url, { action: 'export', title }, (progress) => run({ ...request, last }, progress));
     if (job.state === 'done') return { success: true, ...job.result };
+    if (job.state === 'paused') return { success: false, code: 'paused', ...job.result };
     const { code, message, ...details } = job.error;
     if (!already && code !== 'no_new_items') onFinished({ title: title || url, ok: false });
     return { success: false, code, error: message, ...details };

@@ -306,6 +306,15 @@ html, body {
   color: var(--brand-text);
 }
 
+/* 收藏夹、专栏：这次导多少条 */
+.batch { display: grid; gap: 6px; font-size: var(--fs-xs); color: var(--text-2); }
+.batch-row { display: flex; align-items: center; gap: 6px; min-height: 28px; }
+.batch-row > * { flex: none; }
+#batch-paused { margin-left: -10px; }
+.batch-limit { width: 62px; height: 28px; padding: 0 6px; text-align: center; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.batch-limit::-webkit-inner-spin-button { display: none; }
+.batch-row > .batch-total { flex: 1 1 0; min-width: 0; font-variant-numeric: tabular-nums; }
+
 /* Primary + Secondary actions */
 .acts {
   display: grid;

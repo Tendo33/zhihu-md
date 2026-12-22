@@ -18,6 +18,7 @@ import { mcpStatusText } from '../lib/mcp-panel.js';
 import { splitFilename } from '../lib/filename-split.js';
 import { unlockFolder } from '../lib/folder-store.js';
 import { watchJob } from '../lib/export-jobs.js';
+import { createBatch, itemsProgressText, pausedText } from './batch.js';
 import { buildObsidianNewUri } from '../lib/obsidian-uri.js';
 import { needsSettings, saveButtonText, saveErrorText, saveTarget, saveText, wantsImages } from '../lib/save-panel.js';
 
@@ -176,7 +177,7 @@ function setImageLine(id, text, withReason = false) {
   }
 }
 
-const IMAGE_CAPABLE_TYPES = new Set(['column', 'answer', 'question', 'pin']);
+const IMAGE_CAPABLE_TYPES = new Set(['column', 'answer', 'question', 'pin', 'collection', 'column-list']);
 const COMMENT_CAPABLE_TYPES = new Set(['column', 'answer', 'pin']);
 const SPLIT_CAPABLE_TYPES = new Set(['collection', 'column-list']);
 
@@ -205,6 +206,7 @@ function showArticleInfo(info) {
   articleInfo.classList.remove('hidden');
   errorMessage.classList.add('hidden');
   syncQuickBarVisibility(info.type);
+  if (SPLIT_CAPABLE_TYPES.has(info.type) && !batch.active) batch.show((message) => safeSendMessage(currentTab.id, message)).catch(() => {});
   setExportActionsEnabled(true);
 }
 
@@ -304,9 +306,11 @@ function setRunning(running) {
     runningBtn = running;
     updateStatus('run', msg('popStatusExporting', '正在导出'));
     progress.classList.remove('hidden');
+    batch.setState('running');
     showProgress(null);
     setExportActionsEnabled(false, msg('popHintExporting', '正在导出，请稍候'));
   } else {
+    batch.setState('setup');
     progress.querySelector('[role=progressbar]').removeAttribute('aria-valuetext');
     progress.classList.add('hidden');
   }
@@ -318,11 +322,14 @@ function setRunning(running) {
   if (!running) runningBtn = null;
 }
 
-/** 图片有总数，徽标里写「正在下载图片 3/9」；其余阶段没有真实进度，只走不确定动画 */
+/** 图片和条目有总数，写「正在下载图片 3/9」；其余阶段没有真实进度，只走不确定动画 */
 function showProgress(state) {
-  const counted = state?.stage === 'images' && state.total > 0;
-  const text = counted ? shared('images_progress', state) : msg('popExporting', '正在导出…');
-  if (counted) updateStatus('run', text);
+  batch.progress(state);
+  const items = state?.stage === 'items';
+  const counted = state?.total > 0;
+  const text = items ? itemsProgressText(state) : counted ? shared('images_progress', state) : msg('popExporting', '正在导出…');
+  // 条目进度写在条数那一行，徽标不重复
+  updateStatus('run', counted && !items ? text : msg('popStatusExporting', '正在导出'));
   $('progress-text').textContent = text;
   // 设计 R05：进度那行文字隐藏，读屏从 progressbar 的 aria-valuetext 拿到同一句
   const bar = progress.querySelector('[role=progressbar]');
@@ -333,12 +340,12 @@ function showProgress(state) {
 
 const primaryBtn = () => (target.kind ? vaultBtn : exportBtn);
 
-/** 失败后主按钮写「重试」；没有可重试的动作时恢复原来的名字 */
-function setRetry(action) {
+/** 失败后主按钮写「重试」，暂停后写「继续」；没有可重试的动作时恢复原来的名字 */
+function setRetry(action, label = msg('popRetry', '重试')) {
   retryAction = action || null;
   exportLabel.textContent = PRIMARY;
   vaultLabel.textContent = saveButtonText(uiLang(), target).label;
-  if (retryAction) primaryBtn().querySelector('.label').textContent = msg('popRetry', '重试');
+  if (retryAction) primaryBtn().querySelector('.label').textContent = label;
 }
 
 /** 发版审计 N4：出错或未就绪时提示框更高，最近导出收到 2 行，320/360 宽不出内滚动 */
@@ -503,6 +510,7 @@ function syncQuickToggles() {
       if (quickCommentsBtn) quickCommentsBtn.setAttribute('aria-pressed', s.includeComments ? 'true' : 'false');
       if (quickSplitBtn) quickSplitBtn.setAttribute('aria-pressed', s.splitCollectionExport ? 'true' : 'false');
       if (quickIncrementalBtn) quickIncrementalBtn.setAttribute('aria-pressed', s.incrementalSync ? 'true' : 'false');
+      batch.setIncremental(Boolean(s.incrementalSync));
       if (quickObsidianBtn) quickObsidianBtn.setAttribute('aria-pressed', s.frontMatterStyle === 'obsidian' ? 'true' : 'false');
       applyThemePreference(s.themePreference);
     });
@@ -572,7 +580,7 @@ function incrementalNote({ added = 0, skipped = 0 } = {}) {
 }
 
 /** 让后台导出本页；弹窗中途关掉不影响，结果由 renderJob 补上 */
-async function requestExport(btn, to) {
+async function requestExport(btn, to, options = {}) {
   hideAlerts();
   showActionFeedback(null);
   setRetry(null);
@@ -581,7 +589,7 @@ async function requestExport(btn, to) {
   let res;
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    res = await chrome.runtime.sendMessage({ action: 'exportPage', tabId: tab.id, url: tab.url, title: articleTitle.textContent, target: to });
+    res = await chrome.runtime.sendMessage({ action: 'exportPage', tabId: tab.id, url: tab.url, title: articleTitle.textContent, target: to, options: { ...options, ...(batch.active ? { limit: batch.value() } : {}) } });
   } catch (error) {
     Logger.error('Export Error:', error);
     res = { success: false, error: error?.message };
@@ -590,22 +598,23 @@ async function requestExport(btn, to) {
   setRunning(null);
   setRetry(null);
   if (res?.success) showExported(res);
+  else if (res?.code === 'paused') showPaused(res);
   else showExportFailure(res || {}, () => requestExport(btn, to));
   setExportActionsEnabled(true);
 }
 
-const handleExport = () => requestExport(exportBtn, 'download');
+const handleExport = (options) => requestExport(exportBtn, 'download', options);
 
-async function handleSave() {
+async function handleSave(options) {
   if (target.kind === 'obsidian') { handleObsidianSave(); return; }
   // 恢复文件夹权限必须在点击里直接发起
   if (target.locked && !(await unlockFolder().catch(() => false))) {
     hideAlerts();
-    showExportFailure({ code: 'folder_locked', folder: target.name }, handleSave);
+    showExportFailure({ code: 'folder_locked', folder: target.name }, () => handleSave(options));
     return;
   }
   target.locked = false;
-  await requestExport(vaultBtn, target.kind);
+  await requestExport(vaultBtn, target.kind, options);
 }
 
 /** 后台登记的导出：本弹窗打开之前发起的，也能看到进度和结果 */
@@ -621,10 +630,26 @@ function renderJob(job) {
   }
   if (ownRequest) return;
   if (runningBtn) { setRunning(null); setRetry(null); setExportActionsEnabled(true); }
+  if (job.state === 'paused') { showPaused(job.result); return; }
   if (Date.now() - job.finishedAt > JOB_SHOWN_MS) return;
   if (job.state === 'done') showExported(job.result);
-  else showExportFailure({ ...job.error, error: job.error.message }, target.kind ? handleSave : handleExport);
+  else showExportFailure({ ...job.error, error: job.error.message }, () => (target.kind ? handleSave() : handleExport()));
 }
+
+/** 收藏夹、专栏停在半路：说明原因，主按钮变成「继续」 */
+function showPaused(result) {
+  updateStatus('warn', msg('popStatusPaused', '已暂停'));
+  showActionFeedback({ reason: 'paused', parts: pausedText(result) });
+  setFeedbackTone('warn');
+  batch.setState('paused', result);
+  setRetry(() => (target.kind ? handleSave() : handleExport()), msg('popResume', '继续'));
+}
+
+const batch = createBatch({
+  onPause: () => chrome.runtime.sendMessage({ action: 'pauseExport', url: currentTab.url }).catch(() => {}),
+  onFinish: () => (target.kind ? handleSave({ finish: true }) : handleExport({ finish: true })),
+  onRestart: () => (target.kind ? handleSave({ restart: true }) : handleExport({ restart: true })),
+});
 
 function showExported(res) {
   lastDownloadId = res.downloadId ?? null;
@@ -701,7 +726,7 @@ function handleObsidianSave() {
   setRunning(vaultBtn);
   let data = null;
   const copied = copyTextLater(async () => {
-    const response = await safeSendMessage(currentTab.id, { action: 'exportMarkdown', downloadImages: false });
+    const response = await safeSendMessage(currentTab.id, { action: 'exportMarkdown', downloadImages: false, ...(batch.active ? { options: { maxAnswerCount: batch.value() } } : {}) });
     if (!response?.success) throw new ExportFailure(response);
     data = response.data;
     return data.content;
@@ -739,7 +764,7 @@ function handleCopy() {
   let copiedContent = '';
   const pending = copyTextLater(async () => {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    const response = await safeSendMessage(tab.id, { action: 'exportMarkdown', downloadImages: false });
+    const response = await safeSendMessage(tab.id, { action: 'exportMarkdown', downloadImages: false, ...(batch.active ? { options: { maxAnswerCount: batch.value() } } : {}) });
     if (!response || !response.success) throw new ExportFailure(response);
     copiedContent = response.data.content || '';
     return copiedContent;
@@ -791,6 +816,7 @@ quickImagesBtn.addEventListener('click', () => {
 bindQuickToggle(quickCommentsBtn, 'includeComments');
 bindQuickToggle(quickSplitBtn, 'splitCollectionExport');
 bindQuickToggle(quickIncrementalBtn, 'incrementalSync');
+quickIncrementalBtn.addEventListener('click', () => batch.setIncremental(quickIncrementalBtn.getAttribute('aria-pressed') === 'true'));
 if (quickObsidianBtn) {
   quickObsidianBtn.addEventListener('click', () => {
     const next = quickObsidianBtn.getAttribute('aria-pressed') !== 'true';

@@ -4,7 +4,7 @@ import { createPageExporter } from '../background/page-exporter.js';
 import { createJobRunner } from '../lib/export-jobs.js';
 
 const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-const URL1 = 'https://www.zhihu.com/collection/1';
+const URL1 = 'https://www.zhihu.com/question/1';
 
 function setup({ page, stored = {}, vault, downloadBlob } = {}) {
   const local = {};

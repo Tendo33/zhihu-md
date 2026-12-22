@@ -216,7 +216,7 @@ export const FloatingBall = {
     try {
       // 后台回头向本页取内容，再保存；设了笔记文件夹就存进去，否则下载
       const res = await chrome.runtime.sendMessage({ action: 'exportPage' });
-      if (!res?.success) throw Object.assign(new Error(res?.error || ''), { reason: res?.code, folder: res?.folder });
+      if (!res?.success) throw Object.assign(new Error(res?.error || ''), { reason: res?.code, cause: res?.reason, done: res?.done, folder: res?.folder });
       const { partial, truncated } = res;
       const failedN = res.failedImages || 0;
       const keptN = res.keptImages || 0;
@@ -238,7 +238,7 @@ export const FloatingBall = {
       }
     } catch (error) {
       // 「只导新增」没有新内容不是故障：警告态，不是红色错误
-      this.finishBall(ball, generation, error?.reason === 'no_new_items' ? 'warning' : 'error', ballFailureText(error, 'export'));
+      this.finishBall(ball, generation, ['no_new_items', 'paused'].includes(error?.reason) ? 'warning' : 'error', ballFailureText(error, 'export'));
     }
   },
 

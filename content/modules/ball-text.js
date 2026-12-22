@@ -14,6 +14,7 @@ const FAIL_KEY = {
   no_new_items: 'failNoNewItems',
   incomplete_check: 'failIncompleteCheck',
   clipboard: 'failClipboard',
+  network: 'failNetwork',
 };
 
 /** 部分导出时读屏末尾的图片信息（对应 imagePartialSrExtra）；没有图片问题返回空串 */
@@ -35,6 +36,7 @@ export function ballFailureText(error, action = 'export') {
   // 没存进去：说清楚原因和去哪里恢复（页面里弹不出文件夹权限的询问框）
   const saving = saveErrorText(globalThis.chrome?.i18n?.getUILanguage?.() || 'zh-CN', error?.reason, error?.folder, { onPage: true });
   if (saving) return saving.join(t('ballReasonSep'));
+  if (error?.reason === 'paused') return t('ballPaused', error.done) + t('ballReasonSep') + t(FAIL_KEY[error.cause] || 'failNotLoaded');
   const { reason } = describeFailure(error, action);
   if (FAIL_KEY[reason]) return t(FAIL_KEY[reason]);
   return t(action === 'copy' ? 'failCopyUnknown' : 'failExportUnknown');

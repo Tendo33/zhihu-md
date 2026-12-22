@@ -42,7 +42,7 @@ for (const [page, file, map] of [['popup', 'popup/popup.html', POPUP_I18N], ['op
 }
 
 // 动态文字：msg('key', '中文兜底') 的兜底要和 zh_CN 一致
-const SRC = ['popup/popup.js', 'popup/popup-text.js', 'options/options.js', 'lib/shortcut-guide.js'];
+const SRC = ['popup/popup.js', 'popup/popup-text.js', 'popup/batch.js', 'options/options.js', 'lib/shortcut-guide.js'];
 const CALL = /\bmsgn?\(\s*'(\w+)'\s*,\s*(?:[\w.]+\s*,\s*)?'([^'\n]*)'/g;
 let checked = 0;
 for (const f of SRC) {

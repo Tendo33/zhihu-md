@@ -71,6 +71,8 @@ These values are used only to preserve your preferences and UI state. We do not 
 
 **Notes folder**: if you choose a folder in Settings, the browser gives the extension access to that folder only. The extension keeps the browser's reference to it in its own local storage (IndexedDB), writes the notes and images you save into it, and does not read your existing notes or send anything about the folder anywhere. "Turn off" in Settings removes the reference; the browser can also withdraw access at any time.
 
+**Paused collection and column exports**: while a collection or column is being exported, the items read so far (title, author, link, text and image addresses) are kept in the extension's own local storage (IndexedDB) so the export can be paused and continued. They are deleted once the export is saved, or after 7 days. They never leave your device.
+
 **Export progress and results** (page address, title, saved file name, error code; never the article text) are kept on your device for the 20 most recent pages, so the popup can show them after it is reopened.
 
 If images are saved locally ("Save images locally"):

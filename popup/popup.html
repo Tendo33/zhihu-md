@@ -40,6 +40,18 @@
         <span class="empty-desc">请打开知乎的问题、回答、专栏文章、想法、收藏夹、首页、关注或热榜页</span>
       </div>
 
+      <div id="batch" class="batch hidden">
+        <div id="batch-setup" class="batch-row">
+          <label for="batch-limit" id="batch-label">导出前</label>
+          <input id="batch-limit" class="field batch-limit" type="number" inputmode="numeric" min="1" max="1000" step="1">
+          <span id="batch-unit">条</span>
+          <span id="batch-total" class="batch-total" role="status"></span>
+          <button id="batch-all" class="btn btn-ghost btn-xs" type="button">全部</button>
+        </div>
+        <div id="batch-running" class="batch-row hidden"><span id="batch-progress" class="batch-total">正在导出…</span><button id="batch-pause" class="btn btn-ghost btn-xs hidden" type="button">暂停</button></div>
+        <div id="batch-paused" class="batch-row hidden"><button id="batch-finish" class="btn btn-ghost btn-xs" type="button"></button><button id="batch-restart" class="btn btn-ghost btn-xs" type="button">重新开始</button></div>
+      </div>
+
       <div id="quick-bar" class="quick-bar hidden" aria-label="快捷选项">
         <button id="quick-images" class="chip-toggle" type="button" aria-pressed="false" >
           <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>

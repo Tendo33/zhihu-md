@@ -4,6 +4,7 @@
  */
 
 import TurndownService from '../../lib/turndown.min.js';
+import { tidyMarkdown } from '../../lib/tidy-markdown.js';
 import { DEFAULT_IMAGE_DIR, markdownImageUrl, normalizeImageDir } from '../../lib/image-pack.js';
 
 /**
@@ -59,11 +60,6 @@ export function normalizeZhihuHref(href = '') {
 }
 
 // 代码块外：去掉只含空白的行（连续 <br> 产生），压缩多余空行；代码块原样保留
-export function tidyMarkdown(markdown) {
-  return markdown.split(/(^```[^\n]*\n[\s\S]*?^```$)/m).map((part, i) => (i % 2
-    ? part
-    : part.replace(/^[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n'))).join('');
-}
 
 export function createTurndownService(downloadImages = false, imageDir = DEFAULT_IMAGE_DIR) {
   const turndownService = new TurndownService({
@@ -132,6 +128,17 @@ export function createTurndownService(downloadImages = false, imageDir = DEFAULT
       
       // QA P2Z-01：不打包图片时同样把 // 开头的地址补成 https://
       return `![${alt}](${markdownImageUrl(cleanSrc)})`;
+    }
+  });
+
+  // 接口返回的正文里公式是图片，页面渲染后才换成 .ztext-math：还原成 LaTeX（后加的规则先匹配）
+  turndownService.addRule('zhihuEquationImage', {
+    filter: (node) => node.nodeName === 'IMG' && Boolean(equationTex(node)),
+    replacement: (content, node) => {
+      const source = equationTex(node);
+      const tex = source.replace(/\\\\$/, '').trim(); // 知乎编辑器用末尾的两个反斜杠标记「独占一行」
+      const display = node.getAttribute('eeimg') === '2' || tex !== source || isDisplayMath(node);
+      return display ? `\n\n$$${tex}$$\n\n` : `$${tex}$`;
     }
   });
 
@@ -379,6 +386,11 @@ export function createTurndownService(downloadImages = false, imageDir = DEFAULT
   return turndownService;
 }
 
+function equationTex(node) {
+  const query = (node.getAttribute('src') || '').split('zhihu.com/equation?')[1];
+  return query ? (new URLSearchParams(query).get('tex') || '').trim() : '';
+}
+
 function isDisplayMath(node) {
   if (node.parentElement?.classList?.contains('ztext-math-container') || node.closest('.ztext-math-container')) {
     return true;
@@ -408,3 +420,5 @@ function linkCardTitle(node, link) {
   }
   return '链接';
 }
+
+export { tidyMarkdown };

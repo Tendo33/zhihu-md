@@ -12,18 +12,10 @@ import {
   normalizeThemePreference,
   renderFilename,
 } from '../lib/export-options.js';
-import {
-  MCP_STORAGE_DEFAULTS,
-  buildUnifiedMcpClientConfig,
-  normalizeMcpPort,
-  normalizeMcpToken,
-  resolveMcpTokenInput,
-  normalizeVaultSubdir,
-} from '../lib/mcp-protocol.js';
-import { createMcpPanel, mcpStatusText } from '../lib/mcp-panel.js';
+import { createMcpSettingsController } from '../lib/mcp-panel.js';
 import { loadSaveOptions, saveSaveOptions } from '../lib/save-options.js';
 import { createSavePanel } from '../lib/save-panel.js';
-import { createResetCard, createSettingsTabs } from '../lib/settings-page.js';
+import { createResetCard, createSettingsTabs, initSegmentedIndicators } from '../lib/settings-page.js';
 import { LANGUAGE_KEY, applyLanguage, loadLocale, normalizeLanguage, uiLanguage } from '../lib/locale.js';
 import { applyI18n, msg } from '../lib/page-i18n.js';
 import { OPTIONS_I18N } from './i18n-map.js';
@@ -134,14 +126,6 @@ function updateLivePreviews() {
       type: 'column',
     }, { frontMatterStyle: style, customTags }).trim();
   }
-}
-
-function updateMcpConfigPreview() {
-  const codeEl = document.getElementById('mcp-config-json');
-  if (!codeEl) return;
-  const port = normalizeMcpPort(document.getElementById('mcpPort')?.value).port;
-  const { token } = normalizeMcpToken(document.getElementById('mcpToken')?.value);
-  codeEl.textContent = buildUnifiedMcpClientConfig({ port, token });
 }
 
 function saveOptions() {
@@ -277,96 +261,21 @@ const savePanel = createSavePanel({
   },
 });
 
-function renderMcpStatus(status) {
-  const st = status?.state || 'disabled';
-  const { title, desc } = mcpStatusText(status, uiLanguage());
-  document.getElementById('mcp-status-banner').dataset.state = st;
-  document.getElementById('sidebar-mcp-dot').dataset.state = st;
-  document.getElementById('mcp-status-title').textContent = title;
-  document.getElementById('mcp-status-desc').textContent = desc;
-  // 服务已经配好、只差配对时，再复制一份配置只会把密钥弄乱
-  const unpaired = status?.errorCode === 'token_mismatch' || status?.errorCode === 'token_missing';
-  document.getElementById('mcp-config-card').classList.toggle('hidden', unpaired);
-  document.getElementById('mcp-regen-token').classList.toggle('hidden', unpaired || st === 'connected');
-}
-
-const mcpPanel = createMcpPanel({
-  root: () => document.getElementById('mcp-pairing'),
+const mcpPanel = createMcpSettingsController({
+  doc: document,
   lang: uiLanguage,
   send: (action, extra) => Promise.resolve(chrome.runtime?.sendMessage?.({ action, ...extra })),
-  onStatus: renderMcpStatus,
-  onPaired: () => restoreMcpOptions(),
-  focusToken: () => { const input = document.getElementById('mcpToken'); input.focus(); input.select(); },
-  isVisible: () => !document.hidden && document.getElementById('panel-advanced').classList.contains('is-active'),
+  messages: () => ({
+    portErr: msg('optMcpPortErr', '端口需在 1024–65535 之间，已重置为 17389'),
+    subdirErr: msg('optMcpVaultSubdirErr', '请填写不含 .. 的相对路径（最多 120 字符）'),
+    tokenErr: msg('optMcpTokenErr', '密钥需为 16–128 位字母、数字、- 或 _，已保留原来的密钥。'),
+  }),
+  setNote: announceNote,
+  onSaved: () => showStatus(savedText()),
+  onSaveFailed: () => showStatus(saveFailedText(), true),
+  onCopied: () => showStatus(msg('optCopied', '✓ 已复制')),
+  onCopyFailed: () => showStatus(msg('optCopyFailed', '无法写入剪贴板'), true),
 });
-
-function saveMcpOptions({ regenToken = false } = {}) {
-  if (!chrome.storage?.local?.set) return;
-  const enabled = Boolean(document.getElementById('mcpEnabled')?.checked);
-  const portInput = document.getElementById('mcpPort');
-  const portNote = document.getElementById('note-mcpPort');
-  const tokenInput = document.getElementById('mcpToken');
-  const subdirInput = document.getElementById('mcpVaultSubdir');
-  const subdirNote = document.getElementById('note-mcpVaultSubdir');
-  const parsedPort = normalizeMcpPort(portInput?.value);
-
-  if (parsedPort.error) {
-    if (portNote) announceNote(portNote, msg('optMcpPortErr', '端口需在 1024–65535 之间，已重置为 17389'));
-  } else if (portNote) {
-    announceNote(portNote, '');
-  }
-  if (portInput) portInput.value = parsedPort.port;
-
-  const parsedSubdir = normalizeVaultSubdir(subdirInput?.value);
-  if (subdirNote) {
-    announceNote(subdirNote, parsedSubdir.error ? msg('optMcpVaultSubdirErr', '请填写不含 .. 的相对路径（最多 120 字符）') : '');
-  }
-  if (subdirInput) {
-    subdirInput.classList.toggle('is-invalid', Boolean(parsedSubdir.error));
-    if (!parsedSubdir.error) subdirInput.value = parsedSubdir.subdir;
-  }
-
-  // 可粘贴 `npx to-md-mcp init` 生成的共享 Token；格式不对时保留原 Token 并提示
-  const { token, invalid: tokenInvalid } = resolveMcpTokenInput({ raw: tokenInput?.value, regen: regenToken });
-  const tokenNote = document.getElementById('note-mcpToken');
-  if (tokenNote) announceNote(tokenNote, tokenInvalid ? msg('optMcpTokenErr', '密钥需为 16–128 位字母、数字、- 或 _，已保留原来的密钥。') : '');
-  if (tokenInput) {
-    tokenInput.classList.toggle('is-invalid', tokenInvalid);
-    if (!tokenInvalid) tokenInput.value = token;
-  }
-
-  updateMcpConfigPreview();
-  chrome.storage.local.set({
-    mcpEnabled: enabled,
-    mcpPort: parsedPort.port,
-    ...(tokenInvalid ? {} : { mcpToken: token }),
-    ...(parsedSubdir.error ? {} : { mcpVaultSubdir: parsedSubdir.subdir }),
-  }, () => {
-    if (storageFailed()) { showStatus(saveFailedText(), true); return; }
-    showStatus(savedText());
-    setTimeout(mcpPanel.refresh, 250);
-  });
-}
-
-function restoreMcpOptions() {
-  if (!chrome.storage?.local?.get) {
-    updateMcpConfigPreview();
-    return;
-  }
-  chrome.storage.local.get({ ...MCP_STORAGE_DEFAULTS }, (items) => {
-    if (storageFailed()) return;
-    const enabledEl = document.getElementById('mcpEnabled');
-    const portEl = document.getElementById('mcpPort');
-    const tokenEl = document.getElementById('mcpToken');
-    const subdirEl = document.getElementById('mcpVaultSubdir');
-    if (enabledEl) enabledEl.checked = Boolean(items.mcpEnabled);
-    if (portEl) portEl.value = normalizeMcpPort(items.mcpPort).port;
-    if (subdirEl) subdirEl.value = normalizeVaultSubdir(items.mcpVaultSubdir).subdir;
-    if (tokenEl) tokenEl.value = items.mcpToken || '';
-    updateMcpConfigPreview();
-    mcpPanel.refresh();
-  });
-}
 
 function restoreOptions() {
   chrome.storage.sync.get({
@@ -417,7 +326,7 @@ function restoreOptions() {
       }
     }
   });
-  restoreMcpOptions();
+  mcpPanel.load();
   if (document.getElementById('save-panel')) savePanel.render().catch((e) => Logger.warn('保存去处没能显示', e && e.message));
 }
 
@@ -480,63 +389,10 @@ if (imageDirInput) {
   imageDirInput.addEventListener('change', saveImageDir);
 }
 
-// MCP Bridge controls
-document.getElementById('mcpEnabled')?.addEventListener('change', () => saveMcpOptions());
-document.getElementById('mcpPort')?.addEventListener('change', () => saveMcpOptions());
-document.getElementById('mcpVaultSubdir')?.addEventListener('change', () => saveMcpOptions());
-document.getElementById('mcpToken')?.addEventListener('change', () => saveMcpOptions());
-document.getElementById('mcp-regen-token')?.addEventListener('click', () => saveMcpOptions({ regenToken: true }));
-document.getElementById('mcp-copy-token')?.addEventListener('click', async () => {
-  const val = document.getElementById('mcpToken')?.value || '';
-  if (!val) return;
-  try {
-    await navigator.clipboard.writeText(val);
-    showStatus(msg('optCopied', '✓ 已复制'));
-  } catch {
-    showStatus(msg('optCopyFailed', '无法写入剪贴板'), true);
-  }
-});
-document.getElementById('mcp-copy-config')?.addEventListener('click', async () => {
-  // 还没有密钥就先生成一把：带占位符的配置粘贴过去也用不了
-  if (!document.getElementById('mcpToken')?.value.trim()) saveMcpOptions({ regenToken: true });
-  const text = document.getElementById('mcp-config-json')?.textContent || '';
-  if (!text) return;
-  try {
-    await navigator.clipboard.writeText(text);
-    showStatus(msg('optCopied', '✓ 已复制'));
-  } catch {
-    showStatus(msg('optCopyFailed', '无法写入剪贴板'), true);
-  }
-});
-document.getElementById('mcp-reconnect-btn')?.addEventListener('click', mcpPanel.reconnect);
+mcpPanel.bind();
 
-function syncSegmentedIndicators() {
-  document.querySelectorAll('.segmented').forEach((group) => {
-    const checked = group.querySelector('input:checked');
-    const label = checked?.closest('label');
-    if (!label || !label.offsetWidth) return;
-    group.style.setProperty('--seg-x', `${label.offsetLeft}px`);
-    group.style.setProperty('--seg-w', `${label.offsetWidth}px`);
-    group.classList.add('has-indicator');
-  });
-}
-
-function initSegmentedIndicators() {
-  const groups = document.querySelectorAll('.segmented');
-  if (!groups.length) return;
-  groups.forEach((group) => {
-    group.addEventListener('change', syncSegmentedIndicators);
-    if (typeof ResizeObserver === 'function') {
-      new ResizeObserver(syncSegmentedIndicators).observe(group);
-    }
-  });
-  syncSegmentedIndicators();
-  document.fonts?.ready?.then(syncSegmentedIndicators).catch?.(() => {});
-  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-    window.addEventListener('resize', syncSegmentedIndicators);
-  }
-  document.addEventListener('DOMContentLoaded', () => setTimeout(syncSegmentedIndicators, 0));
-}
+const syncSegmentedIndicators = initSegmentedIndicators(document);
+document.addEventListener('DOMContentLoaded', () => setTimeout(syncSegmentedIndicators, 0));
 
 /** 恢复默认：只动格式、页面和高级选项；保存去处、配对密钥和导出记录留着 */
 async function resetOptions() {
@@ -564,8 +420,7 @@ loadLocale({
   },
 }).then(renderTexts);
 updateLivePreviews();
-updateMcpConfigPreview();
-initSegmentedIndicators();
+mcpPanel.updateConfigPreview();
 
 try {
   const versionEl = document.getElementById('app-version');

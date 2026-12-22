@@ -41,11 +41,11 @@
       </div>
 
       <div id="quick-bar" class="quick-bar hidden" aria-label="快捷选项">
-        <button id="quick-images" class="chip-toggle" type="button" aria-pressed="false">
+        <button id="quick-images" class="chip-toggle" type="button" aria-pressed="false" title="下载文中图片，和 Markdown 一起打包">
           <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
           <span id="quick-images-label">打包图片</span>
         </button>
-        <button id="quick-comments" class="chip-toggle hidden" type="button" aria-pressed="false">
+        <button id="quick-comments" class="chip-toggle hidden" type="button" aria-pressed="false" title="在文末附上热门评论">
           <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
           <span id="quick-comments-label">附带热评</span>
         </button>
@@ -56,6 +56,10 @@
         <button id="quick-split" class="chip-toggle hidden" type="button" aria-pressed="false">
           <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>
           <span id="quick-split-label">按篇拆分</span>
+        </button>
+        <button id="quick-incremental" class="chip-toggle hidden" type="button" aria-pressed="false" title="只导出上次之后新增的条目">
+          <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M12 8v8"/><path d="M8 12h8"/></svg>
+          <span id="quick-incremental-label">只导新增</span>
         </button>
       </div>
 

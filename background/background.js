@@ -6,6 +6,7 @@
 import { createLogger } from '../lib/logger.js';
 import { createZipWithImages, createZipWithFiles } from '../lib/zip.js';
 import { recordRecent, titleFromFilename } from '../lib/recent-exports.js';
+import { createLedgerRecorder } from '../lib/sync-ledger.js';
 import { applyImageResults, DEFAULT_IMAGE_DIR, normalizeImageDir, normalizeImageUrl } from '../lib/image-pack.js';
 import { createMenus, handleMenuClick, openAndWait, showLinkFailure } from './context-menu.js';
 import { createBlobDownloader } from './blob-download.js';
@@ -13,6 +14,12 @@ import { createMcpBridge } from './mcp-bridge.js';
 
 const Logger = createLogger('[Zhihu-MD Background]');
 const downloader = createBlobDownloader({ logger: Logger });
+const ledgerRecorder = createLedgerRecorder({
+  area: chrome.storage?.local,
+  downloads: chrome.downloads,
+  onError: (e) => Logger.warn('记录已导出条目失败', e),
+});
+ledgerRecorder.resume();
 const mcpBridge = createMcpBridge({
   logger: Logger,
   openAndWaitFn: (props) => openAndWait(chrome.tabs, props),
@@ -104,6 +111,8 @@ function remember(message, ok, info) {
   const title = message.title || titleFromFilename(message.filename);
   const downloadId = info && info.downloadId != null ? info.downloadId : undefined;
   recordRecent(chrome.storage, { title, ok, downloadId }).catch((e) => Logger.warn('记录最近导出失败', e));
+  // 「只导新增」：文件真正保存成功后才记账，失败或取消的导出下次还会再导
+  if (ok && message.syncCommit) ledgerRecorder.record(message.syncCommit, downloadId);
 }
 
 /**

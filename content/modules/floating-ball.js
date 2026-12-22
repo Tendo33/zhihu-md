@@ -158,10 +158,11 @@ export const FloatingBall = {
       if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.sync) {
         chrome.storage.sync.get({
           downloadImages: false,
-          maxAnswerCount: 20
+          maxAnswerCount: 20,
+          incrementalSync: false
         }, resolve);
       } else {
-        resolve({ downloadImages: false, maxAnswerCount: 20 });
+        resolve({ downloadImages: false, maxAnswerCount: 20, incrementalSync: false });
       }
     });
   },
@@ -240,7 +241,7 @@ export const FloatingBall = {
       } else if (pageType === 'pin') {
         result = await PinExporter.exportPin(downloadImages);
       } else if (pageType === 'collection' || pageType === 'column-list') {
-        result = await CollectionExporter.exportCollection(pageType);
+        result = await CollectionExporter.exportCollection(pageType, { incrementalSync: Boolean(settings.incrementalSync) });
       } else if (pageType === 'home' || pageType === 'follow') {
         result = await FeedExporter.exportFeedItems(pageType);
       } else if (pageType === 'hot') {
@@ -253,7 +254,8 @@ export const FloatingBall = {
         const messageData = {
           action: 'download',
           filename: result.data.filename,
-          content: result.data.content
+          content: result.data.content,
+          ...(result.data.syncCommit ? { syncCommit: result.data.syncCommit } : {}),
         };
 
         // Include images if download mode
@@ -287,6 +289,9 @@ export const FloatingBall = {
           const srExtra = keptOnly ? t('ballImagesKeptReason') : ballKeptSrExtra(failedN, keptN);
           this.finishBall(ball, generation, 'success', message, srExtra, keptOnly ? t('ballReasonSep') : undefined);
         }
+      } else if (result.reason === 'no_new_items') {
+        // 「只导新增」没有新内容不是故障：警告态，不是红色错误
+        this.finishBall(ball, generation, 'warning', ballFailureText(result, 'export'));
       } else if (result.reason) {
         // 页面未加载完 / 需要登录 / 安全验证：直接告诉用户怎么办
         this.finishBall(ball, generation, 'error', ballFailureText(result, 'export'));

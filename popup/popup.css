@@ -320,13 +320,17 @@ html, body {
 
 .acts .btn-vault {
   grid-column: 1 / -1;
-  border-color: var(--success-border);
-  color: var(--success);
-  background: var(--success-bg);
 }
 
-.acts .btn-vault:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--success) 14%, var(--surface));
+.acts .btn-vault:not(.btn-primary) {
+  color: var(--brand-text);
+  border-color: color-mix(in srgb, var(--brand) 32%, var(--border));
+  background: color-mix(in srgb, var(--brand) 6%, var(--surface));
+}
+
+.acts .btn-vault:not(.btn-primary):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--brand) 11%, var(--surface));
+  border-color: color-mix(in srgb, var(--brand) 48%, var(--border));
 }
 
 @media (max-width: 367px) {

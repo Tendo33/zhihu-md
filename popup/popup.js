@@ -44,6 +44,7 @@ const quickImagesBtn = $('quick-images');
 const quickCommentsBtn = $('quick-comments');
 const quickObsidianBtn = $('quick-obsidian');
 const quickSplitBtn = $('quick-split');
+const quickIncrementalBtn = $('quick-incremental');
 const exportLabel = exportBtn.querySelector('.label');
 const copyLabel = copyBtn.querySelector('.label');
 const vaultLabel = vaultBtn ? vaultBtn.querySelector('.label') : null;
@@ -169,6 +170,7 @@ function syncQuickBarVisibility(type) {
   if (quickImagesBtn) quickImagesBtn.classList.toggle('hidden', !showImg);
   if (quickCommentsBtn) quickCommentsBtn.classList.toggle('hidden', !showCmt);
   if (quickSplitBtn) quickSplitBtn.classList.toggle('hidden', !showSplit);
+  if (quickIncrementalBtn) quickIncrementalBtn.classList.toggle('hidden', !showSplit);
   quickBar.classList.toggle('hidden', !type);
 }
 
@@ -392,6 +394,22 @@ function renderFooter() {
   }
 }
 
+/** Vault connected → the vault is where this user saves, so it becomes the primary action and Export steps down. */
+function setVaultFirst(on) {
+  const exportBtn = $('export-btn');
+  const acts = exportBtn?.closest('.acts');
+  acts?.classList.toggle('vault-first', on);
+  // 真移动 DOM 而不是 CSS order，让 Tab 与读屏顺序跟视觉一致；位置已对就不动
+  if (acts && vaultBtn) {
+    if (on && acts.firstElementChild !== vaultBtn) acts.prepend(vaultBtn);
+    else if (!on && acts.lastElementChild !== vaultBtn) acts.append(vaultBtn);
+  }
+  exportBtn?.classList.toggle('btn-primary', !on);
+  exportBtn?.classList.toggle('btn-secondary', on);
+  vaultBtn?.classList.toggle('btn-primary', on);
+  vaultBtn?.classList.toggle('btn-secondary', !on);
+}
+
 function refreshMcpStatus() {
   if (!mcpPill || !chrome.runtime?.sendMessage) return;
   try {
@@ -405,6 +423,7 @@ function refreshMcpStatus() {
           if (vaultReady && res?.status?.vaultDirName) {
             vaultBtn.title = msg('popVaultSaveTo', '直接保存到 $1', res.status.vaultDirName);
           }
+          setVaultFirst(vaultReady);
         }
         const labels = {
           connected: msg('popMcpConnected', 'MCP 已连接'),
@@ -427,12 +446,14 @@ function syncQuickToggles() {
       downloadImages: false,
       includeComments: false,
       splitCollectionExport: false,
+      incrementalSync: false,
       frontMatterStyle: 'standard',
       themePreference: 'auto',
     }, (s) => {
       if (quickImagesBtn) quickImagesBtn.setAttribute('aria-pressed', s.downloadImages ? 'true' : 'false');
       if (quickCommentsBtn) quickCommentsBtn.setAttribute('aria-pressed', s.includeComments ? 'true' : 'false');
       if (quickSplitBtn) quickSplitBtn.setAttribute('aria-pressed', s.splitCollectionExport ? 'true' : 'false');
+      if (quickIncrementalBtn) quickIncrementalBtn.setAttribute('aria-pressed', s.incrementalSync ? 'true' : 'false');
       if (quickObsidianBtn) quickObsidianBtn.setAttribute('aria-pressed', s.frontMatterStyle === 'obsidian' ? 'true' : 'false');
       applyThemePreference(s.themePreference);
     });
@@ -483,9 +504,13 @@ async function init() {
   }
 }
 
+function incrementalNote({ added = 0, skipped = 0 } = {}) {
+  return msg('popIncrementalNote', `新增 ${added} 条，已跳过 ${skipped} 条导出过的`, String(added), String(skipped));
+}
+
 function getSettings() {
   return new Promise((resolve) => {
-    chrome.storage.sync.get({ downloadImages: false, maxAnswerCount: 20, includeComments: false, splitCollectionExport: false }, resolve);
+    chrome.storage.sync.get({ downloadImages: false, maxAnswerCount: 20, includeComments: false, splitCollectionExport: false, incrementalSync: false }, resolve);
   });
 }
 
@@ -506,10 +531,12 @@ async function handleExport() {
       options: {
         includeComments: Boolean(settings.includeComments),
         splitCollectionExport: Boolean(settings.splitCollectionExport),
+        incrementalSync: Boolean(settings.incrementalSync),
       },
     });
     if (!response || !response.success) throw new ExportFailure(response);
     const downloadMsg = { action: 'download', filename: response.data.filename, content: response.data.content, title };
+    if (response.data.syncCommit) downloadMsg.syncCommit = response.data.syncCommit;
     if (Array.isArray(response.data.splitFiles) && response.data.splitFiles.length > 0) {
       downloadMsg.splitFiles = response.data.splitFiles;
       downloadMsg.folderName = response.data.folderName;
@@ -578,6 +605,9 @@ async function handleExport() {
       // 只有按规则保留的图片 → 仍是成功，「已保存」下加一行次级说明
       setImageLine('ok-kept', imageKeptText(keptImages), true);
       setRecentRows(2); // 设计复核 4193502 F1：多一行次级说明时最近导出同样缩为 2 行
+    } else if (!infoFirst && response.data.incremental) {
+      setImageLine('ok-kept', incrementalNote(response.data.incremental));
+      setRecentRows(2);
     }
     exportLabel.textContent = PRIMARY;
     setExportActionsEnabled(true);
@@ -587,9 +617,16 @@ async function handleExport() {
     updateStatus('err', msg('popFailed', '失败'));
     const fb = describeLocalized(error, 'export');
     showActionFeedback(fb);
-    setRetry(true);
+    if (fb.reason === 'no_new_items') {
+      // 没有新增不是故障：琥珀提示，不把主按钮变成「重试」
+      updateStatus('warn', msg('popStatusDone', '已完成'));
+      setFeedbackTone('warn');
+      setRetry(false); // 按钮文字从「正在导出…」恢复
+    } else {
+      setRetry(true);
+    }
     setExportActionsEnabled(true);
-    if (!sentToBackground) recordRecent(chrome.storage, { title, ok: false }).then(renderRecent).catch(() => {});
+    if (!sentToBackground && fb.reason !== 'no_new_items') recordRecent(chrome.storage, { title, ok: false }).then(renderRecent).catch(() => {});
   }
   renderRecent().catch(() => {});
 }
@@ -661,6 +698,7 @@ async function handleVaultSave() {
       options: {
         includeComments: Boolean(settings.includeComments),
         splitCollectionExport: Boolean(settings.splitCollectionExport),
+        incrementalSync: Boolean(settings.incrementalSync),
       },
     });
     if (!response || !response.success) throw new ExportFailure(response);
@@ -677,14 +715,26 @@ async function handleVaultSave() {
     setSavedFilename(displayPath);
     openBtn.classList.add('hidden');
     actionOk.classList.remove('hidden');
+    if (response.data.incremental) {
+      setImageLine('ok-kept', incrementalNote(response.data.incremental));
+      setRecentRows(2);
+    }
     if (vaultLabel) vaultLabel.textContent = msg('popVaultBtn', '直存知识库');
+    exportLabel.textContent = retryMode ? msg('popRetry', '重试') : PRIMARY;
     setExportActionsEnabled(true);
   } catch (error) {
     Logger.error('Vault Save Error:', error);
     setRunning(false);
     if (vaultLabel) vaultLabel.textContent = msg('popVaultBtn', '直存知识库');
-    updateStatus('err', msg('popFailed', '失败'));
-    showActionFeedback(describeLocalized(error, 'export'));
+    exportLabel.textContent = retryMode ? msg('popRetry', '重试') : PRIMARY;
+    const fb = describeLocalized(error, 'export');
+    showActionFeedback(fb);
+    if (fb.reason === 'no_new_items') {
+      updateStatus('warn', msg('popStatusDone', '已完成'));
+      setFeedbackTone('warn');
+    } else {
+      updateStatus('err', msg('popFailed', '失败'));
+    }
     setExportActionsEnabled(true);
   }
   renderRecent().catch(() => {});
@@ -693,6 +743,7 @@ async function handleVaultSave() {
 bindQuickToggle(quickImagesBtn, 'downloadImages');
 bindQuickToggle(quickCommentsBtn, 'includeComments');
 bindQuickToggle(quickSplitBtn, 'splitCollectionExport');
+bindQuickToggle(quickIncrementalBtn, 'incrementalSync');
 if (vaultBtn) vaultBtn.addEventListener('click', handleVaultSave);
 if (quickObsidianBtn) {
   quickObsidianBtn.addEventListener('click', () => {
@@ -715,6 +766,9 @@ if (chrome.storage?.onChanged?.addListener) {
     }
     if (changes.includeComments && quickCommentsBtn) {
       quickCommentsBtn.setAttribute('aria-pressed', changes.includeComments.newValue ? 'true' : 'false');
+    }
+    if (changes.incrementalSync && quickIncrementalBtn) {
+      quickIncrementalBtn.setAttribute('aria-pressed', changes.incrementalSync.newValue ? 'true' : 'false');
     }
   });
 }

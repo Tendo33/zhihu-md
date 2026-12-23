@@ -7,6 +7,30 @@ import { msg } from '../lib/page-i18n.js';
 import { estimateMarkdownStats, formatTokenCount } from '../lib/export-options.js';
 import { buildObsidianNewUri } from '../lib/obsidian-uri.js';
 
+async function openExternalUri(tabId, uri, doc = globalThis.document) {
+  try {
+    await chrome.tabs.update(tabId, { url: uri });
+    return;
+  } catch (tabErr) {
+    // Firefox WebExtensions rejects custom protocol schemes (obsidian://) in tabs.update
+    if (doc && typeof doc.createElement === 'function' && doc.body) {
+      const a = doc.createElement('a');
+      a.href = uri;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.style.display = 'none';
+      doc.body.appendChild(a);
+      try {
+        a.click();
+        return;
+      } finally {
+        a.remove();
+      }
+    }
+    throw tabErr;
+  }
+}
+
 export function createPopupCopyActions({
   Logger,
   COPY,
@@ -34,6 +58,8 @@ export function createPopupCopyActions({
   setExportActionsEnabled,
   describeLocalized,
 }) {
+  let copyResetTimer = null;
+
   /** 存入 Obsidian（不需要本地服务）：取正文 → 写剪贴板 → obsidian://new?clipboard，由 Obsidian 建笔记 */
   function handleObsidianSave() {
     hideAlerts();
@@ -51,8 +77,9 @@ export function createPopupCopyActions({
     });
     copied.then(async () => {
       const note = buildObsidianNewUri({ ...obsidian, filename: data.filename });
+      if (!note) throw Object.assign(new Error('Obsidian vault not configured'), { reason: 'obsidian' });
       // 外部协议在当前标签页打开：浏览器只弹「打开 Obsidian？」，不会离开知乎页面
-      await chrome.tabs.update(currentTab.id, { url: note.uri });
+      await openExternalUri(currentTab.id, note.uri, globalThis.document);
       return note;
     }).then((note) => {
       setRunning(null);
@@ -75,8 +102,13 @@ export function createPopupCopyActions({
   }
 
   function handleCopy() {
+    if (copyResetTimer !== null) {
+      clearTimeout(copyResetTimer);
+      copyResetTimer = null;
+    }
     hideAlerts();
     showActionFeedback(null);
+    setRetry(null);
     setExportActionsEnabled(false, msg('popHintCopying', '正在复制'));
     copyLabel.textContent = msg('popCopying', '正在复制…');
     let copiedContent = '';
@@ -90,6 +122,7 @@ export function createPopupCopyActions({
       return copiedContent;
     });
     pending.then(() => {
+      setRetry(null);
       copyLabel.textContent = msg('popCopied', '已复制');
       const tokenHint = copiedContent ? ` · ${formatTokenCount(estimateMarkdownStats(copiedContent).estimatedTokens)}` : '';
       updateStatus('ok', `${msg('popCopied', '已复制')}${tokenHint}`);
@@ -104,7 +137,8 @@ export function createPopupCopyActions({
       setRetry(handleCopy);
     }).finally(() => {
       setExportActionsEnabled(true);
-      setTimeout(() => {
+      copyResetTimer = setTimeout(() => {
+        copyResetTimer = null;
         copyLabel.textContent = COPY;
         const { pageBadge } = getState();
         if (statusBadge.classList.contains('ok')) updateStatus('idle', pageBadge);

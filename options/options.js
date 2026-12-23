@@ -273,6 +273,7 @@ const mcpPanel = createMcpSettingsController({
   setNote: announceNote,
   onSaved: () => showStatus(savedText()),
   onSaveFailed: () => showStatus(saveFailedText(), true),
+  onLoadError: (e) => Logger.warn('MCP 设置读取失败', e && e.message),
   onCopied: () => showStatus(msg('optCopied', '✓ 已复制')),
   onCopyFailed: () => showStatus(msg('optCopyFailed', '无法写入剪贴板'), true),
 });
@@ -393,6 +394,11 @@ async function resetOptions() {
   await applyLanguage('auto');
   imageDirDirty = false;
   setImageDirFeedback('', true);
+  document.getElementById('filenameTemplate')?.classList.remove('is-invalid');
+  const tplNote = document.getElementById('note-filenameTemplate');
+  if (tplNote) announceNote(tplNote, '');
+  const countNote = document.getElementById('note-maxAnswerCount');
+  if (countNote) announceNote(countNote, '');
   restoreOptions();
 }
 const resetCard = createResetCard({ root: () => document.getElementById('reset-card'), lang: uiLanguage, reset: resetOptions, onDone: (text) => showStatus(text) });

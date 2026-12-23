@@ -208,7 +208,7 @@ function raf() {
   await import('../background/background.js?image-dir');
   const md = '![图](assets/img_001_v2-a.jpg)';
   globalThis.chrome.tabs.sendMessage = async () => ({ success: true, data: { filename: 'a.md', content: md, images: one, imageDir: 'assets' } });
-  const res = await new Promise((done) => L.msg({ action: 'exportPage', tabId: 1, url: 'https://zhuanlan.zhihu.com/p/1', target: 'download' }, {}, done));
+  const res = await new Promise((done) => L.msg({ action: 'exportPage', tabId: 1, url: 'https://zhuanlan.zhihu.com/p/1', target: 'download' }, { id: 'me', url: 'chrome-extension://me/popup.html' }, done));
   assert.equal(res.success, true);
   const packedZip = Buffer.from(dlUrl.split(',')[1], 'base64').toString('latin1');
   assert.ok(packedZip.includes('assets/img_001_v2-a.png'));

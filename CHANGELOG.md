@@ -32,6 +32,7 @@
 ### 内部
 - 收藏夹、专栏改由后台逐页取，已取到的条目暂存在 IndexedDB，保存成功后删除，最多留 7 天。
 - 删除仓库内的 `mcp/`，由 `to-md-mcp` 取代，迁移方法见 README。
+- **单向分层与设置唯一真源归一**：建立 `lib/settings.js` 统一管理 `chrome.storage.sync` 默认值与导出器选项加载，抽出弹窗复制/Obsidian 交接模块（`popup/copy-actions.js`），与 `arxiv-md` / `journal-md` 统一共享基础设施并通过 `eslint` 分层规则与 AST 架构边界测试（`scripts/test-architecture-boundaries.js`）防回归。
 
 ## [1.7.0] - 2026-12-22
 

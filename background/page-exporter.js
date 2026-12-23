@@ -96,7 +96,12 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
     return { target: 'download', filename: info.filename || filename, downloadId: info.downloadId, ...counts };
   }
 
-  async function readPage({ tabId, options }, saveImages, settings) {
+  /** 页面脚本一次读完的导出（问题页）：标签页 → 登记进度的函数 */
+  const reading = new Map();
+
+  async function readPage({ tabId, options }, saveImages, settings, progress) {
+    if (progress) reading.set(tabId, progress);
+    const { limit, ...rest } = options || {};
     const response = await tabs.sendMessage(tabId, {
       action: 'exportMarkdown',
       downloadImages: saveImages,
@@ -104,9 +109,10 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
         includeComments: settings.includeComments,
         splitCollectionExport: settings.splitCollectionExport,
         incrementalSync: settings.incrementalSync,
-        ...options,
+        ...(limit ? { maxAnswerCount: itemLimit(limit) } : {}),
+        ...rest,
       },
-    });
+    }).finally(() => reading.delete(tabId));
     if (!response?.success) throw new ExportError(response?.reason, response?.error);
     return response.data;
   }
@@ -133,7 +139,7 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
     const saveImages = wantsImages(settings.downloadImages, { kind: to });
     const page = checkUrlType(url);
     const isList = Boolean(page?.isCollection || page?.isColumnList);
-    const data = isList ? await readList(request, saveImages, settings, progress) : await readPage(request, saveImages, settings);
+    const data = isList ? await readList(request, saveImages, settings, progress) : await readPage(request, saveImages, settings, progress);
     if (data.paused) return data;
     const saved = await deliver(data, to, progress);
     const { partial, truncated, incremental } = data;
@@ -145,7 +151,7 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
 
   /**
    * @param {{ tabId: number, url: string, title?: string, target?: 'folder'|'mcp'|'download', options?: object }} request
-   * @param {{ limit?: number, restart?: boolean, finish?: boolean }} [request.options] 收藏夹、专栏：最多几条、重新开始、先存已取到的
+   * @param {{ limit?: number, restart?: boolean, finish?: boolean }} [request.options] 最多几条（问题、收藏夹、专栏）；重新开始、先存已取到的（收藏夹、专栏）
    * @returns {Promise<{ success: true } & object | { success: false, code: string, error: string }>}
    */
   async function exportPage(request) {
@@ -160,5 +166,10 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
     return { success: false, code, error: message, ...details };
   }
 
-  return { exportPage, deliver };
+  /** 页面脚本报来的进度；只有正在导出的标签页才登记 */
+  function reportProgress(tabId, { stage, done, total } = {}) {
+    reading.get(tabId)?.({ progress: { stage, done: Number(done) || 0, total: Number(total) || 0 } });
+  }
+
+  return { exportPage, reportProgress, deliver };
 }

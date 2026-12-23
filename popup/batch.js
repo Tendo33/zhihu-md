@@ -1,4 +1,4 @@
-/** 收藏夹、专栏的导出条数：共多少条、这次导多少条；导出途中显示进度，暂停后可以继续、先存一部分或重来 */
+/** 问题、收藏夹、专栏的导出条数：共多少条、这次导多少条；导出途中显示进度，暂停后可以继续、先存一部分或重来 */
 import { itemLimit, MAX_ANSWER_LIMIT, normalizeAnswerCount } from '../lib/answer-limit.js';
 import { msg } from '../lib/page-i18n.js';
 import { readLedgerEntry } from '../lib/sync-ledger.js';
@@ -27,13 +27,15 @@ export function createBatch({ onPause, onFinish, onRestart }) {
   let total = 0;
   let known = 0;
   let incremental = false;
+  let list = true; // 收藏夹、专栏；问题页（false）不能暂停，也没有「只导新增」
   let active = false;
 
   function render() {
-    $('batch-label').textContent = incremental ? msg('popBatchNew', '新增最多') : msg('popBatchFirst', '导出前');
+    const onlyNew = list && incremental;
+    $('batch-label').textContent = onlyNew ? msg('popBatchNew', '新增最多') : msg('popBatchFirst', '导出前');
     const parts = [];
-    if (total) parts.push(msg('popBatchTotal', '共 $1 条', total));
-    if (incremental && known) parts.push(msg('popBatchKnown', '已导过 $1', known));
+    if (total) parts.push(list ? msg('popBatchTotal', '共 $1 条', total) : msg('popBatchAnswers', '共 $1 个回答', total));
+    if (onlyNew && known) parts.push(msg('popBatchKnown', '已导过 $1', known));
     $('batch-total').textContent = parts.join(' · ');
     const most = Math.min(total || MAX_ANSWER_LIMIT, MAX_ANSWER_LIMIT);
     $('batch-all').classList.toggle('hidden', Number(input.value) >= most);
@@ -61,13 +63,19 @@ export function createBatch({ onPause, onFinish, onRestart }) {
   return {
     get active() { return active; },
     value,
-    /** @param {(message: object) => Promise<object>} ask 向知乎页面要第一页的总条数 */
-    async show(ask) {
+    /**
+     * @param {(message: object) => Promise<object>} ask 向知乎页面要第一页的总条数
+     * @param {{ answers?: number }} [question] 问题页：页面上写的回答总数，读不到为 0
+     */
+    async show(ask, question = null) {
       active = true;
+      list = !question;
+      total = question?.answers || 0;
       const { maxAnswerCount } = await chrome.storage.sync.get({ maxAnswerCount: 20 });
       if (!input.value) input.value = itemLimit(maxAnswerCount);
       render();
       $('batch').classList.remove('hidden');
+      if (!list) return;
       const first = await ask({ action: 'collectionPage', countOnly: true }).catch(() => null);
       if (!first?.success) return; // 作者文章页没有总数；取不到也不妨碍导出
       total = first.total;
@@ -92,7 +100,7 @@ export function createBatch({ onPause, onFinish, onRestart }) {
     progress(state) {
       if (!active) return;
       const items = state?.stage === 'items';
-      $('batch-pause').classList.toggle('hidden', !items); // 取完条目后的存图、写文件不能暂停
+      $('batch-pause').classList.toggle('hidden', !items || !list); // 取完条目后的存图、写文件不能暂停
       if (items) $('batch-progress').textContent = itemsProgressText(state);
     },
   };

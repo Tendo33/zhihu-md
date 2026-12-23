@@ -472,6 +472,7 @@
   "popBatchNew": {"message": "Up to", "description": "Popup: same label when only new items are exported, reads 'Up to [20] new items'."},
   "popBatchUnit": {"message": "items", "description": "Popup: unit after the item count field."},
   "popBatchTotal": {"message": "of $ARG1$", "description": "Popup: how many items the list has. $1 = total.", "placeholders": {"arg1": {"content": "$1"}}},
+  "popBatchAnswers": {"message": "of $ARG1$ answers", "description": "Popup: how many answers the question has. $1 = total.", "placeholders": {"arg1": {"content": "$1"}}},
   "popBatchKnown": {"message": "$ARG1$ done", "description": "Popup: how many items were exported earlier. $1 = count.", "placeholders": {"arg1": {"content": "$1"}}},
   "popBatchAll": {"message": "All", "description": "Popup: button that sets the count to the whole list."},
   "popItemsProgress": {"message": "$ARG1$ of $ARG2$ items", "description": "Popup: list export progress.", "placeholders": {"arg1": {"content": "$1"}, "arg2": {"content": "$2"}}},

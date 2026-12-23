@@ -153,7 +153,9 @@ function showArticleInfo(info) {
   articleInfo.classList.remove('hidden');
   errorMessage.classList.add('hidden');
   quick.syncVisibility(info.type);
-  if (SPLIT_CAPABLE_TYPES.has(info.type) && !batch.active) batch.show((message) => safeSendMessage(currentTab.id, message)).catch(() => {});
+  if ((SPLIT_CAPABLE_TYPES.has(info.type) || info.type === 'question') && !batch.active) {
+    batch.show((message) => safeSendMessage(currentTab.id, message), info.type === 'question' ? { answers: info.answerCount } : null).catch(() => {});
+  }
   setExportActionsEnabled(true);
 }
 
@@ -337,7 +339,7 @@ async function detectPage() {
     try {
       const response = await safeSendMessage(tab.id, { action: 'getArticleInfo' });
       if (response && response.success) {
-        showArticleInfo({ title: response.data.title, author: response.data.author, type });
+        showArticleInfo({ title: response.data.title, author: response.data.author, answerCount: response.data.answerCount, type });
       } else {
         throw new ExportFailure(response);
       }

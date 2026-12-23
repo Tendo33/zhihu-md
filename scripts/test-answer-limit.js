@@ -230,7 +230,7 @@ console.log('answer limit tests passed');
   globalThis.chrome = { storage: { sync: { get: (_d, done) => done({ maxAnswerCount: 1 }) } } };
   globalThis.fetch = async () => ({ ok: false, status: 500, json: async () => ({}) });
   const r = await QuestionExporter.exportMultipleAnswers(false);
-  assert.deepStrictEqual(r.data.truncated, { exported: 1, limit: 1, reason: 'limit' }, '问题页：到上限未取完');
+  assert.deepStrictEqual(r.data.truncated, { exported: 1, total: 99999, limit: 1, reason: 'limit' }, '问题页：到上限未取完');
 }
 {
   const items = [1, 2, 3].map((n) => `<div class="TopstoryItem"><h2 class="ContentItem-title"><a href="https://www.zhihu.com/question/1/answer/${n}">t${n}</a></h2><div class="RichText">b</div></div>`).join('');

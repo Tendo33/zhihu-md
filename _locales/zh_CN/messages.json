@@ -472,6 +472,7 @@
   "popBatchNew": {"message": "新增最多", "description": "Popup: same label when only new items are exported, reads 'Up to [20] new items'."},
   "popBatchUnit": {"message": "条", "description": "Popup: unit after the item count field."},
   "popBatchTotal": {"message": "共 $ARG1$ 条", "description": "Popup: how many items the list has. $1 = total.", "placeholders": {"arg1": {"content": "$1"}}},
+  "popBatchAnswers": {"message": "共 $ARG1$ 个回答", "description": "Popup: how many answers the question has. $1 = total.", "placeholders": {"arg1": {"content": "$1"}}},
   "popBatchKnown": {"message": "已导过 $ARG1$", "description": "Popup: how many items were exported earlier. $1 = count.", "placeholders": {"arg1": {"content": "$1"}}},
   "popBatchAll": {"message": "全部", "description": "Popup: button that sets the count to the whole list."},
   "popItemsProgress": {"message": "已取到 $ARG1$/$ARG2$ 条", "description": "Popup: list export progress.", "placeholders": {"arg1": {"content": "$1"}, "arg2": {"content": "$2"}}},

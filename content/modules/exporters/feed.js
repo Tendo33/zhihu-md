@@ -4,8 +4,10 @@
  */
 
 import { capAnswerCount, MAX_ANSWER_LIMIT } from '../../../lib/answer-limit.js';
+import { yamlQuote } from '../../../lib/export-options.js';
 import { failureResult } from '../../../lib/failure-reason.js';
-import { CONSTANTS, normalizeUrl, scrollToLoadItemsWithReason } from '../constants.js';
+import { loadExportSettings } from '../../../lib/settings.js';
+import { normalizeUrl, scrollToLoadItemsWithReason } from '../constants.js';
 import { createTurndownService, tidyMarkdown } from '../turndown-rules.js';
 import {
   authorHomeLine,
@@ -17,7 +19,6 @@ import {
   findFeedTimeText,
   findFeedTitle,
   parseZhihuTime,
-  yamlQuote,
 } from '../zhihu-dom.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -98,15 +99,8 @@ export const FeedExporter = {
    */
   async exportFeedItems(pageType) {
     try {
-      let maxItemCount = CONSTANTS.DEFAULTS.MAX_ANSWER_COUNT;
-      try {
-        const settings = await new Promise(resolve => {
-          chrome.storage.sync.get({ maxAnswerCount: 20 }, resolve);
-        });
-        maxItemCount = capAnswerCount(settings.maxAnswerCount); // 旧值或同步来的大数字也截到 1000
-      } catch (e) {
-        // Use default
-      }
+      const settings = await loadExportSettings();
+      const maxItemCount = capAnswerCount(settings.maxAnswerCount); // 旧值或同步来的大数字也截到 1000
 
       // 批量上限 1000（Simon 定）：0 表示「上限内不限」，信息流按 1000 条滚动加载
       const targetCount = maxItemCount === 0 ? MAX_ANSWER_LIMIT : maxItemCount;

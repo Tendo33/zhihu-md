@@ -30,7 +30,7 @@ export default [
     },
     rules: {
       'no-unused-vars': [
-        'warn',
+        'error',
         {
           args: 'none',
           caughtErrors: 'none',

@@ -5,7 +5,6 @@
 
 import { createLogger } from '../lib/logger.js';
 import { checkUrlType } from '../lib/page-detector.js';
-import { copyTextLater } from '../lib/clipboard.js';
 import { describeFailure, ExportFailure } from '../lib/failure-text.js';
 import { createRecentList } from '../lib/recent-exports.js';
 import { uiLanguage as uiLang } from '../lib/locale.js';
@@ -13,14 +12,13 @@ import { applyI18n, msg } from '../lib/page-i18n.js';
 import { bindDiagnostics } from '../lib/diagnostics.js';
 import { POPUP_I18N } from './i18n-map.js';
 import { failText, partialHint, partialText, truncatedText, imageFailText, imageFailedKeptText, imageKeptText, imagePartialLine } from './popup-text.js';
-import { estimateMarkdownStats, formatTokenCount } from '../lib/export-options.js';
 import { unlockFolder } from '../lib/folder-store.js';
 import { watchJob } from '../lib/export-jobs.js';
 import { createBatch, itemsProgressText, pausedText } from './batch.js';
-import { buildObsidianNewUri } from '../lib/obsidian-uri.js';
 import { needsSettings, saveButtonText, saveErrorText, saveText } from '../lib/save-panel.js';
 import { renderFooter, setFeedbackTone as applyFeedbackTone, setImageLine as applyImageLine, setSavedFilename as applySavedFilename, setStatusText, splitFeedback } from './popup-view.js';
 import { createQuickBar, SPLIT_CAPABLE_TYPES } from './quick-bar.js';
+import { createPopupCopyActions } from './copy-actions.js';
 
 const Logger = createLogger('[Zhihu-MD Popup]');
 
@@ -499,80 +497,33 @@ function showExportFailure({ code, error, folder, route = quick.getTarget().kind
   renderRecent().catch(() => {});
 }
 
-/** 存入 Obsidian（不需要本地服务）：取正文 → 写剪贴板 → obsidian://new?clipboard，由 Obsidian 建笔记 */
-function handleObsidianSave() {
-  hideAlerts();
-  showActionFeedback(null);
-  setRetry(null);
-  setRunning(vaultBtn);
-  startedAt = Date.now();
-  let data = null;
-  const copied = copyTextLater(async () => {
-    const response = await safeSendMessage(currentTab.id, { action: 'exportMarkdown', downloadImages: false, ...(batch.active ? { options: { maxAnswerCount: batch.value() } } : {}) });
-    if (!response?.success) throw new ExportFailure(response);
-    data = response.data;
-    return data.content;
-  });
-  copied.then(async () => {
-    const obsidian = quick.getObsidian();
-    const note = buildObsidianNewUri({ ...obsidian, filename: data.filename });
-    // 外部协议在当前标签页打开：浏览器只弹「打开 Obsidian？」，不会离开知乎页面
-    await chrome.tabs.update(currentTab.id, { url: note.uri });
-    return { note, vault: obsidian.vault };
-  }).then(({ note, vault }) => {
-    setRunning(null);
-    setRetry(null);
-    updateStatus('ok', shared('obsidianSent'));
-    setSavedFilename(`${vault}/${note.path}.md`);
-    lastDownloadId = null;
-    openBtn.classList.add('hidden');
-    actionOk.querySelector('b').textContent = shared('obsidianSent');
-    // 浏览器不告诉扩展 Obsidian 有没有接住链接，所以给出手动粘贴的退路
-    setImageLine('ok-kept', shared('obsidianSentHint'));
-    actionOk.classList.remove('hidden');
-    setRecentRows(2);
-  }).catch((error) => {
-    Logger.error('Obsidian Error:', error);
-    setRunning(null);
-    // 正文没取到时说取不到的原因；取到了就是没能交给 Obsidian
-    showExportFailure(data ? { code: 'obsidian' } : { code: error?.reason, error: error?.message }, handleObsidianSave);
-  }).finally(() => setExportActionsEnabled(true));
-}
-
-function handleCopy() {
-  hideAlerts();
-  showActionFeedback(null);
-  setExportActionsEnabled(false, msg('popHintCopying', '正在复制'));
-  copyLabel.textContent = msg('popCopying', '正在复制…');
-  let copiedContent = '';
-  startedAt = Date.now();
-  const pending = copyTextLater(async () => {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    const response = await safeSendMessage(tab.id, { action: 'exportMarkdown', downloadImages: false, ...(batch.active ? { options: { maxAnswerCount: batch.value() } } : {}) });
-    if (!response || !response.success) throw new ExportFailure(response);
-    copiedContent = response.data.content || '';
-    return copiedContent;
-  });
-  pending.then(() => {
-    copyLabel.textContent = msg('popCopied', '已复制');
-    const tokenHint = copiedContent ? ` · ${formatTokenCount(estimateMarkdownStats(copiedContent).estimatedTokens)}` : '';
-    updateStatus('ok', `${msg('popCopied', '已复制')}${tokenHint}`);
-  }).catch((error) => {
-    Logger.error('Copy Error:', error);
-    copyLabel.textContent = COPY;
-    updateStatus('err', msg('popFailed', '失败'));
-    const shown = describeLocalized(error, 'copy');
-    failure = { page: currentPageType, code: error?.reason || shown.reason, route: 'copy', ms: Date.now() - startedAt };
-    showActionFeedback(shown);
-    setRetry(handleCopy);
-  }).finally(() => {
-    setExportActionsEnabled(true);
-    setTimeout(() => {
-      copyLabel.textContent = COPY;
-      if (statusBadge.classList.contains('ok')) updateStatus('idle', pageBadge);
-    }, 1600);
-  });
-}
+const { handleObsidianSave, handleCopy } = createPopupCopyActions({
+  Logger,
+  COPY,
+  vaultBtn,
+  openBtn,
+  actionOk,
+  copyLabel,
+  statusBadge,
+  batch,
+  shared,
+  getState: () => ({ currentTab, obsidian: quick.getObsidian(), currentPageType, pageBadge }),
+  setStartedAt: (ts) => { startedAt = ts; },
+  setLastDownloadId: (id) => { lastDownloadId = id; },
+  setFailure: (next) => { failure = next; },
+  safeSendMessage,
+  hideAlerts,
+  showActionFeedback,
+  setRetry,
+  setRunning,
+  updateStatus,
+  setSavedFilename,
+  setImageLine,
+  setRecentRows,
+  showExportFailure,
+  setExportActionsEnabled,
+  describeLocalized,
+});
 
 settingsBtn.addEventListener('click', () => {
   if (chrome.runtime.openOptionsPage) chrome.runtime.openOptionsPage();

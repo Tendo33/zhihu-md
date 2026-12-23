@@ -4,12 +4,12 @@
  */
 
 import {
-  DEFAULT_EXPORT_OPTIONS,
   buildFrontMatter,
   renderFilename,
 } from '../../../lib/export-options.js';
 import { failureResult } from '../../../lib/failure-reason.js';
-import { DEFAULT_IMAGE_DIR, normalizeImageDir } from '../../../lib/image-pack.js';
+import { DEFAULT_IMAGE_DIR } from '../../../lib/image-pack.js';
+import { loadExportSettings } from '../../../lib/settings.js';
 import { ArticleExporter } from './article.js';
 import { createTurndownService, tidyMarkdown } from '../turndown-rules.js';
 import {
@@ -56,23 +56,7 @@ export const PinExporter = {
   },
 
   async getExportOptions(overrides = {}) {
-    let stored = {};
-    try {
-      if (typeof chrome !== 'undefined' && chrome.storage?.sync) {
-        stored = await new Promise((resolve) => {
-          chrome.storage.sync.get({
-            ...DEFAULT_EXPORT_OPTIONS,
-            imageDir: DEFAULT_IMAGE_DIR,
-          }, resolve);
-        });
-      }
-    } catch { /* fallback to defaults */ }
-    return {
-      ...DEFAULT_EXPORT_OPTIONS,
-      imageDir: DEFAULT_IMAGE_DIR,
-      ...stored,
-      ...overrides,
-    };
+    return loadExportSettings(overrides);
   },
 
   async exportPin(downloadImages = false, overrides = {}) {
@@ -84,7 +68,7 @@ export const PinExporter = {
 
     try {
       const opts = await this.getExportOptions(overrides);
-      const imageDir = downloadImages ? normalizeImageDir(opts.imageDir).dir : DEFAULT_IMAGE_DIR;
+      const imageDir = downloadImages ? opts.imageDir : DEFAULT_IMAGE_DIR;
       const author = findAuthorName(root) || '未知';
       const authorUrl = findAuthorUrl(root);
       const title = buildPinTitle(root, contentEl);

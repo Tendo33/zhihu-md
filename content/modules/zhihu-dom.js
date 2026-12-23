@@ -12,11 +12,6 @@ export function cleanText(node) {
     .trim();
 }
 
-export function yamlQuote(value) {
-  const text = String(value ?? '').replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r?\n/g, ' ');
-  return `"${text}"`;
-}
-
 /**
  * Absolute stamps keep the clock and drop the location.
  * Relative labels such as 昨天 stay as text so the time line is not blank.

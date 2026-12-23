@@ -3,8 +3,8 @@
  * 图片和失败原因复用悬浮球的 _locales 条目（ballImages* / fail*），部分导出、条数上限和相对时间用 pop* 条目。
  */
 import { msg } from '../lib/page-i18n.js';
-import { t, tn } from '../content/modules/i18n.js';
-import { ballFailureText } from '../content/modules/ball-text.js';
+import { t, tn } from '../lib/content-i18n.js';
+import { ballFailureText } from '../lib/ball-text.js';
 
 /** 失败原因：判定沿用 describeFailure，文字按界面语言取 */
 export const failText = ballFailureText;

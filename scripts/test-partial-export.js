@@ -46,7 +46,7 @@ assert.ok(badge && badge.classList.contains('warn') && !badge.classList.contains
 
 // 悬浮球：warning 态 + 「部分导出：」前缀；读屏不出现「失败」
 const ball = fs.readFileSync(new URL('../content/modules/floating-ball.js', import.meta.url), 'utf8');
-{ const { t } = await import('../content/modules/i18n.js'); const { PARTIAL_PREFIX } = await import('../lib/partial-export.js'); const { PARTIAL_SR_SEP } = await import('../lib/image-pack.js');
+{ const { t } = await import('../lib/content-i18n.js'); const { PARTIAL_PREFIX } = await import('../lib/partial-export.js'); const { PARTIAL_SR_SEP } = await import('../lib/image-pack.js');
   assert.equal(t('ballPartial', 43, 100, 57), PARTIAL_PREFIX + partialText({ exported: 43, total: 100 }), '中文回退与弹窗文案一致'); assert.equal(t('ballPartialSep'), PARTIAL_SR_SEP); }
 assert.match(ball, /warning: \(\) => svgIcon\('warn', 'icon'\)/);
 const { ballA11y } = await import('../content/modules/ball-a11y.js');

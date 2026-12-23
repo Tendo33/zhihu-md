@@ -29,7 +29,7 @@ function getMessageFrom(msgs) {
   };
 }
 
-const { t, ZH_FALLBACK } = await import('../content/modules/i18n.js');
+const { t, ZH_FALLBACK } = await import('../lib/content-i18n.js');
 // 中文回退与 zh_CN/messages.json 逐条一致；每个 key 两种语言都有
 const zhGet = getMessageFrom(zh);
 // 审查 P3-3：悬浮球新增条目的 description 用英文（给译者看），两份 locale 一致
@@ -59,7 +59,7 @@ assert.equal(t('ballTooltipIdle'), 'Click to export · Right-click to copy');
 assert.equal(t('ballAriaIdle'), 'Export Markdown (click to download, right-click to copy)');
 // 审查 P3-3：英文单复数（1 image / N images），aria 完成提示不重复 again；中文单复数同一句
 {
-  const { tn } = await import('../content/modules/i18n.js');
+  const { tn } = await import('../lib/content-i18n.js');
   assert.equal(tn('ballExportedImagesFailed', 1), 'Exported. 1 image couldn\'t be downloaded; online link kept');
   assert.equal(tn('ballExportedImagesFailed', 2), 'Exported. 2 images couldn\'t be downloaded; online links kept');
   assert.equal(tn('ballExportedImagesKept', 1), 'Exported. 1 image kept as an online link');
@@ -69,7 +69,7 @@ assert.equal(t('ballAriaIdle'), 'Export Markdown (click to download, right-click
   assert.equal(tn('ballImagesKept', 3), '3 images kept as online links');
   assert.equal(t('ballAriaDone', 'Exported'), 'Exported. Click to export again');
   // 设计复核 e2fa5da：ballImagesKeptMore 单复数，经 ball-text 的两个调用处
-  const bt = await import('../content/modules/ball-text.js');
+  const bt = await import('../lib/ball-text.js');
   assert.equal(tn('ballImagesKeptMore', 1), '1 more kept as an online link');
   assert.equal(tn('ballImagesKeptMore', 3), '3 more kept as online links');
   assert.equal(bt.ballKeptSrExtra(2, 1), '1 more kept as an online link');
@@ -108,7 +108,7 @@ globalThis.window = window; globalThis.document = document;
 const realSetTimeout = globalThis.setTimeout; globalThis.setTimeout = () => 0;
 const { FloatingBall } = await import('../content/modules/floating-ball.js?i18n');
 const { ballA11y } = await import('../content/modules/ball-a11y.js');
-const { ballImageSrExtra, ballKeptSrExtra, ballFailureText } = await import('../content/modules/ball-text.js');
+const { ballImageSrExtra, ballKeptSrExtra, ballFailureText } = await import('../lib/ball-text.js');
 const ball = FloatingBall.createFloatingBall();
 assert.equal(ball.querySelector('.tooltip').textContent, 'Click to export · Right-click to copy');
 // R12：两个不换行短语，空格在 span 外；拼起来仍是整句，且不含中文
@@ -192,7 +192,7 @@ assert.ok(texts.includes('Export failed: Sign in to Zhihu to see this content, t
 globalThis.setTimeout = realSetTimeout;
 
 // 源码兜底：注入页面向用户的模块里，除注释和内部 Error 外不再有中文字面量；CSS content: 也不带中文
-const UI = ['content/modules/floating-ball.js', 'content/modules/ball-a11y.js', 'content/modules/ball-text.js', 'content/modules/floating-ball-drag.js', 'content/content.js'];
+const UI = ['content/modules/floating-ball.js', 'content/modules/ball-a11y.js', 'lib/ball-text.js', 'content/modules/floating-ball-drag.js', 'content/content.js'];
 const INTERNAL = /new Error\(|Logger\.|console\./;
 for (const f of UI) {
   read(f).split('\n').forEach((line, i) => {

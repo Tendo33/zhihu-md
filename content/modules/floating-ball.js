@@ -14,12 +14,12 @@ import { copyText, copyTextLater } from '../../lib/clipboard.js';
 import { selectionToMarkdown } from './selection-md.js';
 import { floatingBallDrag } from './floating-ball-drag.js';
 import { applyBallA11y, idleAriaLabel } from './ball-a11y.js';
-import { t, tn } from './i18n.js';
-import { ballFailureText, ballImageSrExtra, ballKeptSrExtra } from './ball-text.js';
+import { t, tn } from '../../lib/content-i18n.js';
+import { ballFailureText, ballImageSrExtra, ballKeptSrExtra } from '../../lib/ball-text.js';
 import { span, svgIcon } from '../../lib/safe-dom.js';
 import { placeTooltip } from './tooltip-layout.js';
 
-// 悬浮球上面向用户的文字都走 _locales（chrome.i18n），见 i18n.js / ball-text.js
+// 悬浮球上面向用户的文字都走 _locales（chrome.i18n），见 lib/content-i18n.js / lib/ball-text.js
 const idleLabel = () => t('ballTooltipIdle');
 
 /** 空闲提示拆成两个不换行短语，空格在 span 外：窄屏只在「·」后折行（R12）。用 createElement/textContent 构建。 */

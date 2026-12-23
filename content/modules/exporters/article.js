@@ -4,12 +4,12 @@
  */
 
 import {
-  DEFAULT_EXPORT_OPTIONS,
   buildFrontMatter,
   renderFilename,
 } from '../../../lib/export-options.js';
 import { failureResult } from '../../../lib/failure-reason.js';
-import { DEFAULT_IMAGE_DIR, normalizeImageDir } from '../../../lib/image-pack.js';
+import { DEFAULT_IMAGE_DIR } from '../../../lib/image-pack.js';
+import { loadExportSettings } from '../../../lib/settings.js';
 import { parseHtmlInert } from '../../../lib/safe-dom.js';
 import { CONSTANTS, querySelectorAny } from '../constants.js';
 import { PageDetector } from '../detector.js';
@@ -181,35 +181,13 @@ export const ArticleExporter = {
 
   /** ZIP 图片目录。旧数据或非法值按 images。 */
   async getImageDir() {
-    try {
-      const settings = await new Promise((resolve) => {
-        chrome.storage.sync.get({ imageDir: DEFAULT_IMAGE_DIR }, resolve);
-      });
-      return normalizeImageDir(settings.imageDir).dir;
-    } catch {
-      return DEFAULT_IMAGE_DIR;
-    }
+    const settings = await loadExportSettings();
+    return settings.imageDir || DEFAULT_IMAGE_DIR;
   },
 
   /** 读取输出定制与评论配置，允许调用方（如 MCP / 弹窗快捷开关）按次覆盖 */
   async getExportOptions(overrides = {}) {
-    let stored = {};
-    try {
-      if (typeof chrome !== 'undefined' && chrome.storage?.sync) {
-        stored = await new Promise((resolve) => {
-          chrome.storage.sync.get({
-            ...DEFAULT_EXPORT_OPTIONS,
-            imageDir: DEFAULT_IMAGE_DIR,
-          }, resolve);
-        });
-      }
-    } catch { /* 测试环境回退默认值 */ }
-    return {
-      ...DEFAULT_EXPORT_OPTIONS,
-      imageDir: DEFAULT_IMAGE_DIR,
-      ...stored,
-      ...overrides,
-    };
+    return loadExportSettings(overrides);
   },
 
   /**
@@ -297,7 +275,7 @@ export const ArticleExporter = {
 
     try {
       const opts = await this.getExportOptions(overrides);
-      const imageDir = downloadImages ? normalizeImageDir(opts.imageDir).dir : DEFAULT_IMAGE_DIR;
+      const imageDir = downloadImages ? opts.imageDir : DEFAULT_IMAGE_DIR;
       const clonedContainer = this.preprocessContainer(container);
       const turndownService = createTurndownService(downloadImages, imageDir);
 

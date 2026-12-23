@@ -1,8 +1,7 @@
 import { createLogger } from '../lib/logger.js';
 import { capAnswerCount, normalizeAnswerCount, MAX_ANSWER_LIMIT, MIN_ANSWER_NOTE } from '../lib/answer-limit.js';
-import { DEFAULT_IMAGE_DIR, normalizeImageDir } from '../lib/image-pack.js';
+import { normalizeImageDir } from '../lib/image-pack.js';
 import {
-  DEFAULT_EXPORT_OPTIONS,
   applyThemePreference,
   buildFrontMatter,
   normalizeCommentCount,
@@ -12,6 +11,7 @@ import {
   normalizeThemePreference,
   renderFilename,
 } from '../lib/export-options.js';
+import { DEFAULT_SYNC_SETTINGS, RESETTABLE_SYNC_KEYS } from '../lib/settings.js';
 import { createMcpSettingsController } from '../lib/mcp-panel.js';
 import { loadSaveOptions, saveSaveOptions } from '../lib/save-options.js';
 import { createSavePanel } from '../lib/save-panel.js';
@@ -281,14 +281,7 @@ const syncSegmentedIndicators = initSegmentedIndicators(document);
 document.addEventListener('DOMContentLoaded', () => setTimeout(syncSegmentedIndicators, 0));
 
 function restoreOptions() {
-  chrome.storage.sync.get({
-    showFloatingBall: true,
-    themePreference: 'auto',
-    maxAnswerCount: 20,
-    imageDir: DEFAULT_IMAGE_DIR,
-    [LANGUAGE_KEY]: 'auto',
-    ...DEFAULT_EXPORT_OPTIONS,
-  }, (items) => {
+  chrome.storage.sync.get({ ...DEFAULT_SYNC_SETTINGS }, (items) => {
     if (storageFailed()) return;
     Logger.info('已读取设置:', items);
     document.getElementById('showFloatingBall').checked = items.showFloatingBall;
@@ -396,9 +389,7 @@ mcpPanel.bind();
 
 /** 恢复默认：只动格式、页面和高级选项；保存去处、配对密钥和导出记录留着 */
 async function resetOptions() {
-  await chrome.storage.sync.remove([
-    'showFloatingBall', 'themePreference', 'maxAnswerCount', 'imageDir', LANGUAGE_KEY, ...Object.keys(DEFAULT_EXPORT_OPTIONS),
-  ]);
+  await chrome.storage.sync.remove([...RESETTABLE_SYNC_KEYS]);
   await applyLanguage('auto');
   imageDirDirty = false;
   setImageDirFeedback('', true);

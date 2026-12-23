@@ -4,13 +4,13 @@
  */
 
 import { capAnswerCount } from '../../../lib/answer-limit.js';
-import { DEFAULT_EXPORT_OPTIONS } from '../../../lib/export-options.js';
 import { buildSplitCollectionFiles, composeCollection, pageUrl } from '../../../lib/collection-doc.js';
 import { normalizeImageDir } from '../../../lib/image-pack.js';
+import { loadExportSettings } from '../../../lib/settings.js';
 import { FAILURE_MESSAGES, failureResult } from '../../../lib/failure-reason.js';
 import { MAX_KEYS_PER_SOURCE, filterNewItems, ledgerSource, readLedgerEntry } from '../../../lib/sync-ledger.js';
 import { parseHtmlInert } from '../../../lib/safe-dom.js';
-import { CONSTANTS, normalizeUrl } from '../constants.js';
+import { normalizeUrl } from '../constants.js';
 import { createTurndownService } from '../turndown-rules.js';
 import {
   authorUrlFromApi,
@@ -201,23 +201,7 @@ export const CollectionExporter = {
   },
 
   async getSettings(overrides = {}) {
-    let stored = {};
-    try {
-      if (typeof chrome !== 'undefined' && chrome.storage?.sync) {
-        stored = await new Promise((resolve) => {
-          chrome.storage.sync.get({
-            ...DEFAULT_EXPORT_OPTIONS,
-            maxAnswerCount: CONSTANTS.DEFAULTS.MAX_ANSWER_COUNT,
-          }, resolve);
-        });
-      }
-    } catch { /* fallback */ }
-    return {
-      ...DEFAULT_EXPORT_OPTIONS,
-      maxAnswerCount: CONSTANTS.DEFAULTS.MAX_ANSWER_COUNT,
-      ...stored,
-      ...overrides,
-    };
+    return loadExportSettings(overrides);
   },
 
   /** 收藏夹 / 专栏的编号；作者文章列表没有对应接口，返回 null */

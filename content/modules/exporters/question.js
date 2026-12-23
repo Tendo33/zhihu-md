@@ -5,19 +5,19 @@
 
 import { capAnswerCount } from '../../../lib/answer-limit.js';
 import {
-  DEFAULT_EXPORT_OPTIONS,
   DEFAULT_FILENAME_TEMPLATE,
   buildFrontMatter,
   normalizeFrontMatterStyle,
   normalizeMinVoteCount,
   renderFilename,
+  yamlQuote,
 } from '../../../lib/export-options.js';
 import { failureResult } from '../../../lib/failure-reason.js';
-import { DEFAULT_IMAGE_DIR, normalizeImageDir } from '../../../lib/image-pack.js';
+import { loadExportSettings } from '../../../lib/settings.js';
 import { partialHint, partialText } from '../../../lib/partial-export.js';
 import { parseHtmlInert } from '../../../lib/safe-dom.js';
 import { ArticleExporter } from './article.js';
-import { CONSTANTS, cleanFilename } from '../constants.js';
+import { cleanFilename } from '../constants.js';
 import { PageDetector } from '../detector.js';
 import { createTurndownService, tidyMarkdown } from '../turndown-rules.js';
 import {
@@ -32,7 +32,6 @@ import {
   formatUnixTime,
   pageQuestionFeeds,
   parseZhihuTime,
-  yamlQuote,
 } from '../zhihu-dom.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -160,28 +159,9 @@ export const QuestionExporter = {
     }
 
     try {
-      let maxAnswerCount = CONSTANTS.DEFAULTS.MAX_ANSWER_COUNT;
-      let imageDir = DEFAULT_IMAGE_DIR;
-      let exportOpts = { ...DEFAULT_EXPORT_OPTIONS };
-      try {
-        const settings = await new Promise((resolve) => {
-          chrome.storage.sync.get({
-            maxAnswerCount: 20,
-            imageDir: DEFAULT_IMAGE_DIR,
-            ...DEFAULT_EXPORT_OPTIONS,
-          }, resolve);
-        });
-        maxAnswerCount = capAnswerCount(settings.maxAnswerCount); // 旧值或同步来的大数字也截到 1000
-        imageDir = normalizeImageDir(settings.imageDir).dir;
-        exportOpts = { ...exportOpts, ...settings };
-      } catch {
-        // Use default
-      }
-      if (overrides && typeof overrides === 'object') {
-        if (overrides.maxAnswerCount != null) maxAnswerCount = capAnswerCount(overrides.maxAnswerCount);
-        if (overrides.imageDir) imageDir = normalizeImageDir(overrides.imageDir).dir;
-        exportOpts = { ...exportOpts, ...overrides };
-      }
+      const exportOpts = await loadExportSettings(overrides);
+      const maxAnswerCount = capAnswerCount(exportOpts.maxAnswerCount); // 旧值或同步来的大数字也截到 1000
+      const imageDir = exportOpts.imageDir;
 
       const questionId = window.location.pathname.match(/\/question\/(\d+)/)?.[1] || '';
       const minVoteCount = normalizeMinVoteCount(exportOpts.minVoteCount);

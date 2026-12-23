@@ -3,8 +3,9 @@
  * Handles export for Zhihu hot list page
  */
 
+import { yamlQuote } from '../../../lib/export-options.js';
 import { failureResult } from '../../../lib/failure-reason.js';
-import { extractHotFallback, extractHotItems, yamlQuote } from '../zhihu-dom.js';
+import { extractHotFallback, extractHotItems } from '../zhihu-dom.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 

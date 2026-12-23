@@ -61,7 +61,7 @@ export function createBatch({ onPause, onFinish, onRestart }) {
   $('batch-restart').addEventListener('click', () => onRestart());
 
   return {
-    get active() { return active; },
+    get active() { return active && input.value !== ''; }, // 条数还没读出来时，按设置里的来
     value,
     /**
      * @param {(message: object) => Promise<object>} ask 向知乎页面要第一页的总条数

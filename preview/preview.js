@@ -59,12 +59,12 @@ async function main() {
       const [res, { obsidianVault, obsidianFolder }] = await Promise.all([chrome.runtime.sendMessage({ action: 'mcpGetStatus' }).catch(() => null), loadSyncSettings({ obsidianVault: '', obsidianFolder: '' })]);
       return { ...await saveTarget({ mcpStatus: res?.status, obsidianVault }), vault: obsidianVault, folder: obsidianFolder };
     },
-    async save(pick, kind) {
+    async save(pick, kind, _shown, entries) {
       const { downloadImages } = await loadSyncSettings({ downloadImages: null });
       const content = pick(page.content);
       const { images = [], filename, imageDir, title, syncCommit } = page;
       // 「只导新增」按条记账：没存的下次还会再出现
-      const saved = syncCommit && { ...syncCommit, keys: syncCommit.keys.filter((key) => content.includes(key)) };
+      const saved = syncCommit && { ...syncCommit, keys: syncCommit.keys.length === entries.length ? syncCommit.keys.filter((_, i) => entries[i]) : [] };
       const note = { content, filename, imageDir, title, syncCommit: saved, images: images.filter((image) => content.includes(image.filename)), saveImages: wantsImages(downloadImages, { kind }) };
       const res = await chrome.runtime.sendMessage({ action: 'saveNote', note, target: kind });
       if (!res?.success) throw Object.assign(new Error(res?.error), { code: res?.code, folder: res?.folder });

@@ -40,6 +40,7 @@ export function createCollectionJob({ tabs, store, localArea, sleep = (ms) => ne
 
     const known = new Set(incremental && run.meta ? (await readLedgerEntry(localArea, run.meta.source))?.keys : []);
     const seen = new Set(run.items.map(ledgerItemKey));
+    run.items = run.items.filter((item) => !known.has(ledgerItemKey(item))); // 暂停期间从预览里存过的，不再存第二次
     const count = () => Math.min(limit, incremental ? Infinity : run.total || limit);
     const report = () => progress({ stage: 'items', done: Math.min(run.items.length, limit), total: incremental ? 0 : count() });
     const stopped = (reason) => ({ paused: true, reason, done: run.items.length, total: run.total, limit });

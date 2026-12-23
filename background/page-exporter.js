@@ -112,7 +112,7 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
         ...(limit ? { maxAnswerCount: itemLimit(limit) } : {}),
         ...rest,
       },
-    }).finally(() => reading.delete(tabId));
+    }).finally(() => { if (reading.get(tabId) === progress) reading.delete(tabId); });
     if (!response?.success) throw new ExportError(response?.reason, response?.error);
     return response.data;
   }

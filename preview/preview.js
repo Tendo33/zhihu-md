@@ -1,15 +1,21 @@
-// 先看再存：弹窗里点「先看内容，挑章节」打开；正文向原来的知乎页面要，和「复制 Markdown」是同一份
+// 先看再存：弹窗里点「先看内容，挑章节」打开；内容由后台读取，和「导出 Markdown」走同一条路
 import { applyThemePreference, estimateMarkdownStats, formatTokenCount } from '../lib/export-options.js';
 import { ballFailureText } from '../lib/ball-text.js';
 import { applyImageResults } from '../lib/image-pack.js';
 import { loadLocale, uiLanguage } from '../lib/locale.js';
 import { createNoteRenderer } from '../lib/note-render.js';
-import { previewSource, renderPreview } from '../lib/preview-page.js';
+import { msg } from '../lib/page-i18n.js';
+import { previewSource, previewText, renderPreview } from '../lib/preview-page.js';
 import { saveTarget, saveText, wantsImages } from '../lib/save-panel.js';
 import { loadSyncSettings } from '../lib/settings.js';
 
 /** 多回答、收藏夹、专栏：每条内容自成一段，正文里的标题不会把它截断 */
 const isEntry = (body) => /^\s*(\*\*链接\*\*.*\n)?\*\*作者\*\*/.test(body);
+
+/** 少存了几条，文首写的条数也跟着改 */
+const recount = (text, entries) => text
+  .replace(/^((?:answer_|item_)?count: )\d+$/m, `$1${entries}`)
+  .replace(/^(> 共导出 |> 新增 )\d+( 条)/m, `$1${entries}$2`);
 
 async function main() {
   const [{ themePreference }] = await Promise.all([loadSyncSettings({ themePreference: 'auto' }), loadLocale()]);
@@ -25,14 +31,29 @@ async function main() {
     countTokens: (text) => estimateMarkdownStats(text).estimatedTokens,
     formatTokens: formatTokenCount,
     isEntry,
-    async load() {
+    recount,
+    async load(progress) {
       const { id, query } = await previewSource();
       const limit = Number(query.get('limit'));
-      const res = await chrome.tabs.sendMessage(id, { action: 'exportMarkdown', downloadImages: true, options: limit ? { maxAnswerCount: limit } : {} }).catch((error) => ({ error: error.message }));
+      const listen = (message) => { if (message?.action === 'readNoteProgress' && message.tabId === id) progress(message.progress); };
+      chrome.runtime.onMessage.addListener(listen);
+      const res = await chrome.runtime.sendMessage({ action: 'readNote', tabId: id, url: query.get('url'), options: limit ? { limit } : {} })
+        .catch((error) => ({ error: error.message })).finally(() => chrome.runtime.onMessage.removeListener(listen));
       if (!res?.success) throw new Error(ballFailureText(res, 'export'));
       page = res.data;
-      const { images = [] } = page;
-      return { markdown: applyImageResults(page.content, images, images.map(() => ({ ok: false, kept: true })), page.imageDir).content, filename: page.filename };
+      const { images = [], partial, truncated, title, filename } = page;
+      const { splitCollectionExport } = await loadSyncSettings({ splitCollectionExport: false });
+      const t = previewText(lang);
+      return {
+        markdown: applyImageResults(page.content, images, images.map(() => ({ ok: false, kept: true })), page.imageDir).content,
+        filename,
+        title,
+        scope: !partial && truncated?.total > truncated?.exported ? t('scope', { n: truncated.exported, total: truncated.total }) : '',
+        warning: [
+          partial && t('partial', { n: partial.exported, total: partial.total }),
+          splitCollectionExport && /collection|column/.test(page.type) && msg('pvNoSplit', '预览里会存成一篇。要按篇拆分，请从弹窗导出。'),
+        ].filter(Boolean).join(' '),
+      };
     },
     async target() {
       const [res, { obsidianVault, obsidianFolder }] = await Promise.all([chrome.runtime.sendMessage({ action: 'mcpGetStatus' }).catch(() => null), loadSyncSettings({ obsidianVault: '', obsidianFolder: '' })]);
@@ -41,8 +62,10 @@ async function main() {
     async save(pick, kind) {
       const { downloadImages } = await loadSyncSettings({ downloadImages: null });
       const content = pick(page.content);
-      const { images = [], filename, imageDir, title } = page;
-      const note = { content, filename, imageDir, title, images: images.filter((image) => content.includes(image.filename)), saveImages: wantsImages(downloadImages, { kind }) };
+      const { images = [], filename, imageDir, title, syncCommit } = page;
+      // 「只导新增」按条记账：没存的下次还会再出现
+      const saved = syncCommit && { ...syncCommit, keys: syncCommit.keys.filter((key) => content.includes(key)) };
+      const note = { content, filename, imageDir, title, syncCommit: saved, images: images.filter((image) => content.includes(image.filename)), saveImages: wantsImages(downloadImages, { kind }) };
       const res = await chrome.runtime.sendMessage({ action: 'saveNote', note, target: kind });
       if (!res?.success) throw Object.assign(new Error(res?.error), { code: res?.code, folder: res?.folder });
       return { path: res.filename, note: res.failedImages ? saveText(lang)('imagesFailed', { failed: res.failedImages }) : '' };

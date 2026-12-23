@@ -6,7 +6,7 @@ import { createJobRunner } from '../lib/export-jobs.js';
 const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const URL1 = 'https://www.zhihu.com/question/1';
 
-function setup({ page, stored = {}, vault, downloadBlob } = {}) {
+function setup({ page, stored = {}, vault, downloadBlob, collection } = {}) {
   const local = {};
   const log = { asked: [], blobs: [], finished: [] };
   const exporter = createPageExporter({
@@ -14,6 +14,7 @@ function setup({ page, stored = {}, vault, downloadBlob } = {}) {
     tabs: { sendMessage: async (id, message) => { log.asked.push(message); return page; } },
     storage: { sync: { get: (d, cb) => cb({ ...d, ...stored }) } },
     vault,
+    collection,
     downloadBlob: downloadBlob || (async (blob, filename) => { log.blobs.push({ filename, text: await blob.text() }); return { downloadId: 7, filename }; }),
     downloadImages: async (images, { onProgress }) => { onProgress(images.length, images.length); return images.map(({ url }) => (url.includes('bad') ? { ok: false } : { ok: true, data: PNG })); },
     onFinished: (x) => log.finished.push(x),
@@ -73,5 +74,34 @@ for (const [target, extra, code] of [
   const { exporter, log } = setup({ page: { success: false, reason: 'no_new_items', error: 'x' } });
   assert.equal((await exporter.exportPage({ tabId: 1, url: URL1, target: 'download' })).code, 'no_new_items');
   assert.deepEqual(log.finished, []);
+}
+// 预览收藏夹：带图片地址；取到一半停下时，给出已取到的并说清差多少；不碰暂停中的导出进度
+{
+  const asked = [];
+  const cleared = [];
+  const collection = {
+    collect: async (request, options) => {
+      asked.push(options);
+      return options.finish ? { data: { content: 'x', images: [{ url: 'https://pic1.zhimg.com/a.jpg', filename: 'a.jpg' }] } } : { paused: true, reason: 'network', done: 20, total: 60, limit: 45 };
+    },
+    clear: async (url) => { cleared.push(url); },
+  };
+  const url = 'https://www.zhihu.com/collection/1';
+  const { exporter, log, local } = setup({ collection, stored: { splitCollectionExport: true } });
+  const res = await exporter.readNote({ tabId: 1, url, options: { limit: 45 } });
+  assert.deepEqual([res.success, res.data.partial, res.data.images.length], [true, { exported: 20, total: 45 }, 1]);
+  assert.deepEqual(asked.map((o) => [o.limit, o.restart, Boolean(o.finish), o.opts.splitCollectionExport]), [[45, true, false, false], [45, false, true, false]]);
+  assert.deepEqual([cleared, log.finished, log.blobs], [[url], [], []]);
+
+  local.exportJobs = { [url]: { state: 'paused', updatedAt: Date.now() } };
+  await exporter.readNote({ tabId: 1, url });
+  assert.deepEqual([asked[2].restart, cleared.length], [false, 1]);
+}
+
+// 预览里挑过再存：按传来的条目记账
+{
+  const { exporter, log } = setup({});
+  await exporter.saveNote({ title: '收藏', filename: '收藏.md', content: '# 收藏', syncCommit: { source: 'collection:1', keys: ['b'] } }, 'download');
+  assert.deepEqual(log.finished[0].syncCommit.keys, ['b']);
 }
 console.log('page exporter tests passed');

@@ -401,6 +401,7 @@
   "popHintCopying": { "message": "Copying", "description": "Popup: screen-reader hint on disabled buttons while copying." },
   "popCopying": { "message": "Copying…", "description": "Popup: copy button label while copying." },
   "popStatusPartial": { "message": "Partial export", "description": "Popup: status badge when only part of the content was exported." },
+  "pvNoSplit": { "message": "The preview saves one file. To split by item, export from the popup.", "description": "Preview page: shown when “split by item” is on, because the preview always saves a single file." },
   "popPartialText": { "message": "$ARG1$/$ARG2$ items exported, $ARG3$ couldn't load", "description": "Popup: partial export summary. $1 = exported, $2 = total, $3 = not loaded.", "placeholders": { "arg1": { "content": "$1" }, "arg2": { "content": "$2" }, "arg3": { "content": "$3" } } },
   "popPartialHint": { "message": "Loading failed from page $ARG1$ on. The file is saved; you can export again later", "description": "Popup: partial export next step. $1 = the page number where loading failed.", "placeholders": { "arg1": { "content": "$1" } } },
   "popTruncTimeout": { "message": "Exported the first $ARG1$ items. Scrolling timed out, so there may be more; export again later.", "description": "Popup: export stopped because scrolling timed out. $1 = number exported.", "placeholders": { "arg1": { "content": "$1" } } },

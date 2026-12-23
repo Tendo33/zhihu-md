@@ -36,7 +36,7 @@
 .pv-item.is-off .pv-go { color: var(--text-3); text-decoration: line-through; }
 
 .pv-note { box-sizing: border-box; min-width: 0; padding: 28px 40px 48px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); font-size: 16px; line-height: 1.75; overflow-wrap: anywhere; }
-.pv-part { scroll-margin-top: 96px; }
+.pv-part { scroll-margin-top: 96px; overflow-x: auto; overflow-y: hidden; }
 .pv-part.is-off { position: relative; max-height: 3.2em; margin: 8px 0; padding-right: 72px; overflow: hidden; color: var(--text-3); }
 .pv-part.is-off > * + * { display: none; }
 .pv-part.is-off > * { margin: 0; overflow: hidden; font-size: 15px; font-weight: 500; text-decoration: line-through; text-overflow: ellipsis; white-space: nowrap; }

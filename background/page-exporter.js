@@ -171,11 +171,37 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
     reading.get(tabId)?.({ progress: { stage, done: Number(done) || 0, total: Number(total) || 0 } });
   }
 
+  /**
+   * 预览页要的内容：和导出走同一条路，只是不保存。图片写成本地路径并附上地址，存不存由保存时决定。
+   * 收藏夹取到一半停下时，先给已经取到的，并在 partial 里说清差多少。
+   */
+  async function readNote({ tabId, url, options }, progress = () => {}) {
+    try {
+      const settings = { ...await new Promise((resolve) => { storage.sync.get(SETTINGS, resolve); }), splitCollectionExport: false };
+      const page = checkUrlType(url);
+      const report = (state) => progress(state.progress);
+      if (!page?.isCollection && !page?.isColumnList) return { success: true, data: await readPage({ tabId, options }, true, settings, report) };
+
+      const last = await jobs.read(url).catch(() => null);
+      const request = { tabId, url, options, last };
+      let data = await readList(request, true, settings, report);
+      if (data.paused) {
+        const { done, total, limit } = data;
+        data = await readList({ ...request, options: { ...options, finish: true }, last: { state: 'paused' } }, true, settings, report);
+        data.partial = { exported: done, total: Math.min(total || limit, limit) };
+      }
+      if (!canResume(last)) await collection.clear(url); // 暂停中的导出还要靠这份进度续传
+      return { success: true, data };
+    } catch (error) {
+      return { success: false, reason: error.code, error: error.message };
+    }
+  }
+
   /** 预览页里挑好的内容：已经是 Markdown，只差保存 */
   async function saveNote(note, target) {
     try {
       const result = await deliver(note, target);
-      onFinished({ title: note.title, ok: true, result });
+      onFinished({ title: note.title, ok: true, result, syncCommit: note.syncCommit });
       return { success: true, ...result };
     } catch (error) {
       onFinished({ title: note.title, ok: false });
@@ -183,5 +209,5 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
     }
   }
 
-  return { exportPage, reportProgress, saveNote, deliver };
+  return { exportPage, reportProgress, readNote, saveNote, deliver };
 }

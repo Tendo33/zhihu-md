@@ -42,6 +42,7 @@ const feedbackOpen = $('feedback-open'); // 设计复核 935b5b5：部分导出�
 const exportBtn = $('export-btn');
 const copyBtn = $('copy-btn');
 const previewBtn = $('preview-btn');
+const PLAIN_TYPES = new Set(['pin', 'hot']); // 没有章节可挑
 const vaultBtn = $('vault-btn');
 const settingsBtn = $('settings-btn');
 const mcpPill = $('mcp-pill');
@@ -155,6 +156,7 @@ function showArticleInfo(info) {
   articleInfo.classList.remove('hidden');
   errorMessage.classList.add('hidden');
   quick.syncVisibility(info.type);
+  previewBtn.querySelector('.label').textContent = previewText(uiLang())(PLAIN_TYPES.has(info.type) ? 'openPlain' : 'open');
   if ((SPLIT_CAPABLE_TYPES.has(info.type) || info.type === 'question') && !batch.active) {
     batch.show((message) => safeSendMessage(currentTab.id, message), info.type === 'question' ? { answers: info.answerCount } : null).catch(() => {});
   }

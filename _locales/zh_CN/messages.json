@@ -401,6 +401,7 @@
   "popHintCopying": { "message": "正在复制", "description": "Popup: screen-reader hint on disabled buttons while copying." },
   "popCopying": { "message": "正在复制…", "description": "Popup: copy button label while copying." },
   "popStatusPartial": { "message": "部分导出", "description": "Popup: status badge when only part of the content was exported." },
+  "pvNoSplit": { "message": "预览里会存成一篇。要按篇拆分，请从弹窗导出。", "description": "Preview page: shown when “split by item” is on, because the preview always saves a single file." },
   "popPartialText": { "message": "已导出 $ARG1$/$ARG2$ 条，$ARG3$ 条未能加载", "description": "Popup: partial export summary. $1 = exported, $2 = total, $3 = not loaded.", "placeholders": { "arg1": { "content": "$1" }, "arg2": { "content": "$2" }, "arg3": { "content": "$3" } } },
   "popPartialHint": { "message": "第 $ARG1$ 页起加载失败，文件已保存，可稍后重新导出", "description": "Popup: partial export next step. $1 = the page number where loading failed.", "placeholders": { "arg1": { "content": "$1" } } },
   "popTruncTimeout": { "message": "已导出前 $ARG1$ 条，滚动加载超时，可能还有更多；可稍后重新导出。", "description": "Popup: export stopped because scrolling timed out. $1 = number exported.", "placeholders": { "arg1": { "content": "$1" } } },

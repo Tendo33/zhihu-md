@@ -54,7 +54,7 @@
 
 ### 初始化阶段
 
-1. `content/content.js` 通过 `InitScheduler` 调度 `FloatingBall.init()`。
+1. `content/content.js` 通过 `createInitScheduler()`（`lib/init-scheduler.js`）调度 `FloatingBall.init()`。
 2. `FloatingBall.init()` 检查页面类型与 `showFloatingBall` 设置。
 3. 如果允许展示，则创建悬浮球，恢复位置并绑定拖拽、点击事件。
 
@@ -81,8 +81,8 @@
 
 ### 步骤
 
-1. 单篇导出在图片模式下先执行 `startImageCollection()`。
-2. 自定义图片规则把原图 URL 收集到 `imageCollector`。
+1. 单篇导出在图片模式下调用 `createTurndownService(true, imageDir)`，为这次导出建一个独立的 `imageCollector`。
+2. 自定义图片规则把原图 URL 收集进去。
 3. Markdown 中图片路径被改写为 `<图片文件夹>/文件名`，默认 `images/文件名`。
 4. 内容脚本把 `content`、`filename`、`images`、`imageDir` 一并发给后台脚本。
 5. 后台脚本逐张 `fetch()` 图片。

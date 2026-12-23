@@ -109,7 +109,7 @@ if (window.__zhihuMdInjected) {
   // wakes this callback on every feed mutation, which only matters when the
   // button itself has been removed.
   const observer = new MutationObserver(() => {
-    if (PageDetector.isValidArticlePage() && !document.getElementById('zhihu-md-floating-ball')) {
+    if (PageDetector.isValidArticlePage() && !FloatingBall.getBallElement()) {
       scheduleFloatingBallInit(800);
     }
   });

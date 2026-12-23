@@ -41,7 +41,7 @@ const images = [
 ];
 const md = images.map((im) => `![](images/${im.filename})`).join('\n');
 globalThis.chrome.tabs.sendMessage = async () => ({ success: true, data: { filename: 'a.md', content: md, images } });
-const res = await new Promise((done) => L.msg({ action: 'exportPage', tabId: 1, url: 'https://zhuanlan.zhihu.com/p/1', target: 'download', title: 'a' }, {}, done));
+const res = await new Promise((done) => L.msg({ action: 'exportPage', tabId: 1, url: 'https://zhuanlan.zhihu.com/p/1', target: 'download', title: 'a' }, { id: 'me', url: 'chrome-extension://me/popup.html' }, done));
 assert.deepEqual(fetched, ['https://pic1.zhimg.com/v2-a.png', 'https://pic2.zhimg.com/v2-b.png', 'https://pic3.zhimg.com/v2-d.png', 'https://pic4.zhimg.com/v2-e.png'], '只 fetch 白名单内的图片，http 和 // 升级为 https');
 assert.equal(res.failedImages, 0, '白名单外的图片不算下载失败（第三轮 B）');
 assert.equal(res.keptImages, 2, '白名单外的图片计入保留在线链接');

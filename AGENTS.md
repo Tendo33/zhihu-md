@@ -9,7 +9,7 @@ Import direction is strictly enforced by `eslint.config.js` (`no-restricted-impo
 - `lib/` — Shared domain & infrastructure layer (`page-detector.js`, `export-options.js`, `locale.js`, `page-i18n.js`, `content-i18n.js`, `ball-text.js`, `failure-reason.js`, `failure-text.js`, `image-pack.js`, `sync-ledger.js`, `zip.js`, `safe-dom.js`, etc.) + byte-synced copies from `to-md-mcp/shared/`. Must **not** import `background/`, `content/`, `popup/`, `options/`, `welcome/`, or `offscreen/`.
 - `background/` — Service worker / event page (`background.js`, `page-exporter.js`, `collection-job.js`, `collection-store.js`, `image-download.js`, `context-menu.js`, `mcp-bridge.js`). Imports only `lib/` and siblings.
 - `content/` — Page injection, floating ball, Turndown rules, and per-page exporters (`content/modules/exporters/*`). Imports only `lib/` and siblings.
-- `popup/`, `options/`, `welcome/`, `offscreen/` — Extension UI & offscreen entrypoints (`popup/popup.js`, `popup/popup-view.js`, `popup/quick-bar.js`, `popup/batch.js`, `options/options.js`). Must **not** import `background/` or `content/`.
+- `popup/`, `options/`, `welcome/`, `offscreen/` — Extension UI & offscreen entrypoints (`popup/popup.js`, `popup/copy-actions.js`, `popup/popup-view.js`, `popup/quick-bar.js`, `popup/batch.js`, `options/options.js`). Must **not** import `background/` or `content/`.
 
 ## Cross-Repo Contracts (Single Source of Truth)
 

@@ -111,15 +111,7 @@ export const FloatingBall = {
     return root?.querySelector('#zhihu-md-floating-ball') || document.getElementById('zhihu-md-floating-ball');
   },
 
-  /**
-   * Create floating ball DOM element inside open Shadow DOM
-   * @returns {HTMLElement}
-   */
-  createFloatingBall() {
-    const root = this.ensureBallRoot();
-    const existing = root.querySelector('#zhihu-md-floating-ball');
-    if (existing) return existing;
-
+  createDetachedBall() {
     const ball = document.createElement('button');
     ball.id = 'zhihu-md-floating-ball';
     ball.type = 'button';
@@ -131,7 +123,19 @@ export const FloatingBall = {
     );
     ball.querySelector('.face').append(BALL_FACE.idle());
     setTooltipText(ball.querySelector('.tooltip'), idleLabel());
+    return ball;
+  },
 
+  /**
+   * Create floating ball DOM element inside open Shadow DOM
+   * @returns {HTMLElement}
+   */
+  createFloatingBall() {
+    const root = this.ensureBallRoot();
+    const existing = root.querySelector('#zhihu-md-floating-ball');
+    if (existing) return existing;
+
+    const ball = this.createDetachedBall();
     root.appendChild(ball);
     return ball;
   },
@@ -247,19 +251,19 @@ export const FloatingBall = {
    * 用一个不挂到页面的球元素跑同一流程，结果仍经 live region 播报。
    */
   exportFromCommand() {
-    const ball = document.getElementById('zhihu-md-floating-ball') || this.createFloatingBall();
+    const ball = this.getBallElement() || this.createDetachedBall();
     return this.handleBallClick(ball);
   },
 
   /** Round 3 C-3：右键菜单「复制本页为 Markdown」 */
   copyFromCommand() {
-    const ball = document.getElementById('zhihu-md-floating-ball') || this.createFloatingBall();
+    const ball = this.getBallElement() || this.createDetachedBall();
     return this.copyMarkdown(ball);
   },
 
   /** Round 3 C-3：右键菜单「复制选中内容为 Markdown」，结果在悬浮球上反馈 */
   copySelection(selection = window.getSelection()) {
-    const ball = document.getElementById('zhihu-md-floating-ball') || this.createFloatingBall();
+    const ball = this.getBallElement() || this.createDetachedBall();
     const generation = ++this.operation;
     const md = selectionToMarkdown(selection);
     if (!md) {
@@ -309,6 +313,7 @@ export const FloatingBall = {
    * Setup ball element with all event handlers
    */
   setupBallElement() {
+    if (this.busy && this.getBallElement()) return;
     const existingBall = this.createFloatingBall();
     const newBall = existingBall.cloneNode(true);
     const checkHasMoved = this.initDrag(newBall);

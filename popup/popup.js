@@ -82,6 +82,7 @@ let failure = {};
 let startedAt = 0;
 const shared = (key, vars) => saveText(uiLang())(key, vars);
 
+let lastTargetKind = null;
 const quick = createQuickBar({
   quickBar,
   quickImagesBtn,
@@ -92,7 +93,14 @@ const quick = createQuickBar({
   exportBtn,
   vaultBtn,
   mcpPill,
-  onTargetChanged: () => setRetry(retryAction),
+  onTargetChanged: (nextTarget) => {
+    const nextKind = nextTarget?.kind || '';
+    if (lastTargetKind !== null && lastTargetKind !== nextKind) {
+      retryAction = null;
+    }
+    lastTargetKind = nextKind;
+    setRetry(retryAction);
+  },
   onIncrementalChanged: (on) => batch.setIncremental(on),
 });
 
@@ -395,6 +403,7 @@ async function handleSave(options) {
 
 /** 后台登记的导出：本弹窗打开之前发起的，也能看到进度和结果 */
 function renderJob(job) {
+  if (!job) return;
   const target = quick.getTarget();
   if (job.state === 'running') {
     if (!ownRequest && !runningBtn) {
@@ -408,9 +417,10 @@ function renderJob(job) {
   if (ownRequest) return;
   if (runningBtn) { setRunning(null); setRetry(null); setExportActionsEnabled(true); }
   if (job.state === 'paused') { showPaused(job.result); return; }
-  if (Date.now() - job.finishedAt > JOB_SHOWN_MS) return;
+  const finishedAt = job.finishedAt ?? job.updatedAt ?? 0;
+  if (Date.now() - finishedAt > JOB_SHOWN_MS) return;
   if (job.state === 'done') showExported(job.result);
-  else showExportFailure({ ...job.error, error: job.error.message, route: job.target, ms: job.finishedAt - job.startedAt }, () => (quick.getTarget().kind ? handleSave() : handleExport()));
+  else showExportFailure({ ...job.error, error: job.error.message, route: job.target, ms: finishedAt - job.startedAt }, () => (quick.getTarget().kind ? handleSave() : handleExport()));
 }
 
 /** 收藏夹、专栏停在半路：说明原因，主按钮变成「继续」 */

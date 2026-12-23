@@ -106,7 +106,7 @@ for (const f of linked) assert.ok(r.files.some((x) => x.filename === f), '没有
     : { ok: true, headers: { get: () => 'image/png' }, blob: async () => new Blob([PNG], { type: 'image/png' }) });
   await import('../background/background.js?zr09');
   globalThis.chrome.tabs.sendMessage = async () => ({ success: true, data: { filename: 'a.md', content: md, images } });
-  const res = await new Promise((done) => L.msg({ action: 'exportPage', tabId: 1, url: 'https://zhuanlan.zhihu.com/p/1', target: 'download', title: 'a' }, {}, done));
+  const res = await new Promise((done) => L.msg({ action: 'exportPage', tabId: 1, url: 'https://zhuanlan.zhihu.com/p/1', target: 'download', title: 'a' }, { id: 'me', url: 'chrome-extension://me/popup.html' }, done));
   assert.equal(res.success, true);
   assert.equal(res.failedImages, 1);
   const zip = Buffer.from(dlUrl.split(',')[1], 'base64').toString('latin1');

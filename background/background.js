@@ -9,7 +9,7 @@ import { createLedgerRecorder } from '../lib/sync-ledger.js';
 import { createJobRunner } from '../lib/export-jobs.js';
 import { createMenus, handleMenuClick, openAndWait, showLinkFailure } from './context-menu.js';
 import { createBlobDownloader, downloadViaApi } from '../lib/blob-download.js';
-import { isExtensionPageSender } from '../lib/sender-guards.js';
+import { isExtensionPageSender, isTrustedHostSender } from '../lib/sender-guards.js';
 import { downloadImages } from './image-download.js';
 import { createMcpBridge } from './mcp-bridge.js';
 import { createPageExporter } from './page-exporter.js';
@@ -54,31 +54,54 @@ const exporter = createPageExporter({
   },
 });
 
+const isZhihuHost = (hostname) => hostname === 'zhihu.com' || hostname.endsWith('.zhihu.com');
+
 // Listen for export and bridge status requests
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (!message || typeof message !== 'object') return false;
   Logger.info('收到消息:', message);
-  
+  const runtimeId = chrome.runtime?.id;
+  const fromExtensionPage = isExtensionPageSender(sender, runtimeId);
+  const fromTrustedSender = fromExtensionPage || isTrustedHostSender(sender, runtimeId, isZhihuHost);
+
   if (message.action === 'exportPage') {
-    // 弹窗带 tabId；悬浮球、快捷键和右键菜单从页面里发来，用发送者的标签页
+    if (!fromTrustedSender) {
+      sendResponse({ success: false, error: 'Untrusted sender' });
+      return false;
+    }
+    // 弹窗带 tabId；悬浮球、快捷键和右键菜单从页面里发来，用发送者的标签页（且不允许网页指定任意 target:'mcp'）
     const tab = sender?.tab;
-    exporter.exportPage({ tabId: tab?.id ?? message.tabId, url: tab?.url || message.url, title: message.title, target: message.target, options: message.options })
+    const target = fromExtensionPage ? message.target : undefined;
+    exporter.exportPage({ tabId: tab?.id ?? message.tabId, url: tab?.url || message.url, title: message.title, target, options: message.options })
       .then(sendResponse);
     return true;
   } else if (message.action === 'pauseExport') {
+    if (!fromTrustedSender) {
+      sendResponse({ success: false, error: 'Untrusted sender' });
+      return false;
+    }
     collection.pause(message.url);
     sendResponse({ success: true });
     return false;
   } else if (message.action === 'mcpGetStatus') {
+    if (!fromExtensionPage) {
+      sendResponse({ success: false, error: 'Untrusted sender' });
+      return false;
+    }
     sendResponse({ success: true, status: mcpBridge.getStatus() });
     return false;
   } else if (message.action === 'mcpReconnect') {
+    if (!fromExtensionPage) {
+      sendResponse({ success: false, error: 'Untrusted sender' });
+      return false;
+    }
     mcpBridge.start()
       .then((status) => sendResponse({ success: true, status }))
       .catch((error) => sendResponse({ success: false, error: error?.message || 'Reconnect failed' }));
     return true;
   } else if (message.action === 'mcpDecidePairing') {
     // 放行别的扩展等于交出密钥：只接受本扩展自己的页面，内容脚本不行
-    if (!isExtensionPageSender(sender, chrome.runtime.id)) return false;
+    if (!fromExtensionPage) return false;
     mcpBridge.decidePairing(message.ids, message.approve === true);
     sendResponse({ success: true });
     return false;

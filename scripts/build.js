@@ -102,6 +102,7 @@ if (target === 'chrome') {
   delete manifest.browser_specific_settings;
 } else {
   delete manifest.background.service_worker;
+  delete manifest.minimum_chrome_version;
   if (Array.isArray(manifest.permissions)) {
     manifest.permissions = manifest.permissions.filter((p) => p !== 'offscreen');
   }

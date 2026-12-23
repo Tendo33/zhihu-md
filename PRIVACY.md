@@ -53,12 +53,12 @@ All of these permissions are required and granted once when you install or updat
 
 The extension stores the following data through Chrome storage APIs:
 
-- `showFloatingBall` (`chrome.storage.sync`)
-- `maxAnswerCount` (`chrome.storage.sync`; values above 1000 are treated as 1000; 0 means up to 1000)
-- `downloadImages` (`chrome.storage.sync`)
-- `language` (`chrome.storage.sync`): the interface language you chose
-- `imageDir` (`chrome.storage.sync`; the folder name used for images inside a ZIP, default `images`. Only letters, numbers, `_`, `-` and `.` are kept)
-- `floatingBallPosition` (`chrome.storage.local`)
+- `showFloatingBall`, `themePreference`, `language` (`chrome.storage.sync`): floating button visibility, light/dark/system theme, and interface language
+- `maxAnswerCount`, `minVoteCount`, `splitCollectionExport`, `includeComments`, `maxComments` (`chrome.storage.sync`): answer count limit (values above 1000 are treated as 1000; 0 means up to 1000), minimum upvote filter, per-item split export toggle, and comment export preferences
+- `filenameTemplate`, `frontMatterStyle`, `customTags` (`chrome.storage.sync`): output filename pattern, standard/Obsidian YAML front matter preset, and custom tags
+- `downloadImages`, `imageDir` (`chrome.storage.sync`): local image saving preference and image folder name (default `images`; only letters, numbers, `_`, `-` and `.` are kept)
+- `obsidianVault`, `obsidianFolder` (`chrome.storage.sync`): optional Obsidian vault name and subfolder used only to construct local `obsidian://new` handoff links on your device
+- `floatingBallPosition`, `uiLocaleMessages` (`chrome.storage.local`): on-page floating button position and cached UI locale dictionary
 - `recentExports` (`chrome.storage.local`): the most recent exports shown in the popup, up to 20 entries. Each entry has only the title (at most 200 characters), whether the export succeeded, the time, and the browser's download number so the file can be shown in its folder. No page content or link is stored. When a 21st entry is added the oldest is dropped; exporting the same title again keeps only the newest entry. It stays in your browser until you clear the extension's data or remove the extension, and it never leaves your browser. Because these titles and times record which Zhihu pages you exported, the store listing declares this as web history (stored only locally, latest 20 entries).
 - `incrementalSync` (`chrome.storage.sync`): whether the "New only" quick toggle is on
 - `syncLedger` (`chrome.storage.local`): for each collection or column you export, its id and title, the links (or ids) of the items already exported, and the time of the last export, so that "New only" can skip them. It is recorded for every collection or column export, whether or not "New only" is on. Up to 10,000 items per collection or column, 50 collections or columns, and 100,000 items in total. No page content is stored. Like the recent exports list, it records which Zhihu content you exported; it never leaves your browser and stays until you clear the extension's data or remove the extension

@@ -19,7 +19,7 @@ const getFrom = (msgs) => (key, subs = []) => {
   return m.message.replace(/\$(\w+)\$/g, (_, n) => (m.placeholders?.[n.toLowerCase()]?.content || '').replace(/\$(\d)/g, (__, i) => subs[i - 1] ?? ''));
 };
 
-const PAGE_KEYS = Object.keys(zh).filter((k) => /^(pop|opt)[A-Z]/.test(k));
+const PAGE_KEYS = Object.keys(zh).filter((k) => /^(pop|opt|wel)[A-Z]/.test(k));
 assert.ok(PAGE_KEYS.length > 90, `popup / 设置页的文案条目不少于 90 条（现有 ${PAGE_KEYS.length}）`);
 for (const k of PAGE_KEYS) {
   assert.ok(en[k], `${k} 英文要有`);
@@ -42,7 +42,7 @@ for (const [page, file, map] of [['popup', 'popup/popup.html', POPUP_I18N], ['op
 }
 
 // 动态文字：msg('key', '中文兜底') 的兜底要和 zh_CN 一致
-const SRC = ['popup/popup.js', 'popup/copy-actions.js', 'popup/popup-text.js', 'popup/batch.js', 'options/options.js', 'lib/shortcut-guide.js'];
+const SRC = ['popup/popup.js', 'popup/copy-actions.js', 'popup/popup-view.js', 'popup/quick-bar.js', 'popup/popup-text.js', 'popup/batch.js', 'options/options.js', 'welcome/welcome.js', 'lib/shortcut-guide.js'];
 const CALL = /\bmsgn?\(\s*'(\w+)'\s*,\s*(?:[\w.]+\s*,\s*)?'([^'\n]*)'/g;
 let checked = 0;
 for (const f of SRC) {

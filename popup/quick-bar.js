@@ -5,6 +5,7 @@
  */
 import { uiLanguage as uiLang } from '../lib/locale.js';
 import { applyThemePreference } from '../lib/export-options.js';
+import { loadSyncSettings } from '../lib/settings.js';
 import { mcpStatusText } from '../lib/mcp-panel.js';
 import { saveButtonText, saveTarget, wantsImages } from '../lib/save-panel.js';
 import { setVaultFirst } from './popup-view.js';
@@ -55,7 +56,7 @@ export function createQuickBar({
 
   /** 查清楚保存到哪里：笔记文件夹 → 本地服务 → Obsidian；都没有就只有「导出」 */
   async function loadTarget() {
-    const { obsidianVault, obsidianFolder } = await chrome.storage.sync.get({ obsidianVault: '', obsidianFolder: '' }) || {};
+    const { obsidianVault, obsidianFolder } = await loadSyncSettings({ obsidianVault: '', obsidianFolder: '' });
     obsidian = { vault: obsidianVault, folder: obsidianFolder };
     let mcpStatus = null;
     try {
@@ -72,25 +73,23 @@ export function createQuickBar({
 
   function syncToggles() {
     if (!chrome.storage?.sync?.get) return;
-    try {
-      chrome.storage.sync.get({
-        downloadImages: null,
-        includeComments: false,
-        splitCollectionExport: false,
-        incrementalSync: false,
-        frontMatterStyle: 'standard',
-        themePreference: 'auto',
-      }, (s) => {
-        savedImages = s.downloadImages;
-        renderImagesToggle();
-        if (quickCommentsBtn) quickCommentsBtn.setAttribute('aria-pressed', s.includeComments ? 'true' : 'false');
-        if (quickSplitBtn) quickSplitBtn.setAttribute('aria-pressed', s.splitCollectionExport ? 'true' : 'false');
-        if (quickIncrementalBtn) quickIncrementalBtn.setAttribute('aria-pressed', s.incrementalSync ? 'true' : 'false');
-        onIncrementalChanged(Boolean(s.incrementalSync));
-        if (quickObsidianBtn) quickObsidianBtn.setAttribute('aria-pressed', s.frontMatterStyle === 'obsidian' ? 'true' : 'false');
-        applyThemePreference(s.themePreference);
-      });
-    } catch { /* mock env */ }
+    loadSyncSettings({
+      downloadImages: null,
+      includeComments: false,
+      splitCollectionExport: false,
+      incrementalSync: false,
+      frontMatterStyle: 'standard',
+      themePreference: 'auto',
+    }).then((s) => {
+      savedImages = s.downloadImages;
+      renderImagesToggle();
+      if (quickCommentsBtn) quickCommentsBtn.setAttribute('aria-pressed', s.includeComments ? 'true' : 'false');
+      if (quickSplitBtn) quickSplitBtn.setAttribute('aria-pressed', s.splitCollectionExport ? 'true' : 'false');
+      if (quickIncrementalBtn) quickIncrementalBtn.setAttribute('aria-pressed', s.incrementalSync ? 'true' : 'false');
+      onIncrementalChanged(Boolean(s.incrementalSync));
+      if (quickObsidianBtn) quickObsidianBtn.setAttribute('aria-pressed', s.frontMatterStyle === 'obsidian' ? 'true' : 'false');
+      applyThemePreference(s.themePreference);
+    }).catch(() => {});
   }
 
   function bindToggle(btn, key) {

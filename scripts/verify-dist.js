@@ -74,6 +74,9 @@ export function verifyBackground(manifest, target = 'chrome') {
     if (Array.isArray(manifest.permissions) && manifest.permissions.includes('offscreen')) {
       errors.push('Firefox 产物不能声明 offscreen 权限（Firefox 不支持 chrome.offscreen）');
     }
+    if (manifest.minimum_chrome_version !== undefined) {
+      errors.push('Firefox 产物不能有 minimum_chrome_version（AMO 会告警未知键）');
+    }
   } else if (scripts !== undefined) {
     errors.push('Chrome/Edge 产物不能有 background.scripts（MV3 下 Chrome 会报错）');
   }

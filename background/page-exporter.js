@@ -171,5 +171,17 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
     reading.get(tabId)?.({ progress: { stage, done: Number(done) || 0, total: Number(total) || 0 } });
   }
 
-  return { exportPage, reportProgress, deliver };
+  /** 预览页里挑好的内容：已经是 Markdown，只差保存 */
+  async function saveNote(note, target) {
+    try {
+      const result = await deliver(note, target);
+      onFinished({ title: note.title, ok: true, result });
+      return { success: true, ...result };
+    } catch (error) {
+      onFinished({ title: note.title, ok: false });
+      return { success: false, code: error.code || 'save_failed', error: error.message, ...error.details };
+    }
+  }
+
+  return { exportPage, reportProgress, saveNote, deliver };
 }

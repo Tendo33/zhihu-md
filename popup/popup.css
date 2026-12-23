@@ -327,7 +327,8 @@ html, body {
   font-size: var(--fs-sm);
 }
 
-.acts .btn-vault {
+.acts .btn-vault,
+.acts .btn-preview {
   grid-column: 1 / -1;
 }
 

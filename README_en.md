@@ -37,6 +37,7 @@
 ## Highlights
 
 - **Nine Zhihu Page Types** — Exports column articles, single answers, question threads, ideas (pins), collections, column and author article lists, home feed, Following feed, and Hot list—producing YAML front matter Markdown for articles and answers, and structured list documents for feeds and hot rankings.
+- **Look Before You Save** — "Preview & pick" in the popup opens the rendered page in a new tab. Untick the answers or sections you don't need, watch the token count, then copy or save just that selection.
 - **Bulk Question Export** — Continues fetching answers through Zhihu's answer API using your current login (20 by default, up to 1000; numbers above 1000 count as 1000). Adds `truncated: true` and a popup notice if stopped early. Never bypasses login or paywalls, and skips comments.
 - **New Items Only for Collections & Columns** — Turn on **New only** in the popup and later exports skip everything you already exported, save just the new items, and show how many were added and skipped. The export history stays on your device.
 - **Pause and Continue Long Exports** — Collections and columns show how many items there are and how many this export will take, and you can change it on the spot. Pause at any time; if the network drops or Zhihu limits you, progress is kept and you can continue later. Images can be saved too.

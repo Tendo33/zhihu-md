@@ -27,6 +27,7 @@ const entryPoints = {
   'background/background': 'background/background.js',
   'options/options': 'options/options.js',
   'welcome/welcome': 'welcome/welcome.js',
+  'preview/preview': 'preview/preview.js',
 };
 if (target === 'chrome') {
   entryPoints['offscreen/offscreen'] = 'offscreen/offscreen.js';
@@ -61,6 +62,8 @@ copyFile('popup/popup.html');
 copyFile('options/options.css');
 copyFile('options/options.html');
 copyFile('welcome/welcome.html');
+copyFile('preview/preview.html');
+copyFile('lib/preview.css');
 if (target === 'chrome') {
   copyFile('offscreen/offscreen.html');
 }

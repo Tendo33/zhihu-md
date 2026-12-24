@@ -35,6 +35,12 @@ import {
 } from '../zhihu-dom.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+/** 让出主线程。不用 setTimeout：标签页切到后台后它每次要等约 1 秒，回答多时会慢很多 */
+const yieldToPage = () => new Promise((resolve) => {
+  const { port1, port2 } = new MessageChannel();
+  port1.onmessage = () => { port1.close(); resolve(); };
+  port2.postMessage(0);
+});
 const UNLIMITED_CAP = 1000;
 
 export function parseDomVoteCount(answerItem) {
@@ -112,6 +118,13 @@ export const QuestionExporter = {
     return 0;
   },
 
+  /** 弹窗用：问题没有作者，另给页面上写的回答总数（读不到为 0） */
+  getInfo() {
+    const info = ArticleExporter.getArticleInfo();
+    if (!info.success) return info;
+    return { ...info, data: { ...info.data, author: '', answerCount: this.getPageDeclaredAnswerCount() } };
+  },
+
   async expandQuestionDetail() {
     const rich = document.querySelector('.QuestionRichText');
     if (!rich) return null;
@@ -152,7 +165,7 @@ export const QuestionExporter = {
     }
   },
 
-  async exportMultipleAnswers(downloadImages = false, overrides = {}) {
+  async exportMultipleAnswers(downloadImages = false, overrides = {}, onProgress = () => {}) {
     const pageType = PageDetector.detectPageType();
     if (pageType !== 'question') {
       return ArticleExporter.exportMarkdown(downloadImages, overrides);
@@ -179,7 +192,11 @@ export const QuestionExporter = {
           return detail;
         }),
         questionId && targetCount > 0
-          ? pageQuestionFeeds({ questionId, targetCount: fetchTargetCount })
+          ? pageQuestionFeeds({
+            questionId,
+            targetCount: fetchTargetCount,
+            onPage: (done) => onProgress({ stage: 'items', done, total: declared ? Math.min(declared, fetchTargetCount) : 0 }),
+          })
           : { rows: [], isEnd: true },
       ]);
 
@@ -212,7 +229,7 @@ export const QuestionExporter = {
           let sliceStarted = performance.now();
           for (const [index, target] of batch.entries()) {
             if (performance.now() - sliceStarted >= 8) {
-              await sleep(0);
+              await yieldToPage();
               sliceStarted = performance.now();
             }
             const record = this.renderFeedRecord(target, sources[index], questionId, turndownService, domById);
@@ -246,7 +263,7 @@ export const QuestionExporter = {
       const truncated = Boolean(questionId) && !feedState.isEnd && answers.length > 0;
       // 发版 QA ZR-02：分页接口中途失败且没凑够条数 → 部分失败，正文末尾写明，UI 不显示成功
       const partial = truncated && feedState.failedPage > 0 && answers.length < targetCount
-        ? { exported: answers.length, total: targetCount, failedPage: feedState.failedPage }
+        ? { exported: answers.length, total: declared > answers.length ? Math.min(declared, targetCount) : targetCount, failedPage: feedState.failedPage }
         : null;
 
       if (answers.length === 0) {
@@ -326,7 +343,7 @@ ${answer.content}
           downloadImages: downloadImages && images.length > 0,
           imageDir,
           ...(partial ? { partial } : {}),
-          ...(truncated ? { truncated: { exported: answers.length, limit: targetCount, reason: 'limit' } } : {}),
+          ...(truncated ? { truncated: { exported: answers.length, total: declared, limit: targetCount, reason: 'limit' } } : {}),
         }
       };
     } catch (error) {

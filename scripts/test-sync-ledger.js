@@ -14,6 +14,7 @@ import {
   ledgerItemKey,
   ledgerSource,
   readLedgerEntry,
+  savedKeys,
 } from '../lib/sync-ledger.js';
 
 function fakeArea(initial = {}) {
@@ -235,6 +236,11 @@ assert.equal(ledgerItemKey({}), '');
   assert.deepEqual(keysOf(area), ['e', 'd', 'c', 'a'], '重启后补记已完成的，查不到的不记');
   assert.deepEqual(area.data[PENDING_KEY], {});
 }
+
+// 预览里挑着存：只记真存了的
+assert.deepEqual(savedKeys(['a', 'b', 'c'], [true, false, true], false), ['a', 'c']);
+assert.deepEqual(savedKeys(['a', 'b', 'c'], [true, true], true), ['a', 'b', 'c'], '整篇都存了就全记');
+assert.deepEqual(savedKeys(['a', 'b', 'c'], [true, true], false), [], '有一条没认出来又没全存，不能当成都存了');
 
 console.log('test-sync-ledger: ok');
 

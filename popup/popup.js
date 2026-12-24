@@ -16,6 +16,7 @@ import { unlockFolder } from '../lib/folder-store.js';
 import { watchJob } from '../lib/export-jobs.js';
 import { createBatch, itemsProgressText, pausedText } from './batch.js';
 import { needsSettings, saveButtonText, saveErrorText, saveText } from '../lib/save-panel.js';
+import { openPreview, previewText } from '../lib/preview-page.js';
 import { renderFooter, setFeedbackTone as applyFeedbackTone, setImageLine as applyImageLine, setSavedFilename as applySavedFilename, setStatusText, splitFeedback } from './popup-view.js';
 import { createQuickBar, SPLIT_CAPABLE_TYPES } from './quick-bar.js';
 import { createPopupCopyActions } from './copy-actions.js';
@@ -40,6 +41,8 @@ const openBtn = $('open-btn');
 const feedbackOpen = $('feedback-open'); // 设计复核 935b5b5：部分导出时「打开」放在琥珀提示里
 const exportBtn = $('export-btn');
 const copyBtn = $('copy-btn');
+const previewBtn = $('preview-btn');
+const PLAIN_TYPES = new Set(['pin', 'hot']); // 没有章节可挑
 const vaultBtn = $('vault-btn');
 const settingsBtn = $('settings-btn');
 const mcpPill = $('mcp-pill');
@@ -153,7 +156,10 @@ function showArticleInfo(info) {
   articleInfo.classList.remove('hidden');
   errorMessage.classList.add('hidden');
   quick.syncVisibility(info.type);
-  if (SPLIT_CAPABLE_TYPES.has(info.type) && !batch.active) batch.show((message) => safeSendMessage(currentTab.id, message)).catch(() => {});
+  previewBtn.querySelector('.label').textContent = previewText(uiLang())(PLAIN_TYPES.has(info.type) ? 'openPlain' : 'open');
+  if ((SPLIT_CAPABLE_TYPES.has(info.type) || info.type === 'question') && !batch.active) {
+    batch.show((message) => safeSendMessage(currentTab.id, message), info.type === 'question' ? { answers: info.answerCount } : null).catch(() => {});
+  }
   setExportActionsEnabled(true);
 }
 
@@ -234,6 +240,7 @@ function showActionFeedback(feedback) {
 function setExportActionsEnabled(enabled, reason = '') {
   exportBtn.disabled = !enabled;
   copyBtn.disabled = !enabled;
+  previewBtn.disabled = !enabled;
   vaultBtn.disabled = !enabled;
   const hint = $('action-hint');
   hint.textContent = enabled ? '' : reason;
@@ -337,7 +344,7 @@ async function detectPage() {
     try {
       const response = await safeSendMessage(tab.id, { action: 'getArticleInfo' });
       if (response && response.success) {
-        showArticleInfo({ title: response.data.title, author: response.data.author, type });
+        showArticleInfo({ title: response.data.title, author: response.data.author, answerCount: response.data.answerCount, type });
       } else {
         throw new ExportFailure(response);
       }
@@ -552,6 +559,12 @@ exportBtn.addEventListener('click', () => runPrimary(exportBtn, handleExport));
 vaultBtn.addEventListener('click', () => runPrimary(vaultBtn, handleSave));
 settingsLink.addEventListener('click', () => settingsBtn.click());
 copyBtn.addEventListener('click', handleCopy);
+previewBtn.querySelector('.label').textContent = previewText(uiLang())('open');
+previewBtn.title = previewText(uiLang())('openTitle');
+previewBtn.addEventListener('click', async () => {
+  await openPreview('preview/preview.html', currentTab, batch.active ? { limit: batch.value() } : {});
+  window.close();
+});
 function openLastDownload() {
   if (lastDownloadId != null && chrome.downloads && chrome.downloads.show) chrome.downloads.show(lastDownloadId);
 }

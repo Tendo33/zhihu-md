@@ -96,7 +96,12 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
     return { target: 'download', filename: info.filename || filename, downloadId: info.downloadId, ...counts };
   }
 
-  async function readPage({ tabId, options }, saveImages, settings) {
+  /** 页面脚本一次读完的导出（问题页）：标签页 → 登记进度的函数 */
+  const reading = new Map();
+
+  async function readPage({ tabId, options }, saveImages, settings, progress) {
+    if (progress) reading.set(tabId, progress);
+    const { limit, ...rest } = options || {};
     const response = await tabs.sendMessage(tabId, {
       action: 'exportMarkdown',
       downloadImages: saveImages,
@@ -104,9 +109,10 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
         includeComments: settings.includeComments,
         splitCollectionExport: settings.splitCollectionExport,
         incrementalSync: settings.incrementalSync,
-        ...options,
+        ...(limit ? { maxAnswerCount: itemLimit(limit) } : {}),
+        ...rest,
       },
-    });
+    }).finally(() => { if (reading.get(tabId) === progress) reading.delete(tabId); });
     if (!response?.success) throw new ExportError(response?.reason, response?.error);
     return response.data;
   }
@@ -133,7 +139,7 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
     const saveImages = wantsImages(settings.downloadImages, { kind: to });
     const page = checkUrlType(url);
     const isList = Boolean(page?.isCollection || page?.isColumnList);
-    const data = isList ? await readList(request, saveImages, settings, progress) : await readPage(request, saveImages, settings);
+    const data = isList ? await readList(request, saveImages, settings, progress) : await readPage(request, saveImages, settings, progress);
     if (data.paused) return data;
     const saved = await deliver(data, to, progress);
     const { partial, truncated, incremental } = data;
@@ -145,7 +151,7 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
 
   /**
    * @param {{ tabId: number, url: string, title?: string, target?: 'folder'|'mcp'|'download', options?: object }} request
-   * @param {{ limit?: number, restart?: boolean, finish?: boolean }} [request.options] 收藏夹、专栏：最多几条、重新开始、先存已取到的
+   * @param {{ limit?: number, restart?: boolean, finish?: boolean }} [request.options] 最多几条（问题、收藏夹、专栏）；重新开始、先存已取到的（收藏夹、专栏）
    * @returns {Promise<{ success: true } & object | { success: false, code: string, error: string }>}
    */
   async function exportPage(request) {
@@ -160,5 +166,48 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
     return { success: false, code, error: message, ...details };
   }
 
-  return { exportPage, deliver };
+  /** 页面脚本报来的进度；只有正在导出的标签页才登记 */
+  function reportProgress(tabId, { stage, done, total } = {}) {
+    reading.get(tabId)?.({ progress: { stage, done: Number(done) || 0, total: Number(total) || 0 } });
+  }
+
+  /**
+   * 预览页要的内容：和导出走同一条路，只是不保存。图片写成本地路径并附上地址，存不存由保存时决定。
+   * 收藏夹取到一半停下时，先给已经取到的，并在 partial 里说清差多少。
+   */
+  async function readNote({ tabId, url, options }, progress = () => {}) {
+    try {
+      const settings = { ...await new Promise((resolve) => { storage.sync.get(SETTINGS, resolve); }), splitCollectionExport: false };
+      const page = checkUrlType(url);
+      const report = (state) => progress(state.progress);
+      if (!page?.isCollection && !page?.isColumnList) return { success: true, data: await readPage({ tabId, options }, true, settings, report) };
+
+      const last = await jobs.read(url).catch(() => null);
+      const request = { tabId, url, options, last };
+      let data = await readList(request, true, settings, report);
+      if (data.paused) {
+        const { done, total, limit } = data;
+        data = await readList({ ...request, options: { ...options, finish: true }, last: { state: 'paused' } }, true, settings, report);
+        data.partial = { exported: done, total: Math.min(total || limit, limit) };
+      }
+      if (!canResume(last)) await collection.clear(url); // 暂停中的导出还要靠这份进度续传
+      return { success: true, data };
+    } catch (error) {
+      return { success: false, reason: error.code, error: error.message };
+    }
+  }
+
+  /** 预览页里挑好的内容：已经是 Markdown，只差保存 */
+  async function saveNote(note, target) {
+    try {
+      const result = await deliver(note, target);
+      onFinished({ title: note.title, ok: true, result, syncCommit: note.syncCommit });
+      return { success: true, ...result };
+    } catch (error) {
+      onFinished({ title: note.title, ok: false });
+      return { success: false, code: error.code || 'save_failed', error: error.message, ...error.details };
+    }
+  }
+
+  return { exportPage, reportProgress, readNote, saveNote, deliver };
 }

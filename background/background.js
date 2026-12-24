@@ -75,6 +75,23 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     exporter.exportPage({ tabId: tab?.id ?? message.tabId, url: tab?.url || message.url, title: message.title, target, options: message.options })
       .then(sendResponse);
     return true;
+  } else if (message.action === 'exportProgress') {
+    if (fromTrustedSender) exporter.reportProgress(sender?.tab?.id, message.progress);
+    return false;
+  } else if (message.action === 'readNote') {
+    if (!fromExtensionPage) {
+      sendResponse({ success: false, error: 'Untrusted sender' });
+      return false;
+    }
+    exporter.readNote(message, (progress) => { chrome.runtime.sendMessage({ action: 'readNoteProgress', tabId: message.tabId, progress }).catch(() => {}); }).then(sendResponse);
+    return true;
+  } else if (message.action === 'saveNote') {
+    if (!fromExtensionPage) {
+      sendResponse({ success: false, error: 'Untrusted sender' });
+      return false;
+    }
+    exporter.saveNote(message.note, message.target).then(sendResponse);
+    return true;
   } else if (message.action === 'pauseExport') {
     if (!fromTrustedSender) {
       sendResponse({ success: false, error: 'Untrusted sender' });

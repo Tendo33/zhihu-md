@@ -7,13 +7,14 @@ import * as espree from 'espree';
 import { loadExportSettings, loadSyncSettings } from '../lib/settings.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SOURCE_DIRS = ['background', 'content', 'lib', 'options', 'popup', 'welcome', 'offscreen'];
+const SOURCE_DIRS = ['background', 'content', 'lib', 'options', 'popup', 'preview', 'welcome', 'offscreen'];
 const ENTRYPOINTS = new Set([
   'background/background.js',
   'content/content.js',
   'popup/main.js',
   'options/options.js',
   'welcome/welcome.js',
+  'preview/preview.js',
   'offscreen/offscreen.js',
 ]);
 

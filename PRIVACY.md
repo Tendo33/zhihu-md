@@ -27,6 +27,7 @@ The extension uses page data only to:
 - Request additional Zhihu answer records from `*.zhihu.com` when the current page does not already contain them
 - Convert that HTML into Markdown
 - Save the generated Markdown and its images to the folder you chose, or download them as a file or ZIP
+- Show the content in the preview page when you open it; your browser loads its images from Zhihu. The preview saves nothing itself; for a collection or column, the items already fetched stay in this browser while an export of it is paused (see below)
 - Copy the generated Markdown to your device clipboard when you choose Copy
 
 All of this processing happens locally in your browser.

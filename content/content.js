@@ -41,6 +41,8 @@ if (window.__zhihuMdInjected) {
         sendResponse(PinExporter.getPinInfo());
       } else if (pageType === 'collection' || pageType === 'column-list') {
         sendResponse(CollectionExporter.getInfo(pageType));
+      } else if (pageType === 'question') {
+        sendResponse(QuestionExporter.getInfo());
       } else {
         sendResponse(ArticleExporter.getArticleInfo());
       }
@@ -54,7 +56,9 @@ if (window.__zhihuMdInjected) {
       (async () => {
         let result;
         if (pageType === 'question') {
-          result = await QuestionExporter.exportMultipleAnswers(downloadImages, overrides);
+          result = await QuestionExporter.exportMultipleAnswers(downloadImages, overrides, (progress) => {
+            chrome.runtime.sendMessage({ action: 'exportProgress', progress })?.catch?.(() => {});
+          });
         } else if (pageType === 'pin') {
           result = await PinExporter.exportPin(downloadImages, overrides);
         } else if (pageType === 'collection' || pageType === 'column-list') {

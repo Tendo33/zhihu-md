@@ -8,6 +8,7 @@ import { msg } from '../lib/page-i18n.js';
 import { previewSource, previewText, renderPreview } from '../lib/preview-page.js';
 import { saveTarget, saveText, wantsImages } from '../lib/save-panel.js';
 import { loadSyncSettings } from '../lib/settings.js';
+import { savedKeys } from '../lib/sync-ledger.js';
 
 /** 多回答、收藏夹、专栏：每条内容自成一段，正文里的标题不会把它截断 */
 const isEntry = (body) => /^\s*(\*\*链接\*\*.*\n)?\*\*作者\*\*/.test(body);
@@ -63,8 +64,7 @@ async function main() {
       const { downloadImages } = await loadSyncSettings({ downloadImages: null });
       const content = pick(page.content);
       const { images = [], filename, imageDir, title, syncCommit } = page;
-      // 「只导新增」按条记账：没存的下次还会再出现
-      const saved = syncCommit && { ...syncCommit, keys: syncCommit.keys.length === entries.length ? syncCommit.keys.filter((_, i) => entries[i]) : [] };
+      const saved = syncCommit && { ...syncCommit, keys: savedKeys(syncCommit.keys, entries, content === page.content) };
       const note = { content, filename, imageDir, title, syncCommit: saved, images: images.filter((image) => content.includes(image.filename)), saveImages: wantsImages(downloadImages, { kind }) };
       const res = await chrome.runtime.sendMessage({ action: 'saveNote', note, target: kind });
       if (!res?.success) throw Object.assign(new Error(res?.error), { code: res?.code, folder: res?.folder });

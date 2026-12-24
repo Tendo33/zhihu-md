@@ -93,8 +93,8 @@ assert.strictEqual(save('1000.5'), 1000);
 // 使用路径：问题页。第 1 页接口失败 → partial.total 就是实际目标条数
 const { QuestionExporter } = await import('../content/modules/exporters/question.js');
 const { FeedExporter } = await import('../content/modules/exporters/feed.js');
-async function questionTarget(stored) {
-  const q = parseHTML(`<!doctype html><html><body><h4 class="List-headerText">99999 个回答</h4>
+async function questionTarget(stored, answers = 99999) {
+  const q = parseHTML(`<!doctype html><html><body><h4 class="List-headerText">${answers} 个回答</h4>
 <div class="AnswerItem" name="7"><span class="AuthorInfo-name">甲</span><div class="RichText ztext"><p>甲</p></div></div></body></html>`);
   globalThis.window = q.window;
   globalThis.document = q.document;
@@ -112,6 +112,7 @@ assert.strictEqual(await questionTarget(1001), 1000);
 assert.strictEqual(await questionTarget(5000), 1000, 'storage 里的旧大值');
 assert.strictEqual(await questionTarget(1e9), 1000);
 assert.strictEqual(await questionTarget(0), 1000, '0：按页面声明数，最多 1000（原逻辑）');
+assert.strictEqual(await questionTarget(1000, 60), 60, '弹窗点「全部」发来 1000，但问题只有 60 个回答');
 
 // 使用路径：首页 / 关注动态，看传给滚动加载的目标条数
 async function feedTarget(stored) {

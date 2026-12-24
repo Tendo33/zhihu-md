@@ -263,7 +263,7 @@ export const QuestionExporter = {
       const truncated = Boolean(questionId) && !feedState.isEnd && answers.length > 0;
       // 发版 QA ZR-02：分页接口中途失败且没凑够条数 → 部分失败，正文末尾写明，UI 不显示成功
       const partial = truncated && feedState.failedPage > 0 && answers.length < targetCount
-        ? { exported: answers.length, total: targetCount, failedPage: feedState.failedPage }
+        ? { exported: answers.length, total: declared > answers.length ? Math.min(declared, targetCount) : targetCount, failedPage: feedState.failedPage }
         : null;
 
       if (answers.length === 0) {

@@ -195,7 +195,7 @@ export const QuestionExporter = {
           ? pageQuestionFeeds({
             questionId,
             targetCount: fetchTargetCount,
-            onPage: (done) => onProgress({ stage: 'items', done, total: declared ? Math.min(declared, fetchTargetCount) : 0 }),
+            onPage: (done) => onProgress({ stage: 'items', done, total: declared ? Math.max(done, Math.min(declared, fetchTargetCount)) : 0 }),
           })
           : { rows: [], isEnd: true },
       ]);

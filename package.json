@@ -48,7 +48,8 @@
     "archiver-utils": {
       "glob": "14.0.6"
     },
-    "htmlparser2": "^12.0.0"
+    "htmlparser2": "^12.0.0",
+    "katex": "^0.19.1"
   },
   "dependencies": {
     "@vscode/markdown-it-katex": "^1.1.2",

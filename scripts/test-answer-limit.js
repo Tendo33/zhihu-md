@@ -114,6 +114,17 @@ assert.strictEqual(await questionTarget(1e9), 1000);
 assert.strictEqual(await questionTarget(0), 1000, '0：按页面声明数，最多 1000（原逻辑）');
 assert.strictEqual(await questionTarget(1000, 60), 60, '弹窗点「全部」发来 1000，但问题只有 60 个回答');
 
+// 实际回答比页面写的多：进度的总数不能小于已取到的
+{
+  await questionTarget(20, 3);
+  globalThis.fetch = async (url) => (String(url).includes('/feeds')
+    ? { ok: true, json: async () => ({ data: [1, 2, 3, 4, 5].map((id) => ({ target: { id, type: 'answer', content: `<p>${id}</p>`, author: { name: 'a' } } })), paging: { is_end: true } }) }
+    : { ok: false, status: 500, json: async () => ({}) });
+  const seen = [];
+  await QuestionExporter.exportMultipleAnswers(false, {}, (p) => seen.push([p.done, p.total]));
+  assert.deepEqual(seen.filter(([done]) => done), [[5, 5]]);
+}
+
 // 使用路径：首页 / 关注动态，看传给滚动加载的目标条数
 async function feedTarget(stored) {
   const f = parseHTML('<!doctype html><html><body></body></html>');

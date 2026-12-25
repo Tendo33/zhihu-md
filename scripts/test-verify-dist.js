@@ -21,6 +21,16 @@ write('popup/popup.css');
 write('background/bg.js');
 write('content/c.js');
 
+// Firefox 的默认策略带 upgrade-insecure-requests，会把 ws://127.0.0.1 改成 wss://，本地 MCP 桥接连不上
+{
+  const firefox = (extra) => verifyBackground({ background: { scripts: ['bg.js'] }, ...extra }, 'firefox').filter((e) => e.includes('ws://'));
+  assert.equal(firefox({}).length, 1);
+  assert.equal(firefox({ content_security_policy: { extension_pages: "script-src 'self'; upgrade-insecure-requests" } }).length, 1);
+  assert.deepEqual(firefox({ content_security_policy: { extension_pages: "script-src 'self'" } }), []);
+}
+
+const content_security_policy = { extension_pages: "script-src 'self'" };
+
 let r = verifyDist(dir);
 assert.deepEqual(r.missing.sort(), ['content_scripts[0].css[0]: content/c.css', 'popup/popup.html 引用: popup.js'].sort());
 write('content/c.css');
@@ -80,11 +90,11 @@ assert.deepEqual(verifyBackground({ background: { service_worker: 'bg.js' } }), 
 assert.deepEqual(verifyBackground({ background: { service_worker: 'bg.js', scripts: ['bg.js'] } }), ['Chrome/Edge 产物不能有 background.scripts（MV3 下 Chrome 会报错）']);
 assert.deepEqual(verifyBackground({ background: { service_worker: 'bg.js', scripts: [] } }, 'chrome').length, 1, '空数组也算有 scripts');
 assert.deepEqual(verifyBackground({ background: {} }, 'chrome'), ['Chrome/Edge 产物缺少 background.service_worker']);
-assert.deepEqual(verifyBackground({ background: { service_worker: 'bg.js', scripts: ['bg.js'] } }, 'firefox'), ['Firefox 产物不能有 background.service_worker（Firefox 包只用 background.scripts）']);
-assert.deepEqual(verifyBackground({ background: { service_worker: 'bg.js' } }, 'firefox'), ['Firefox 产物缺少 background.scripts（Firefox 包只用 background.scripts）', 'Firefox 产物不能有 background.service_worker（Firefox 包只用 background.scripts）']);
-assert.deepEqual(verifyBackground({ background: { scripts: ['bg.js'] } }, 'firefox'), []);
+assert.deepEqual(verifyBackground({ content_security_policy, background: { service_worker: 'bg.js', scripts: ['bg.js'] } }, 'firefox'), ['Firefox 产物不能有 background.service_worker（Firefox 包只用 background.scripts）']);
+assert.deepEqual(verifyBackground({ content_security_policy, background: { service_worker: 'bg.js' } }, 'firefox'), ['Firefox 产物缺少 background.scripts（Firefox 包只用 background.scripts）', 'Firefox 产物不能有 background.service_worker（Firefox 包只用 background.scripts）']);
+assert.deepEqual(verifyBackground({ content_security_policy, background: { scripts: ['bg.js'] } }, 'firefox'), []);
 assert.deepEqual(
-  verifyBackground({ background: { scripts: ['bg.js'] }, permissions: ['downloads', 'offscreen'] }, 'firefox'),
+  verifyBackground({ content_security_policy, background: { scripts: ['bg.js'] }, permissions: ['downloads', 'offscreen'] }, 'firefox'),
   ['Firefox 产物不能声明 offscreen 权限（Firefox 不支持 chrome.offscreen）']
 );
 assert.deepEqual(verifyBackground({ background: { service_worker: 'bg.js' }, browser_specific_settings: { gecko: { id: 'x' } } }, 'chrome'), ['Chrome/Edge 产物不能有 browser_specific_settings']);
@@ -118,7 +128,7 @@ assert.match(cli.stderr, /不能有 background\.scripts/);
 cli = spawnSync(process.execPath, ['scripts/verify-dist.js', 'dist', '--target=firefox'], { cwd: repo, encoding: 'utf8' });
 assert.equal(cli.status, 1, cli.stdout);
 assert.match(cli.stderr, /不能有 background\.service_worker/);
-put('manifest.json', JSON.stringify({ manifest_version: 3, action: { default_popup: 'popup/popup.html' }, background: { scripts: ['bg.js'] } }));
+put('manifest.json', JSON.stringify({ manifest_version: 3, action: { default_popup: 'popup/popup.html' }, content_security_policy, background: { scripts: ['bg.js'] } }));
 cli = spawnSync(process.execPath, ['scripts/verify-dist.js', 'dist', '--target=firefox'], { cwd: repo, encoding: 'utf8' });
 assert.equal(cli.status, 0, cli.stderr);
 assert.match(cli.stdout, /target: firefox/);

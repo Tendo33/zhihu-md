@@ -77,6 +77,10 @@ export function verifyBackground(manifest, target = 'chrome') {
     if (manifest.minimum_chrome_version !== undefined) {
       errors.push('Firefox 产物不能有 minimum_chrome_version（AMO 会告警未知键）');
     }
+    const policy = manifest.content_security_policy?.extension_pages;
+    if (!policy || policy.includes('upgrade-insecure-requests')) {
+      errors.push('Firefox 产物要写明不带 upgrade-insecure-requests 的 content_security_policy，否则连不上本地 MCP（ws://）');
+    }
   } else if (scripts !== undefined) {
     errors.push('Chrome/Edge 产物不能有 background.scripts（MV3 下 Chrome 会报错）');
   }

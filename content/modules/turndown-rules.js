@@ -267,10 +267,10 @@ export function createTurndownService(downloadImages = false, imageDir = DEFAULT
       if (!content.trim()) return content;
       // 标题本身已是粗体，去掉多余的 ** 包裹
       if ((tag === 'b' || tag === 'strong') && node.closest?.('h1, h2, h3, h4, h5, h6')) return content;
-      if (tag === 'b' || tag === 'strong') return `**${content}**`;
-      if (tag === 'i' || tag === 'em') return `*${content}*`;
+      if (tag === 'b' || tag === 'strong') return emphasize('**', content, node);
+      if (tag === 'i' || tag === 'em') return emphasize('*', content, node);
       if (tag === 'u') return `<u>${content}</u>`;
-      if (tag === 's' || tag === 'del') return `~~${content}~~`;
+      if (tag === 's' || tag === 'del') return emphasize('~~', content, node);
       return content;
     }
   });
@@ -384,6 +384,58 @@ export function createTurndownService(downloadImages = false, imageDir = DEFAULT
   });
 
   return turndownService;
+}
+
+// ---- 粗体、斜体紧挨文字 ----
+// CommonMark 里「标点 + ** + 文字」不能结束粗体（**注意：**先 会露出星号），这时在外侧补一个空格。
+const PUNCT_START = /^[\p{P}\p{S}]/u;
+const PUNCT_END = /[\p{P}\p{S}]$/u;
+const PASS_THROUGH = new Set(['SPAN', 'FONT', 'ABBR']);
+const EMPHASIS = new Set(['STRONG', 'B', 'EM', 'I']);
+
+/** node 输出的第一段（side 为 firstChild）或最后一段（lastChild）文字；链接、公式、图片等输出以标点开头和结尾，记作 '*' */
+function edgeText(node, side, marker) {
+  if (node.nodeType === 3) return node.nodeValue;
+  if (node.nodeType !== 1) return '';
+  if (node.nodeName === 'BR') return ' ';
+  // 相邻的 * 和 ** 会连成一串，要看里面的文字
+  const transparent = PASS_THROUGH.has(node.nodeName)
+    || (node.nodeName === 'A' && !node.hasAttribute('href'))
+    || (marker[0] === '*' && EMPHASIS.has(node.nodeName));
+  if (node.hasAttribute('data-tex') || !transparent) return '*';
+  const next = side === 'firstChild' ? 'nextSibling' : 'previousSibling';
+  for (let c = node[side]; c; c = c[next]) {
+    const text = edgeText(c, side, marker);
+    if (text) return text;
+  }
+  return '';
+}
+
+/** 紧挨着 node 的那段输出文字；没有（段落边缘、外层还是强调标记）时返回 '' */
+function adjacentText(node, sibling, marker) {
+  const side = sibling === 'nextSibling' ? 'firstChild' : 'lastChild';
+  for (let n = node; n; n = n.parentNode) {
+    for (let s = n[sibling]; s; s = s[sibling]) {
+      const text = edgeText(s, side, marker);
+      if (text) return text;
+    }
+    if (!PASS_THROUGH.has(n.parentNode?.nodeName)) return '';
+  }
+  return '';
+}
+
+const WORD_START = /^[^\s\p{P}\p{S}]/u;
+const WORD_END = /[^\s\p{P}\p{S}]$/u;
+
+function emphasize(marker, content, node) {
+  // 内层的 * 和外层连成一串（***词***），判断时跳过
+  const inner = marker[0] === '*' ? content.replace(/^\*+|(?<!\\)\*+$/g, '') : content;
+  const own = node.textContent; // 自带的首尾空白 turndown 会移到标记外面
+  const before = adjacentText(node, 'previousSibling', marker).replace(PUNCT_END, '*');
+  const after = adjacentText(node, 'nextSibling', marker).replace(PUNCT_START, '*');
+  const open = PUNCT_START.test(inner) && !/^\s/.test(own) && WORD_END.test(before) ? ' ' : '';
+  const close = PUNCT_END.test(inner) && !/\s$/.test(own) && WORD_START.test(after) ? ' ' : '';
+  return `${open}${marker}${content}${marker}${close}`;
 }
 
 function equationTex(node) {

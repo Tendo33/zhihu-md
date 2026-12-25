@@ -52,6 +52,40 @@ assert.equal(checkUrlType('https://www.zhihu.com/column/c_123456789').isColumnLi
   assert.match(exported.data.images[0].url, /https:\/\/pic1\.zhimg\.com\/v2-pin-test\.jpg/);
 }
 
+// 想法里的链接卡片放在正文 .RichText 外面；页面根节点还包着评论区
+{
+  const card = (href, title) => `<a class="LinkCard new" href="${href}"><span class="LinkCard-image"><img src="https://picx.zhimg.com/cover.jpg"></span><span class="LinkCard-contents"><span class="LinkCard-title two-line">${title}</span><span class="LinkCard-desc">5 赞同 · 0 评论</span></span></a>`;
+  const exportPin = (text, outside = '', comments = '') => {
+    const { document, window } = parseHTML(`<html><body><div class="PinDetail">
+      <div class="ContentItem PinItem">
+        <div class="AuthorInfo"><span class="AuthorInfo-name">作者</span></div>
+        <div class="RichContent"><div class="RichContent-inner"><span class="RichText ztext">${text}</span></div><div>${outside}</div></div>
+      </div>
+      <div class="Comments-container">${comments}</div>
+    </div></body></html>`);
+    globalThis.document = document;
+    globalThis.window = { ...window, location: { href: 'https://www.zhihu.com/pin/1', pathname: '/pin/1' } };
+    return PinExporter.exportPin(false, {});
+  };
+  const question = card('https://www.zhihu.com/question/1', '被引用的问题');
+
+  const withText = await exportPin('一段文字', question, card('https://www.zhihu.com/question/2', '评论里的卡片'));
+  assert.match(withText.data.content, /一段文字\n\n\[被引用的问题\]\(https:\/\/www\.zhihu\.com\/question\/1\)/);
+  assert.doesNotMatch(withText.data.content, /评论里的卡片|cover\.jpg/);
+
+  const cardOnly = await exportPin('', question);
+  assert.equal(cardOnly.success, true);
+  assert.equal(cardOnly.data.title, '作者的想法：被引用的问题');
+  assert.match(cardOnly.data.content, /\[被引用的问题\]\(/);
+
+  const inline = await exportPin(`前文${question}`);
+  assert.equal(inline.data.content.split('](https://www.zhihu.com/question/1)').length - 1, 1);
+
+  const empty = await exportPin('', '', '<p>只有评论</p>');
+  assert.equal(empty.success, false);
+  assert.equal(empty.reason, 'not_loaded');
+}
+
 // Collection API fetcher test
 {
   const mockFetch = async () => ({

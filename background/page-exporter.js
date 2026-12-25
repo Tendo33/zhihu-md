@@ -117,7 +117,7 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
     return response.data;
   }
 
-  /** 收藏夹、专栏一页一页取，能暂停和续传；没有列表接口的页面（作者文章页）仍由页面脚本一次读完 */
+  /** 收藏夹、专栏、作者文章一页一页取，能暂停和续传；接口不能用时由页面脚本读页面上已有的 */
   async function readList(request, saveImages, settings, progress) {
     const { limit, finish } = request.options || {};
     const restart = request.options?.restart || !canResume(request.last);

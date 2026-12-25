@@ -20,6 +20,7 @@ import {
   cleanText,
   findAuthorName,
   findAuthorUrl,
+  findExpandButton,
   findFeedLink,
   findFeedTimeText,
   findFeedTitle,
@@ -33,7 +34,7 @@ const MAX_PAGES = 100; // 专栏接口每页最多给 10 条
 const MAX_INCREMENTAL_PAGES = MAX_KEYS_PER_SOURCE / 10;
 
 /**
- * Parse API rows for a collection (/api/v4/collections/{id}/items) or column (/api/v4/columns/{id}/items).
+ * Parse API rows for a collection, a column or an author's articles (see pageUrl).
  * Exported for pure Node unit testing.
  */
 export async function fetchCollectionOrColumnItems({ kind, id, targetCount, fetchImpl = fetch, isKnown = null }) {
@@ -148,7 +149,10 @@ function pinTitle(target) {
 function toMarkdown(source, turndownService) {
   if (!source) return '';
   try {
-    return turndownService.turndown(typeof source === 'string' ? parseHtmlInert(source) : source).trim();
+    const root = typeof source === 'string' ? parseHtmlInert(source) : source;
+    // 作者文章的接口把每张图写两遍：<noscript> 里一张，旁边再放一张懒加载的
+    root.querySelectorAll?.('noscript').forEach((el) => { if (el.parentElement?.querySelector(':scope > img')) el.remove(); });
+    return turndownService.turndown(root).trim();
   } catch (error) {
     // 一条转不了不能拖垮整个列表，在这条下面写明
     Logger.error('这一条没能转成 Markdown:', error);
@@ -160,7 +164,7 @@ function normalizeItemUrl(target) {
   // 接口给的想法地址带着 ?native=0
   if (target.type === 'pin' && target.id) return `https://www.zhihu.com/pin/${target.id}`;
   if (target.url && /^https?:\/\/(www|zhuanlan)\.zhihu\.com\//.test(target.url) && !target.url.includes('/api/')) {
-    return target.url;
+    return target.url.replace(/^http:/, 'https:');
   }
   if (target.type === 'article' && target.id) {
     return `https://zhuanlan.zhihu.com/p/${target.id}`;
@@ -185,7 +189,9 @@ function extractDomItems(doc, limit) {
     const key = url || title;
     if (!key || seen.has(key)) continue;
     seen.add(key);
-    const contentEl = node.querySelector('.RichText, .RichContent-inner');
+    const contentEl = node.querySelector('.RichText, .RichContent-inner')?.cloneNode(true) || null;
+    const more = findExpandButton(node); // 有「阅读全文」就说明页面上只有开头
+    if (more) findExpandButton(contentEl)?.remove();
     items.push({
       id: '',
       type: 'item',
@@ -194,8 +200,9 @@ function extractDomItems(doc, limit) {
       author: findAuthorName(node) || '匿名用户',
       authorUrl: findAuthorUrl(node),
       time: findFeedTimeText(node),
-      contentEl: contentEl ? contentEl.cloneNode(true) : null,
+      contentEl,
       html: '',
+      ...(more ? { cut: true } : {}),
     });
   }
   return items;
@@ -237,11 +244,11 @@ export const CollectionExporter = {
     return loadExportSettings(overrides);
   },
 
-  /** 收藏夹 / 专栏的编号；作者文章列表没有对应接口，返回 null */
+  /** 收藏夹、专栏或作者文章列表的编号 */
   getList(pageType) {
     const { pathname } = window.location;
-    const id = pageType === 'collection' ? pathname.match(/\/collection\/(\d+)/)?.[1] : pathname.match(/\/column\/([^/]+)/)?.[1];
-    return id ? { kind: pageType === 'collection' ? 'collection' : 'column', id } : null;
+    const [, kind, id] = pathname.match(pageType === 'collection' ? /\/(collection)\/(\d+)/ : /\/(column|people)\/([^/]+)/) || [];
+    return id ? { kind, id } : null;
   },
 
   /**
@@ -356,6 +363,9 @@ export const CollectionExporter = {
         return failureResult();
       }
 
+      const cut = items.filter((item) => item.cut).length;
+      if (cut) partial = { exported: items.length - cut, total: items.length };
+
       const turndownService = createTurndownService(false);
       return {
         success: true,
@@ -365,9 +375,12 @@ export const CollectionExporter = {
             author: readCollectionAuthor(document),
             sourceUrl: window.location.href,
             pageType,
-            items: items.map(({ contentEl, html, ...item }) => ({ ...item, bodyMd: toMarkdown(contentEl || html, turndownService) })),
+            items: items.map(({ contentEl, html, cut: onlyStart, ...item }) => ({
+              ...item,
+              bodyMd: toMarkdown(contentEl || html, turndownService) + (onlyStart ? `\n\n> 这一条只取到了开头，${item.url ? `[查看全文](${item.url})` : '请到知乎查看全文'}。` : ''),
+            })),
             opts,
-            source,
+            source: cut ? '' : source, // 没取全的不记账，下次「只导新增」还会再取
             incremental: incrementalOn ? { added: items.length, skipped: skippedKnown } : null,
             truncated,
             partial,

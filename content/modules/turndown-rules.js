@@ -90,7 +90,9 @@ export function createTurndownService(downloadImages = false, imageDir = DEFAULT
         (node.classList.contains('ztext-math') || node.children.length === 0);
     },
     replacement: function(content, node) {
-      const tex = node.getAttribute('data-tex') || content;
+      // $ 紧挨空白时 Obsidian 不当成公式；内容全是空白就不输出 $$
+      const tex = (node.getAttribute('data-tex') || '').trim() || content.trim();
+      if (!tex) return '';
       if (isDisplayMath(node)) {
         return `\n\n$$${tex}$$\n\n`;
       }

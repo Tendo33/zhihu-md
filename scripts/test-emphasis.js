@@ -34,4 +34,12 @@ assert.equal(md('<p><b>整段都是粗体。</b></p><p>下一段</p>'), '**整�
 assert.equal(md('<p><b>注意：</b><br>先备份</p>'), '**注意：**  \n先备份');
 assert.equal(md('<p><b>设：</b><span class="ztext-math" data-tex="x">x</span> 为</p>'), '**设：**$x$ 为');
 
+// 公式首尾有空白时，$ 紧挨空白，Obsidian 不当成公式（question/41252833、zhuanlan p/25110450）
+const formula = (tex) => `<span class="ztext-math" data-tex="${tex}">x</span>`;
+assert.equal(md(`<p>其中${formula('\\alpha\n')}可学</p>`), '其中$\\alpha$可学');
+assert.equal(md(`<p>KL = ${formula(' \\sum_k p_k')} 即</p>`), 'KL = $\\sum_k p_k$ 即');
+assert.equal(md(`<p>${formula(' a = b ')}</p>`), '$$a = b$$');
+assert.equal(md(`<p>甲${formula(' ')}乙</p>`), '甲$x$乙');
+assert.equal(md('<p>甲<span class="ztext-math" data-tex=" "> </span>乙</p>'), '甲 乙');
+
 console.log('emphasis tests passed');

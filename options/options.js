@@ -15,7 +15,7 @@ import { DEFAULT_SYNC_SETTINGS, RESETTABLE_SYNC_KEYS } from '../lib/settings.js'
 import { createMcpSettingsController } from '../lib/mcp-panel.js';
 import { loadSaveOptions, saveSaveOptions } from '../lib/save-options.js';
 import { createSavePanel } from '../lib/save-panel.js';
-import { createResetCard, createSettingsTabs, initSegmentedIndicators } from '../lib/settings-page.js';
+import { createResetCard, createSettingsTabs, initSegmentedIndicators, saveFieldsOnLeave } from '../lib/settings-page.js';
 import { LANGUAGE_KEY, applyLanguage, loadLocale, normalizeLanguage, uiLanguage } from '../lib/locale.js';
 import { applyI18n, msg } from '../lib/page-i18n.js';
 import { OPTIONS_I18N } from './i18n-map.js';
@@ -387,6 +387,7 @@ if (imageDirInput) {
 }
 
 mcpPanel.bind();
+saveFieldsOnLeave();
 
 /** 恢复默认：只动格式、页面和高级选项；保存去处、配对密钥和导出记录留着 */
 async function resetOptions() {

@@ -29,11 +29,19 @@ function getPinContentContainer(root) {
   return root.querySelector('.PinItem-content-originpin .RichText, .PinItem-content .RichText, .RichText.ztext, .RichText');
 }
 
+/** 链接卡片放在正文 .RichText 外面；root 还包着评论区，评论里的卡片不算 */
+function getPinLinkCards(root) {
+  return [...root.querySelectorAll('.LinkCard')]
+    .filter((card) => !card.closest('.RichText, .Comments-container'));
+}
+
 function buildPinTitle(root, contentEl) {
   const author = findAuthorName(root);
-  const raw = cleanText(contentEl || root).slice(0, 36);
+  // 只有卡片、没有文字的想法，用卡片标题
+  const text = cleanText(contentEl) || cleanText(getPinLinkCards(root)[0]?.querySelector('.LinkCard-title'));
+  const raw = text.slice(0, 36);
   if (raw) {
-    const suffix = cleanText(contentEl || root).length > 36 ? '…' : '';
+    const suffix = text.length > 36 ? '…' : '';
     return author ? `${author}的想法：${raw}${suffix}` : `${raw}${suffix}`;
   }
   return author ? `${author}的想法` : '知乎想法';
@@ -98,6 +106,15 @@ export const PinExporter = {
           body += `\n\n${galleryLines.join('\n\n')}`;
         }
       }
+
+      for (const card of getPinLinkCards(root)) {
+        const wrap = document.createElement('div');
+        wrap.appendChild(card.cloneNode(true));
+        body += `\n\n${turndownService.turndown(wrap)}`;
+      }
+
+      // 什么都没取到就报失败，不给一个空文件
+      if (!body.trim()) return failureResult();
 
       // Optional top comments
       if (opts.includeComments) {

@@ -6,7 +6,7 @@ assert.strictEqual(cleanFilename('a\u0001b:c/d'), 'a b c d');
 assert.strictEqual(cleanFilename(''), 'zhihu-article');
 // Firefox 的 downloads.download 遇到看不见的格式字符会整个拒绝下载，Chrome 不会
 for (const [title, expected] of [
-  ['a\u200bb', 'ab'], ['co\u00adop', 'coop'], ['\u200e标题\u200f', '标题'], ['\u{1F468}\u200d\u{1F4BB} 笔记', '\u{1F468}\u{1F4BB} 笔记'],
+  ['a\u200bb', 'ab'], ['co\u00adop', 'coop'], ['\u200e标题\u200f', '标题'], ['\u{1F468}\u200d\u{1F4BB} می\u200cروم', '\u{1F468}\u200d\u{1F4BB} می\u200cروم'],
   ['x\ud83d y', 'x y'], ['a\u0085b', 'ab'], ['\u{1F600} 你好？', '\u{1F600} 你好？'], ['\u200b', 'zhihu-article'],
 ]) assert.strictEqual(cleanFilename(title), expected);
 assert.strictEqual(cleanFilename('   '), 'zhihu-article');

@@ -42,6 +42,13 @@ writes.length = 0;
 type('obsidianVault', '贴进来的', 'insertFromPaste');
 assert.equal(writes[0]?.obsidianVault, '贴进来的');
 
+// 粘贴的内容以空格结尾：不改写输入框，接着打字不会粘在一起
+writes.length = 0;
+assert.equal(type('obsidianVault', 'My ', 'insertFromPaste').value, 'My ');
+type('obsidianVault', 'My Vault');
+await hide();
+assert.equal(writes.at(-1).obsidianVault, 'My Vault');
+
 writes.length = 0;
 type('customTags', '已保存').dispatchEvent(new window.Event('change', { bubbles: true }));
 await hide();

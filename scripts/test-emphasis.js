@@ -1,0 +1,29 @@
+// CommonMark 不把「标点 + ** + 文字」当成粗体结尾：<b>《书名》</b>的 要输出 **《书名》** 的，否则会露出星号
+import assert from 'node:assert/strict';
+import { parseHTML } from 'linkedom';
+import { createTurndownService } from '../content/modules/turndown-rules.js';
+
+function md(body) {
+  const parsed = parseHTML(`<!doctype html><html><body><article>${body}</article></body></html>`);
+  globalThis.window = parsed.window;
+  globalThis.document = parsed.document;
+  return createTurndownService(false).turndown(parsed.document.querySelector('article'));
+}
+
+// 补一个空格
+assert.equal(md('<p><b>注意：</b>先备份</p>'), '**注意：** 先备份');
+assert.equal(md('<p>专栏<b>《书名》</b>的内容</p>'), '专栏 **《书名》** 的内容');
+assert.equal(md('<p>见<i>（附录）</i>和<s>旧版。</s>新版</p>'), '见 *（附录）* 和~~旧版。~~ 新版');
+assert.equal(md('<p><span><b>注意：</b></span>先备份</p>'), '**注意：** 先备份');
+assert.equal(md('<p><b><i>《书》</i></b>的</p>'), '***《书》*** 的');
+assert.equal(md('<p><b><a href="https://a.com/">链接</a></b>的</p>'), '**[链接](https://a.com/)** 的');
+
+// 本来就能渲染的保持原样
+assert.equal(md('<p>更好的<b>外推性</b>，目前</p>'), '更好的**外推性**，目前');
+assert.equal(md('<p><b>注意：</b>，后面</p>'), '**注意：**，后面');
+assert.equal(md('<p><b>注意：</b> 先备份</p>'), '**注意：** 先备份');
+assert.equal(md('<p><b>整段都是粗体。</b></p><p>下一段</p>'), '**整段都是粗体。**\n\n下一段');
+assert.equal(md('<p><b>注意：</b><br>先备份</p>'), '**注意：**  \n先备份');
+assert.equal(md('<p><b>设：</b><span class="ztext-math" data-tex="x">x</span> 为</p>'), '**设：**$x$ 为');
+
+console.log('emphasis tests passed');

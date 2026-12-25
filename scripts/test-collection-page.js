@@ -47,4 +47,44 @@ for (const [r, reason] of [['down', 'network'], [{ status: 502, body: null }, 'n
   reply = r;
   assert.equal((await CollectionExporter.fetchPage('collection', {})).reason, reason);
 }
+// 收藏夹里的想法：正文是一块块的数组，不是 HTML 字符串（结构取自真实接口，文字已替换）
+const pinRow = (id, blocks, extra = {}) => ({ content: { type: 'pin', id, url: `https://www.zhihu.com/pin/${id}?native=0`, author: { name: '丙', url_token: 'bing' }, created: 1700000000, excerpt_title: '第一段文字，后面…', content: blocks, ...extra } });
+const pinText = { type: 'text', title: '', own_text: '<p>第一段文字。</p><p>第二段</p>', content: '<p>第一段文字。</p><p>第二段，见 <a href="https://example.com/a">原文</a></p><br><a href="zhihu://pin/feedaction/fold/">收起</a>', fold_content: '第一段…<br/><a href="zhihu://pin/feedaction/unfold/">展开</a>' };
+const pinImage = { type: 'image', url: 'https://pic3.zhimg.com/100/v2-aa_720w.jpg', original_url: 'https://picx.zhimg.com/v2-aa.png?source=e3d01f54' };
+reply = { status: 200, body: { data: [
+  row(11, '问题一'),
+  pinRow('21', [pinText, pinImage]),
+  pinRow('22', [{ ...pinText, title: '自带标题' }, { type: 'link', url: 'https://www.zhihu.com/question/5', title: '引用的 <问题>' }, { type: 'poll' }]),
+], paging: { totals: 3, is_end: true } } };
+const pins = await CollectionExporter.fetchPage('collection', { imageDir: 'images' });
+assert.equal(pins.items.length, 3);
+assert.deepEqual(pins.items.slice(1).map((i) => [i.title, i.url]), [['丙的想法：第一段文字，后面…', 'https://www.zhihu.com/pin/21'], ['自带标题', 'https://www.zhihu.com/pin/22']]);
+assert.match(pins.items[1].bodyMd, /^第一段文字。\n\n第二段，见 \[原文\]\(https:\/\/example\.com\/a\)\n\n!\[[^\]]*\]\(images\/21-img_001_v2-aa\.png\)$/);
+assert.equal(pins.items[1].images.length, 1);
+assert.match(pins.items[2].bodyMd, /第二段[^\n]*\n\n\[引用的 .*问题.*\]\(https:\/\/www\.zhihu\.com\/question\/5\)$/);
+// 复制和 Agent 导出走另一条路
+const copied = await CollectionExporter.exportCollection('collection');
+assert.equal(copied.success, true, copied.error);
+assert.match(copied.data.content, /## 2\. 丙的想法：第一段文字/);
+assert.match(copied.data.content, /!\[[^\]]*\]\(https:\/\/picx\.zhimg\.com\/v2-aa/);
+
+// 认不出的正文只影响这一条，并写明没取到
+reply = { status: 200, body: { data: [row(11, '问题一'), { content: { type: 'zvideo', id: 31, title: '一个视频', url: 'https://www.zhihu.com/zvideo/31', content: { video: 1 } } }], paging: { totals: 2, is_end: true } } };
+const odd = await CollectionExporter.fetchPage('collection', { imageDir: 'images' });
+assert.equal(odd.items.length, 2);
+assert.match(odd.items[1].bodyMd, /没取到正文/);
+
+// 几条内容都有脚注：合成一篇后编号不能撞；代码里的 [^1] 不动；拆成单篇时各自从 1 开始
+{
+  const items = [
+    { title: 'A', bodyMd: '甲[^1]乙[^2]再引[^1]\n\n[^1]: 甲注\n[^2]: 乙注' },
+    { title: 'B', bodyMd: '丙[^1]，正则 `[^1]`\n\n```js\n/[^1]/\n```\n\n[^1]: 丙注' },
+    { title: 'C', bodyMd: '没有定义的 [^1]' },
+  ];
+  const merged = composeCollection({ title: '合集', author: '甲', pageType: 'collection', items, opts: { splitCollectionExport: true } });
+  assert.match(merged.content, /甲\[\^1\]乙\[\^2\]再引\[\^1\]\n\n\[\^1\]: 甲注\n\[\^2\]: 乙注/);
+  assert.match(merged.content, /丙\[\^3\]，正则 `\[\^1\]`\n\n```js\n\/\[\^1\]\/\n```\n\n\[\^3\]: 丙注/);
+  assert.match(merged.content, /没有定义的 \[\^1\]/);
+  assert.match(merged.splitFiles[2].content, /丙\[\^1\][\s\S]*\[\^1\]: 丙注/);
+}
 console.log('collection page tests passed');

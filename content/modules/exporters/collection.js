@@ -7,6 +7,7 @@ import { capAnswerCount } from '../../../lib/answer-limit.js';
 import { buildSplitCollectionFiles, composeCollection, pageUrl } from '../../../lib/collection-doc.js';
 import { fetchWithTimeout } from '../../../lib/fetch-timeout.js';
 import { normalizeImageDir } from '../../../lib/image-pack.js';
+import { createLogger } from '../../../lib/logger.js';
 import { loadExportSettings } from '../../../lib/settings.js';
 import { FAILURE_MESSAGES, failureResult } from '../../../lib/failure-reason.js';
 import { MAX_KEYS_PER_SOURCE, filterNewItems, ledgerSource, readLedgerEntry } from '../../../lib/sync-ledger.js';
@@ -25,6 +26,7 @@ import {
   formatUnixTime,
 } from '../zhihu-dom.js';
 
+const Logger = createLogger('知乎导出');
 const UNLIMITED_CAP = 1000;
 const MAX_PAGES = 100; // 专栏接口每页最多给 10 条
 // 增量导出要翻过已导出的条目才能看到后面的新条目，页数上限按账本容量放宽
@@ -111,20 +113,52 @@ function readRow(row) {
   return {
     id: String(target.id || ''),
     type: target.type || 'article',
-    title: target.question?.title || target.title || '无标题',
+    title: target.question?.title || target.title || (target.type === 'pin' && pinTitle(target)) || '无标题',
     url: normalizeItemUrl(target),
     author: target.author?.name || '匿名用户',
     authorUrl: authorUrlFromApi(target.author),
     time: formatUnixTime(target.updated || target.updated_time || target.created || target.created_time),
-    html: target.content || target.excerpt || '',
+    html: Array.isArray(target.content) ? pinHtml(target.content) : target.content || target.excerpt || '',
   };
 }
 
+const escapeHtml = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+
+/** 想法的正文是一块块的（文字、图片、链接…），拼回 HTML；没见过的块只要带网址就留成链接 */
+function pinHtml(blocks) {
+  return blocks.map((block) => {
+    // 文字末尾带着 App 里用的「收起」「展开」链接
+    if (block?.type === 'text') return String(block.content || block.own_text || '').replace(/(?:<br\s*\/?>\s*)?<a\b[^>]*zhihu:\/\/pin\/feedaction[^>]*>.*?<\/a>/g, '');
+    const url = block?.original_url || block?.url;
+    if (typeof url !== 'string' || !url) return '';
+    if (block.type === 'image') return `<p><img src="${escapeHtml(url)}"></p>`;
+    return `<p><a href="${escapeHtml(url)}">${escapeHtml(block.title || url)}</a></p>`;
+  }).join('');
+}
+
+/** 想法大多没有标题：和单独导出一样，用作者加开头的文字 */
+function pinTitle(target) {
+  const blocks = Array.isArray(target.content) ? target.content : [];
+  const own = blocks.find((block) => block?.type === 'text' && block.title)?.title;
+  if (own) return own;
+  const author = target.author?.name;
+  return [author && `${author}的想法`, target.excerpt_title || blocks.find((block) => block?.title)?.title].filter(Boolean).join('：');
+}
+
 function toMarkdown(source, turndownService) {
-  return source ? turndownService.turndown(typeof source === 'string' ? parseHtmlInert(source) : source).trim() : '';
+  if (!source) return '';
+  try {
+    return turndownService.turndown(typeof source === 'string' ? parseHtmlInert(source) : source).trim();
+  } catch (error) {
+    // 一条转不了不能拖垮整个列表，在这条下面写明
+    Logger.error('这一条没能转成 Markdown:', error);
+    return '> 没取到正文，请打开上面的链接查看原文。';
+  }
 }
 
 function normalizeItemUrl(target) {
+  // 接口给的想法地址带着 ?native=0
+  if (target.type === 'pin' && target.id) return `https://www.zhihu.com/pin/${target.id}`;
   if (target.url && /^https?:\/\/(www|zhuanlan)\.zhihu\.com\//.test(target.url) && !target.url.includes('/api/')) {
     return target.url;
   }
@@ -133,9 +167,6 @@ function normalizeItemUrl(target) {
   }
   if (target.type === 'answer' && target.question?.id && target.id) {
     return `https://www.zhihu.com/question/${target.question.id}/answer/${target.id}`;
-  }
-  if (target.type === 'pin' && target.id) {
-    return `https://www.zhihu.com/pin/${target.id}`;
   }
   return '';
 }

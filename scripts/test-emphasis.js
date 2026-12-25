@@ -39,5 +39,7 @@ const formula = (tex) => `<span class="ztext-math" data-tex="${tex}">x</span>`;
 assert.equal(md(`<p>其中${formula('\\alpha\n')}可学</p>`), '其中$\\alpha$可学');
 assert.equal(md(`<p>KL = ${formula(' \\sum_k p_k')} 即</p>`), 'KL = $\\sum_k p_k$ 即');
 assert.equal(md(`<p>${formula(' a = b ')}</p>`), '$$a = b$$');
+assert.equal(md(`<p>甲${formula(' ')}乙</p>`), '甲$x$乙');
+assert.equal(md('<p>甲<span class="ztext-math" data-tex=" "> </span>乙</p>'), '甲 乙');
 
 console.log('emphasis tests passed');

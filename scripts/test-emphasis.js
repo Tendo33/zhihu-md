@@ -17,8 +17,16 @@ assert.equal(md('<p>见<i>（附录）</i>和<s>旧版。</s>新版</p>'), '见 
 assert.equal(md('<p><span><b>注意：</b></span>先备份</p>'), '**注意：** 先备份');
 assert.equal(md('<p><b><i>《书》</i></b>的</p>'), '***《书》*** 的');
 assert.equal(md('<p><b><a href="https://a.com/">链接</a></b>的</p>'), '**[链接](https://a.com/)** 的');
+assert.equal(md('<p><b>注意：</b><abbr>先</abbr>备份</p>'), '**注意：** 先备份');
+assert.equal(md('<p><b>注意：</b><a>先</a>备份</p>'), '**注意：** 先备份');
+assert.equal(md('<p><b>注意：</b><i>先</i>备份</p>'), '**注意：** *先*备份');
+assert.equal(md('<p>见<b>书</b><i>《甲》</i></p>'), '见**书** *《甲》*');
 
 // 本来就能渲染的保持原样
+assert.equal(md('<p>前<b><i>词</i></b>后</p>'), '前***词***后');
+assert.equal(md('<p>前<i><b>词</b></i>后</p>'), '前***词***后');
+assert.equal(md('<p><b>注意：</b><span><a href="https://a.com/">链接</a></span></p>'), '**注意：**[链接](https://a.com/)');
+assert.equal(md('<p><span><a href="https://a.com/">链接</a></span><b>《书》</b></p>'), '[链接](https://a.com/)**《书》**');
 assert.equal(md('<p>更好的<b>外推性</b>，目前</p>'), '更好的**外推性**，目前');
 assert.equal(md('<p><b>注意：</b>，后面</p>'), '**注意：**，后面');
 assert.equal(md('<p><b>注意：</b> 先备份</p>'), '**注意：** 先备份');

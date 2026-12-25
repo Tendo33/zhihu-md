@@ -309,4 +309,23 @@ class FakeFileReader {
   assert.equal(dlOpts.filename, 'readme.md_教程.zip');
 }
 
+// Firefox 会拒绝带 U+200C/U+200D 的下载文件名；Chrome 照原样
+{
+  const name = '\u{1F468}\u200d\u{1F4BB} می\u200cروم.md';
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  for (const [userAgent, expected] of [
+    ['Mozilla/5.0 (X11; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0', '\u{1F468}\u{1F4BB} میروم.md'],
+    ['Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/143.0.0.0 Safari/537.36', name],
+  ]) {
+    Object.defineProperty(globalThis, 'navigator', { value: { userAgent }, configurable: true });
+    let got;
+    await downloadViaApi(new Blob(['x']), name, {
+      downloads: { download: (opts, cb) => { got = opts.filename; cb(1); } },
+      URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} },
+    });
+    assert.equal(got, expected);
+  }
+  if (original) Object.defineProperty(globalThis, 'navigator', original);
+}
+
 console.log('blob download tests passed');

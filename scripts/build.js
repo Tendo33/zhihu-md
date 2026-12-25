@@ -106,6 +106,8 @@ if (target === 'chrome') {
 } else {
   delete manifest.background.service_worker;
   delete manifest.minimum_chrome_version;
+  // Firefox 的默认策略带 upgrade-insecure-requests，会把连本地 MCP 的 ws://127.0.0.1 改成 wss:// 而连不上，所以写明不带它的策略
+  manifest.content_security_policy = { extension_pages: "script-src 'self'" };
   if (Array.isArray(manifest.permissions)) {
     manifest.permissions = manifest.permissions.filter((p) => p !== 'offscreen');
   }

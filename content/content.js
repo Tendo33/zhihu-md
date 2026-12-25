@@ -47,7 +47,13 @@ if (window.__zhihuMdInjected) {
         sendResponse(ArticleExporter.getArticleInfo());
       }
     } else if (message.action === 'collectionPage') {
-      CollectionExporter.fetchPage(PageDetector.detectPageType(), message).then(sendResponse);
+      CollectionExporter.fetchPage(PageDetector.detectPageType(), message)
+        .catch((error) => {
+          // 不回话的话后台会一直等
+          Logger.error('取列表的一页时出错:', error);
+          return { success: false, reason: 'list_api' };
+        })
+        .then(sendResponse);
     } else if (message.action === 'exportMarkdown') {
       const downloadImages = message.downloadImages || false;
       const overrides = message.options && typeof message.options === 'object' ? message.options : {};

@@ -61,6 +61,7 @@ const split = {
 for (const [target, extra, code] of [
   ['mcp', { vault: { saveNotes: async () => { throw new Error('offline'); } } }, 'mcp_failed'],
   ['download', { downloadBlob: async () => { throw new Error('disk'); } }, 'save_failed'],
+  ['download', { downloadBlob: async () => { throw Object.assign(new Error('USER_CANCELED'), { code: 'download_canceled' }); } }, 'download_canceled'],
 ]) {
   const { exporter, log, local } = setup({ page: split, ...extra });
   const res = await exporter.exportPage({ tabId: 1, url: URL1, title: '收藏', target });

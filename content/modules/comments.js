@@ -4,7 +4,10 @@
  */
 
 import { DEFAULT_MAX_COMMENTS, normalizeCommentCount } from '../../lib/export-options.js';
+import { fetchWithTimeout } from '../../lib/fetch-timeout.js';
 import { authorUrlFromApi, formatUnixTime } from './zhihu-dom.js';
+
+const COMMENTS_RESPONSE_MS = 8000; // 评论是附加内容，不让正文久等
 
 const RESOURCE_MAP = {
   column: 'articles',
@@ -224,7 +227,7 @@ export async function fetchTopComments({
       pages += 1;
       let res;
       try {
-        res = await fetchImpl(url, { credentials: 'include' });
+        res = await fetchWithTimeout(url, { credentials: 'include' }, { fetchImpl, responseMs: COMMENTS_RESPONSE_MS });
       } catch {
         break;
       }

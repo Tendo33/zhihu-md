@@ -262,13 +262,18 @@ export const QuestionExporter = {
       }
       const truncated = Boolean(questionId) && !feedState.isEnd && answers.length > 0;
       // 发版 QA ZR-02：分页接口中途失败且没凑够条数 → 部分失败，正文末尾写明，UI 不显示成功
-      const partial = truncated && feedState.failedPage > 0 && answers.length < targetCount
+      const pagesMissing = truncated && feedState.failedPage > 0 && answers.length < targetCount
         ? { exported: answers.length, total: declared > answers.length ? Math.min(declared, targetCount) : targetCount, failedPage: feedState.failedPage }
         : null;
 
       if (answers.length === 0) {
         return failureResult();
       }
+      // 单独取全文失败的回答只有开头，也算没导全
+      const cut = answers.filter((answer) => answer.cut).length;
+      const partial = cut > 0
+        ? { total: answers.length, ...pagesMissing, exported: answers.length - cut }
+        : pagesMissing;
 
       const useCustomFm = normalizeFrontMatterStyle(exportOpts.frontMatterStyle) === 'obsidian' || Boolean(exportOpts.customTags);
       let markdown = useCustomFm
@@ -312,7 +317,7 @@ ${detailMarkdown}
 
 ${answer.content}
 
-`;
+${answer.cut ? `> 这个回答只取到了开头，[查看全文](${answer.url})。\n\n` : ''}`;
       });
 
       if (partial) {
@@ -399,6 +404,7 @@ ${answer.content}
       voteCount,
       url: answerUrl(questionId, id),
       content: turndownService.turndown(prepared),
+      ...(source.cut ? { cut: true } : {}),
     };
   },
 };
@@ -407,6 +413,7 @@ async function resolveFeedSource(target) {
   if (target.content_need_truncated || !target.content) {
     const full = await fetchAnswerRecord(String(target.id));
     if (full?.content) return full;
+    return { ...target, cut: true }; // 只有开头或摘要
   }
   return target;
 }

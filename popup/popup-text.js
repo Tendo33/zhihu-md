@@ -14,6 +14,7 @@ export function partialText({ exported, total }) {
 }
 
 export function partialHint({ failedPage }) {
+  if (!failedPage) return msg('popPartialHintRetry', '文件已保存，可稍后重新导出');
   return msg('popPartialHint', '第 $1 页起加载失败，文件已保存，可稍后重新导出', failedPage);
 }
 

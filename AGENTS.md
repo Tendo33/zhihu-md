@@ -13,7 +13,7 @@ Import direction is strictly enforced by `eslint.config.js` (`no-restricted-impo
 
 ## Cross-Repo Contracts (Single Source of Truth)
 
-- **Shared modules (`to-md-mcp/shared/`)**: Do **not** hand-edit copies of `mcp-protocol.js`, `mcp-connection.js`, `mcp-panel.js`, `folder-store.js`, `obsidian-uri.js`, `export-jobs.js`, `save-panel.js`, `recent-exports.js`, `settings-page.js`, `diagnostics.js`, `welcome.js`, `blob-download.js`, `offscreen-download.js`, `clipboard.js`, `sender-guards.js`, or `lib/ui-v3.css`. Edit in `../to-md-mcp/shared/`, then run `npm run sync:shared` and `npm run check:parity` in `../to-md-mcp`. Per-extension identity lives only in `lib/mcp-identity.js`.
+- **Shared modules (`to-md-mcp/shared/`)**: Do **not** hand-edit copies of `mcp-protocol.js`, `mcp-connection.js`, `mcp-panel.js`, `folder-store.js`, `obsidian-uri.js`, `export-jobs.js`, `save-panel.js`, `recent-exports.js`, `settings-page.js`, `diagnostics.js`, `welcome.js`, `blob-download.js`, `offscreen-download.js`, `clipboard.js`, `sender-guards.js`, `fetch-timeout.js`, or `lib/ui-v3.css`. Edit in `../to-md-mcp/shared/`, then run `npm run sync:shared` and `npm run check:parity` in `../to-md-mcp`. Per-extension identity lives only in `lib/mcp-identity.js`.
 - **Offline conversion bundle**: `../to-md-mcp/scripts/cores/zhihu.js` imports `lib/page-detector.js`, `lib/export-options.js`, `content/modules/constants.js`, `content/modules/turndown-rules.js`, and `content/modules/zhihu-dom.js`. After changing those, run `npm run build:cores` and `npm run check:parity` in `../to-md-mcp`.
 - **MCP RPC (`17389`)**: `export_url`, `export_active_tab`, `get_active_tab_info` (`background/mcp-bridge.js`).
 

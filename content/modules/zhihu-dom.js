@@ -3,6 +3,7 @@
  * Kept free of chrome.* so the fixtures can run in Node.
  */
 
+import { fetchWithTimeout } from '../../lib/fetch-timeout.js';
 import { normalizeUrl } from './constants.js';
 
 export function cleanText(node) {
@@ -331,6 +332,9 @@ export function extractHotFallback(root) {
   return items;
 }
 
+/** 知乎接口正常在一两秒内回应 */
+export const API_RESPONSE_MS = 15000;
+
 const FEED_INCLUDE = 'data[*].content,excerpt,author,author.url_token,author.type,created_time,updated_time,id,content_need_truncated';
 
 /**
@@ -354,7 +358,7 @@ export async function pageQuestionFeeds({ questionId, targetCount, fetchImpl = f
     pages += 1;
     let response;
     try {
-      response = await fetchImpl(url, { credentials: 'include' });
+      response = await fetchWithTimeout(url, { credentials: 'include' }, { fetchImpl, responseMs: API_RESPONSE_MS });
     } catch {
       failedPage = pages;
       break;
@@ -392,9 +396,10 @@ export async function pageQuestionFeeds({ questionId, targetCount, fetchImpl = f
 export async function fetchAnswerRecord(answerId, fetchImpl = fetch) {
   if (!answerId) return null;
   try {
-    const response = await fetchImpl(
+    const response = await fetchWithTimeout(
       `https://www.zhihu.com/api/v4/answers/${answerId}?include=content,excerpt,author,author.url_token,author.type,created_time,updated_time`,
-      { credentials: 'include' }
+      { credentials: 'include' },
+      { fetchImpl, responseMs: API_RESPONSE_MS }
     );
     if (!response?.ok) return null;
     const json = await response.json();

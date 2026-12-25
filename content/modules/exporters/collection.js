@@ -5,6 +5,7 @@
 
 import { capAnswerCount } from '../../../lib/answer-limit.js';
 import { buildSplitCollectionFiles, composeCollection, pageUrl } from '../../../lib/collection-doc.js';
+import { fetchWithTimeout } from '../../../lib/fetch-timeout.js';
 import { normalizeImageDir } from '../../../lib/image-pack.js';
 import { loadExportSettings } from '../../../lib/settings.js';
 import { FAILURE_MESSAGES, failureResult } from '../../../lib/failure-reason.js';
@@ -13,6 +14,7 @@ import { parseHtmlInert } from '../../../lib/safe-dom.js';
 import { normalizeUrl } from '../constants.js';
 import { createTurndownService } from '../turndown-rules.js';
 import {
+  API_RESPONSE_MS,
   authorUrlFromApi,
   cleanText,
   findAuthorName,
@@ -51,7 +53,7 @@ export async function fetchCollectionOrColumnItems({ kind, id, targetCount, fetc
     pages += 1;
     let res;
     try {
-      res = await fetchImpl(url, { credentials: 'include' });
+      res = await fetchWithTimeout(url, { credentials: 'include' }, { fetchImpl, responseMs: API_RESPONSE_MS });
     } catch {
       failedPage = pages;
       break;
@@ -224,7 +226,7 @@ export const CollectionExporter = {
       // 接口给的下一页有时是 http，页面里会被拦；也只认知乎自己的接口地址
       const target = new URL((url || pageUrl(list.kind, list.id)).replace(/^http:/, 'https:'));
       if (target.origin !== 'https://www.zhihu.com' || !target.pathname.startsWith('/api/')) return { success: false, reason: 'list_api' };
-      res = await fetch(target.href, { credentials: 'include' });
+      res = await fetchWithTimeout(target.href, { credentials: 'include' }, { responseMs: API_RESPONSE_MS });
     } catch {
       return { success: false, reason: 'network' };
     }

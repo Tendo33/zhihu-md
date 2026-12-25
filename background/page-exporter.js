@@ -92,7 +92,7 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
       blob = await createZipWithImages(name, files[0].content, files[0].images, imageDir);
       filename = `${stem}.zip`;
     }
-    const info = await downloadBlob(blob, filename).catch((error) => { throw new ExportError('save_failed', error?.message); });
+    const info = await downloadBlob(blob, filename).catch((error) => { throw new ExportError(error?.code || 'save_failed', error?.message); });
     return { target: 'download', filename: info.filename || filename, downloadId: info.downloadId, ...counts };
   }
 

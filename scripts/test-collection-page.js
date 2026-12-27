@@ -40,6 +40,28 @@ assert.deepEqual(column.items.map((i) => [i.title, i.url, i.author, i.bodyMd]), 
 // 没登录时第二页是空的，不能当作到底
 reply = { status: 200, body: { data: [], need_force_login: true, paging: { totals: 1204, is_end: false, next: column.next } } };
 assert.equal((await CollectionExporter.fetchPage('column-list', { url: column.next })).reason, 'login_required');
+
+// 作者文章页：页面上只有开头，要走接口取全文（结构取自真实接口，文字已替换）
+globalThis.window.location = new URL('https://www.zhihu.com/people/yi-er/posts');
+reply = { status: 200, body: { data: [{ type: 'article', id: 777, title: '作者文章', url: 'http://zhuanlan.zhihu.com/p/777', author: { name: '乙', url_token: 'yi-er' }, updated: 1699378227, excerpt: '开头…', content: '<p>开头</p><p>后面的全文</p><figure><noscript><img src="https://picx.zhimg.com/v2-cc_720w.jpg" data-original="https://picx.zhimg.com/v2-cc_r.jpg"></noscript><img src="data:image/svg+xml;utf8,&lt;svg&gt;" class="lazy" data-original="https://picx.zhimg.com/v2-cc_r.jpg"></figure><figure><noscript><img src="https://picx.zhimg.com/v2-dd_r.jpg"></noscript></figure>' }], paging: { totals: 13, is_end: true, next: 'http://www.zhihu.com/api/v4/members/yi-er/articles?offset=20' } } };
+const posts = await CollectionExporter.fetchPage('column-list', { imageDir: 'images' });
+assert.equal(posts.success, true, posts.reason);
+assert.match(asked.at(-1), /^https:\/\/www\.zhihu\.com\/api\/v4\/members\/yi-er\/articles\?include=data\[\*\]\.content/);
+assert.deepEqual([posts.total, posts.meta.source, posts.items[0].url, posts.next], [13, 'people:yi-er', 'https://zhuanlan.zhihu.com/p/777', '']);
+assert.match(posts.items[0].bodyMd, /^开头\n\n后面的全文\n/);
+// 同一张图在 <noscript> 和懒加载里各有一份，只留一张；只写在 <noscript> 里的不能丢
+assert.deepEqual(posts.items[0].images.map((x) => x.url), ['https://picx.zhimg.com/v2-cc.jpg', 'https://picx.zhimg.com/v2-dd.jpg']);
+assert.equal(posts.items[0].bodyMd.match(/!\[/g).length, 2);
+// 复制和 Agent 导出也拿全文
+assert.match((await CollectionExporter.exportCollection('column-list')).data.content, /后面的全文/);
+// 接口用不了，只剩页面上的开头：写明没取全，算部分导出，不记进「已导出」
+document.body.insertAdjacentHTML('beforeend', '<div class="ArticleItem"><h2 class="ContentItem-title"><a href="//zhuanlan.zhihu.com/p/777">作者文章</a></h2><div class="RichContent is-collapsed"><div class="RichContent-inner"><span class="RichText">开头…</span><button class="Button ContentItem-more">阅读全文\u200b</button></div></div></div>');
+reply = { status: 404, body: {} };
+const start = await CollectionExporter.exportCollection('column-list', { incrementalSync: true });
+assert.match(start.data.content, /开头…\n\n> 这一条只取到了开头，\[查看全文\]\(https:\/\/zhuanlan\.zhihu\.com\/p\/777\)。/);
+assert.doesNotMatch(start.data.content, /阅读全文/);
+assert.deepEqual([start.data.partial, start.data.syncCommit], [{ exported: 0, total: 1 }, undefined]);
+document.querySelector('.ArticleItem').remove();
 globalThis.window.location = new URL('https://www.zhihu.com/collection/9');
 
 // 停下来的原因要分得清

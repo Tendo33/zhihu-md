@@ -77,7 +77,7 @@ export function createBatch({ onPause, onFinish, onRestart }) {
       $('batch').classList.remove('hidden');
       if (!list) return;
       const first = await ask({ action: 'collectionPage', countOnly: true }).catch(() => null);
-      if (!first?.success) return; // 作者文章页没有总数；取不到也不妨碍导出
+      if (!first?.success) return; // 取不到也不妨碍导出
       total = first.total;
       known = (await readLedgerEntry(chrome.storage.local, first.meta?.source).catch(() => null))?.keys?.length || 0;
       render();

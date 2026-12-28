@@ -194,15 +194,15 @@ assert.equal(ledgerItemKey({}), '');
 }
 
 // 下载完成才记账；后台中途被停掉后能补记
-{
-  const fakeDownloads = (states) => {
-    const listeners = [];
-    return {
-      onChanged: { addListener: (f) => listeners.push(f) },
-      search: async ({ id }) => (states[id] ? [{ id, state: states[id] }] : []),
-      fire(id, current) { listeners.forEach((f) => f({ id, state: { current } })); },
-    };
+const fakeDownloads = (states) => {
+  const listeners = [];
+  return {
+    onChanged: { addListener: (f) => listeners.push(f) },
+    search: async ({ id }) => (states[id] ? [{ id, state: states[id] }] : []),
+    fire(id, current) { listeners.forEach((f) => f({ id, state: { current } })); },
   };
+};
+{
   const tick = () => new Promise((r) => setTimeout(r, 5));
   const commit = (k) => ({ source: 'collection:1', keys: [k] });
   const keysOf = (area) => area.data[LEDGER_KEY]?.['collection:1']?.keys || [];
@@ -235,6 +235,23 @@ assert.equal(ledgerItemKey({}), '');
   await createLedgerRecorder({ area, downloads: fakeDownloads(states) }).resume();
   assert.deepEqual(keysOf(area), ['e', 'd', 'c', 'a'], '重启后补记已完成的，查不到的不记');
   assert.deepEqual(area.data[PENDING_KEY], {});
+}
+
+// 清理下载记录的扩展：一下完就查不到了，仍要记账；取消的不记
+for (const [state, keys] of [['complete', ['a']], ['interrupted', []]]) {
+  const area = fakeArea();
+  const downloads = fakeDownloads({});
+  const recorder = createLedgerRecorder({ area, downloads });
+  downloads.fire(7, state);
+  await recorder.record({ source: 'collection:1', keys: ['a'] }, 7);
+  assert.deepEqual(area.data[LEDGER_KEY]?.['collection:1']?.keys || [], keys, state);
+}
+
+// 旧版本记的 http 链接要认得出
+{
+  const area = fakeArea();
+  await commitLedger(area, { source: 'column:x', keys: ['http://zhuanlan.zhihu.com/p/1'] });
+  assert.deepEqual((await readLedgerEntry(area, 'column:x')).keys, ['https://zhuanlan.zhihu.com/p/1']);
 }
 
 // 预览里挑着存：只记真存了的

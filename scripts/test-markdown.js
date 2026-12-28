@@ -44,4 +44,16 @@ withImages.turndown(parseHTML('<!doctype html><html><body><img src="https://pic.
 assert.strictEqual(withImages.imageCollector.images.length, 1);
 assert.match(withImages.imageCollector.images[0].filename, /\.jpg$/);
 
+// 结尾的控制空格不能把收尾的 $ 转义掉；结尾的 \\ 换行保留
+for (const [tex, expected] of [['a\\ ', '$a$'], ['a\\\\', '$a\\\\$']]) {
+  const { document } = parseHTML(`<!doctype html><html><body><p>式 <span class="ztext-math" data-tex="${tex}">a</span> 为</p></body></html>`);
+  assert.equal(createTurndownService(false).turndown(document.body).trim(), `式 ${expected} 为`);
+}
+{
+  const { document } = parseHTML('<!doctype html><html><body><p>式 <img eeimg="1" src="https://www.zhihu.com/equation?tex=a%5C+" alt="a\\ "> 为</p></body></html>');
+  assert.equal(createTurndownService(false).turndown(document.body).trim(), '式 $a$ 为');
+  document.querySelector('img').setAttribute('src', 'https://www.zhihu.com/equation?tex=%5C+');
+  assert.doesNotMatch(createTurndownService(false).turndown(document.body), /\$/);
+}
+
 console.log('markdown fixture assertions passed');

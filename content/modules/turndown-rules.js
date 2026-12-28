@@ -61,6 +61,9 @@ export function normalizeZhihuHref(href = '') {
 
 // 代码块外：去掉只含空白的行（连续 <br> 产生），压缩多余空行；代码块原样保留
 
+/** 去掉首尾空白。结尾的控制空格「\ 」去掉空格后只剩反斜杠，会把收尾的 $ 转义掉，一起去掉；\\ 是换行，不动 */
+const trimTex = (tex) => tex.trim().replace(/(?<!\\)((?:\\\\)*)\\$/, '$1').trimEnd();
+
 export function createTurndownService(downloadImages = false, imageDir = DEFAULT_IMAGE_DIR) {
   const turndownService = new TurndownService({
     headingStyle: 'atx',
@@ -91,7 +94,7 @@ export function createTurndownService(downloadImages = false, imageDir = DEFAULT
     },
     replacement: function(content, node) {
       // $ 紧挨空白时 Obsidian 不当成公式；内容全是空白就不输出 $$
-      const tex = (node.getAttribute('data-tex') || '').trim() || content.trim();
+      const tex = trimTex(node.getAttribute('data-tex') || '') || trimTex(content);
       if (!tex) return '';
       if (isDisplayMath(node)) {
         return `\n\n$$${tex}$$\n\n`;
@@ -138,8 +141,9 @@ export function createTurndownService(downloadImages = false, imageDir = DEFAULT
     filter: (node) => node.nodeName === 'IMG' && Boolean(equationTex(node)),
     replacement: (content, node) => {
       const source = equationTex(node);
-      const tex = source.replace(/\\\\$/, '').trim(); // 知乎编辑器用末尾的两个反斜杠标记「独占一行」
-      const display = node.getAttribute('eeimg') === '2' || tex !== source || isDisplayMath(node);
+      const tex = trimTex(source.replace(/\\\\$/, '')); // 知乎编辑器用末尾的两个反斜杠标记「独占一行」
+      if (!tex) return '';
+      const display = node.getAttribute('eeimg') === '2' || source.endsWith('\\\\') || isDisplayMath(node);
       return display ? `\n\n$$${tex}$$\n\n` : `$${tex}$`;
     }
   });

@@ -146,6 +146,8 @@ function pinTitle(target) {
   return [author && `${author}的想法`, target.excerpt_title || blocks.find((block) => block?.title)?.title].filter(Boolean).join('：');
 }
 
+const UNREAD = '> 没取到正文，请打开上面的链接查看原文。';
+
 function toMarkdown(source, turndownService) {
   if (!source) return '';
   try {
@@ -156,7 +158,7 @@ function toMarkdown(source, turndownService) {
   } catch (error) {
     // 一条转不了不能拖垮整个列表，在这条下面写明
     Logger.error('这一条没能转成 Markdown:', error);
-    return '> 没取到正文，请打开上面的链接查看原文。';
+    return UNREAD;
   }
 }
 
@@ -298,7 +300,7 @@ export const CollectionExporter = {
           bodyMd = bodyMd.replaceAll(`](${dir}/${filename})`, `](${dir}/${unique})`);
           return { url: src, filename: unique };
         });
-        return { ...item, bodyMd, images };
+        return { ...item, bodyMd, images, ...(bodyMd === UNREAD ? { unread: true } : {}) }; // 没取到的不记账，下次还会再取
       }),
     };
   },
@@ -375,10 +377,14 @@ export const CollectionExporter = {
             author: readCollectionAuthor(document),
             sourceUrl: window.location.href,
             pageType,
-            items: items.map(({ contentEl, html, cut: onlyStart, ...item }) => ({
-              ...item,
-              bodyMd: toMarkdown(contentEl || html, turndownService) + (onlyStart ? `\n\n> 这一条只取到了开头，${item.url ? `[查看全文](${item.url})` : '请到知乎查看全文'}。` : ''),
-            })),
+            items: items.map(({ contentEl, html, cut: onlyStart, ...item }) => {
+              const bodyMd = toMarkdown(contentEl || html, turndownService);
+              return {
+                ...item,
+                ...(bodyMd === UNREAD ? { unread: true } : {}),
+                bodyMd: bodyMd + (onlyStart ? `\n\n> 这一条只取到了开头，${item.url ? `[查看全文](${item.url})` : '请到知乎查看全文'}。` : ''),
+              };
+            }),
             opts,
             source: cut ? '' : source, // 没取全的不记账，下次「只导新增」还会再取
             incremental: incrementalOn ? { added: items.length, skipped: skippedKnown } : null,

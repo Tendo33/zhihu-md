@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createCollectionJob } from '../background/collection-job.js';
 import { createPageExporter } from '../background/page-exporter.js';
 import { createJobRunner } from '../lib/export-jobs.js';
-import { LEDGER_KEY } from '../lib/sync-ledger.js';
+import { LEDGER_KEY, PENDING_KEY, createLedgerRecorder } from '../lib/sync-ledger.js';
 
 const URL1 = 'https://www.zhihu.com/collection/9';
 const SOURCE = 'collection:9';
@@ -127,5 +127,32 @@ for (const [bad, reason] of [['security_check', 'security_check'], ['login_requi
   assert.equal(finished[1].syncCommit.keys.length, 45);
   await ask({ limit: 3 }); // 存好之后再导出就是从头来
   assert.deepEqual(s.asked, [0, 20, 40, 0]);
+}
+// 保存窗口开了很久才选位置：存好后照样记账，再导就是「没有新内容」；最后取消的不记账，下次还能导
+for (const [end, again] of [['complete', { success: false, code: 'no_new_items' }], ['interrupted', { success: true }]]) {
+  const s = setup();
+  let state = 'in_progress';
+  const listeners = [];
+  const recorder = createLedgerRecorder({ area: s.area, downloads: { onChanged: { addListener: (f) => listeners.push(f) }, search: async ({ id }) => [{ id, state }] } });
+  let dialogOpen = true;
+  const exporter = createPageExporter({
+    jobs: createJobRunner({ area: s.area }), tabs: s.tabs, collection: s.job,
+    storage: { sync: { get: (d, cb) => cb({ ...d, maxAnswerCount: 0, incrementalSync: true }) } },
+    downloadBlob: async (blob, filename) => {
+      if (dialogOpen) throw Object.assign(new Error('still running'), { code: 'download_pending', downloadId: 7 });
+      return { downloadId: 8, filename };
+    },
+    recordLater: (commit, id) => recorder.record(commit, id),
+  });
+  const ask = () => exporter.exportPage({ ...page, title: '收藏', target: 'download' });
+  assert.equal((await ask()).code, 'download_pending');
+  await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual([s.local[LEDGER_KEY], Object.keys(s.local[PENDING_KEY])], [undefined, ['7']], '还没存好，不记账，但已经在等');
+  state = end;
+  listeners.forEach((f) => f({ id: 7, state: { current: end } }));
+  await new Promise((r) => setTimeout(r, 5));
+  dialogOpen = false;
+  const { success, code } = await ask();
+  assert.deepEqual({ success, ...(code ? { code } : {}) }, again, end);
 }
 console.log('collection job tests passed');

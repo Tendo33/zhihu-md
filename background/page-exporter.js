@@ -30,11 +30,14 @@ function toBase64(bytes) {
 
 const SETTINGS = { ...DEFAULT_EXPORT_OPTIONS, downloadImages: null, imageDir: DEFAULT_IMAGE_DIR, maxAnswerCount: 20 };
 
-/** 暂停过，或刚刚中断、没存成的收藏夹任务接着做；更早的失败从头来，免得漏掉这期间的新条目 */
+/**
+ * 暂停过，或刚刚中断、没存成的收藏夹任务接着做；更早的失败从头来，免得漏掉这期间的新条目。
+ * 保存窗口还开着的那次内容已经取完，之后可能存好了，也从头来。
+ */
 const RESUME_FAILED_MS = 60 * 60 * 1000;
-const canResume = (job) => job?.state === 'paused' || job?.state === 'running' || (job?.state === 'failed' && Date.now() - (job.finishedAt || job.updatedAt) < RESUME_FAILED_MS);
+const canResume = (job) => job?.state === 'paused' || job?.state === 'running' || (job?.state === 'failed' && !isSavePending(job.error?.code) && Date.now() - (job.finishedAt || job.updatedAt) < RESUME_FAILED_MS);
 
-export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, downloadImages, collection, onFinished = () => {} }) {
+export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, downloadImages, collection, onFinished = () => {}, recordLater = () => {} }) {
   /** 选了笔记文件夹就用它；写不进去时报错，不会悄悄改成下载 */
   async function defaultTarget() {
     const { state } = await folderStatus().catch(() => ({ state: 'none' }));
@@ -92,7 +95,11 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
       blob = await createZipWithImages(name, files[0].content, files[0].images, imageDir);
       filename = `${stem}.zip`;
     }
-    const info = await downloadBlob(blob, filename, { onWaiting: () => progress({ progress: { stage: 'saving' } }) }).catch((error) => { throw new ExportError(error?.code || 'save_failed', error?.message); });
+    const info = await downloadBlob(blob, filename, { onWaiting: () => progress({ progress: { stage: 'saving' } }) }).catch((error) => {
+      // 晚一点选好位置也会存好：先交给账本等着，否则「只导新增」下次会再导一遍
+      if (isSavePending(error?.code) && data.syncCommit) recordLater(data.syncCommit, error.downloadId);
+      throw new ExportError(error?.code || 'save_failed', error?.message);
+    });
     return { target: 'download', filename: info.filename || filename, downloadId: info.downloadId, ...counts };
   }
 

@@ -52,6 +52,7 @@ const exporter = createPageExporter({
     // 「只导新增」：文件真正保存成功后才记账，失败或取消的导出下次还会再导
     if (ok && syncCommit) ledgerRecorder.record(syncCommit, result.downloadId);
   },
+  recordLater: (commit, downloadId) => ledgerRecorder.record(commit, downloadId),
 });
 
 const isZhihuHost = (hostname) => hostname === 'zhihu.com' || hostname.endsWith('.zhihu.com');

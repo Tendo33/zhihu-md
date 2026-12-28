@@ -8,7 +8,7 @@ import { recordRecent } from '../lib/recent-exports.js';
 import { createLedgerRecorder } from '../lib/sync-ledger.js';
 import { createJobRunner } from '../lib/export-jobs.js';
 import { createMenus, handleMenuClick, openAndWait, showLinkFailure } from './context-menu.js';
-import { createBlobDownloader, downloadViaApi } from '../lib/blob-download.js';
+import { createBlobDownloader, downloadViaApi, waitForDownload } from '../lib/blob-download.js';
 import { isExtensionPageSender, isTrustedHostSender } from '../lib/sender-guards.js';
 import { downloadImages } from './image-download.js';
 import { createMcpBridge } from './mcp-bridge.js';
@@ -41,18 +41,20 @@ const exporter = createPageExporter({
   tabs: chrome.tabs,
   storage: chrome.storage,
   vault: mcpBridge,
-  downloadBlob: async (blob, filename, opts) => {
+  downloadBlob: async (blob, filename, { onStarted, onWaiting }) => {
     const safeName = filename || 'zhihu-article.md';
-    const downloadId = await downloader.downloadBlob(blob, safeName, () => downloadViaApi(blob, safeName), opts);
+    const downloadId = await downloader.downloadBlob(blob, safeName, () => downloadViaApi(blob, safeName), { waitForSave: false });
+    onStarted(downloadId);
+    await waitForDownload(downloadId, { onWaiting });
     return { downloadId, filename: safeName };
   },
   downloadImages,
   onFinished({ title, ok, result, syncCommit }) {
     recordRecent(chrome.storage, { title, ok, downloadId: result?.downloadId }).catch((e) => Logger.warn('记录最近导出失败', e));
-    // 「只导新增」：文件真正保存成功后才记账，失败或取消的导出下次还会再导
-    if (ok && syncCommit) ledgerRecorder.record(syncCommit, result.downloadId);
+    // 「只导新增」：存进文件夹或 Vault 的已经存好，直接记账；下载的由 recordDownload 等真正存好
+    if (ok && syncCommit && result.target !== 'download') ledgerRecorder.record(syncCommit);
   },
-  recordLater: (commit, downloadId) => ledgerRecorder.record(commit, downloadId),
+  recordDownload: (commit, downloadId) => ledgerRecorder.record(commit, downloadId),
 });
 
 const isZhihuHost = (hostname) => hostname === 'zhihu.com' || hostname.endsWith('.zhihu.com');

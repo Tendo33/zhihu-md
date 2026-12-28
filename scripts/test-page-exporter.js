@@ -6,7 +6,7 @@ import { createJobRunner } from '../lib/export-jobs.js';
 const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const URL1 = 'https://www.zhihu.com/question/1';
 
-function setup({ page, stored = {}, vault, downloadBlob, collection } = {}) {
+function setup({ page, stored = {}, vault, downloadBlob, collection, recordDownload } = {}) {
   const local = {};
   const log = { asked: [], blobs: [], finished: [] };
   const exporter = createPageExporter({
@@ -15,6 +15,7 @@ function setup({ page, stored = {}, vault, downloadBlob, collection } = {}) {
     storage: { sync: { get: (d, cb) => cb({ ...d, ...stored }) } },
     vault,
     collection,
+    recordDownload,
     downloadBlob: downloadBlob || (async (blob, filename) => { log.blobs.push({ filename, text: await blob.text() }); return { downloadId: 7, filename }; }),
     downloadImages: async (images, { onProgress }) => { onProgress(images.length, images.length); return images.map(({ url }) => (url.includes('bad') ? { ok: false } : { ok: true, data: PNG })); },
     onFinished: (x) => log.finished.push(x),
@@ -119,5 +120,21 @@ for (const [target, extra, code] of [
   });
   assert.equal((await exporter.exportPage({ tabId: 1, url: URL1, target: 'download' })).code, 'download_pending');
   assert.deepEqual([states, log.asked.at(-1), log.finished], [[{ stage: 'saving' }], { action: 'exportSaving' }, []]);
+}
+// 下载一建立就交给账本等结果，不等保存窗口关掉
+{
+  const handed = [];
+  let atStart;
+  const { exporter } = setup({
+    page: split,
+    recordDownload: (commit, id) => handed.push([commit.keys, id]),
+    downloadBlob: async (blob, filename, { onStarted }) => {
+      onStarted(7);
+      atStart = structuredClone(handed);
+      throw Object.assign(new Error('still running'), { code: 'download_pending' });
+    },
+  });
+  await exporter.saveNote({ filename: '收藏.md', content: '# 收藏', syncCommit: { source: 'collection:1', keys: ['b'] } }, 'download');
+  assert.deepEqual([atStart, handed], [[[['b'], 7]], [[['b'], 7]]]);
 }
 console.log('page exporter tests passed');

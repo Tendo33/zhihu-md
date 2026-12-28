@@ -95,6 +95,7 @@ reply = { status: 200, body: { data: [row(11, '问题一'), { content: { type: '
 const odd = await CollectionExporter.fetchPage('collection', { imageDir: 'images' });
 assert.equal(odd.items.length, 2);
 assert.match(odd.items[1].bodyMd, /没取到正文/);
+assert.deepEqual(odd.items.map((i) => Boolean(i.unread)), [false, true]); // 没取到的不能记成已导出
 
 // 几条内容都有脚注：合成一篇后编号不能撞；代码里的 [^1] 不动；拆成单篇时各自从 1 开始
 {

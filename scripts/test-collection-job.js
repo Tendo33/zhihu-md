@@ -2,8 +2,9 @@
 import assert from 'node:assert/strict';
 import { createCollectionJob } from '../background/collection-job.js';
 import { createPageExporter } from '../background/page-exporter.js';
+import { composeCollection } from '../lib/collection-doc.js';
 import { createJobRunner } from '../lib/export-jobs.js';
-import { LEDGER_KEY, PENDING_KEY, createLedgerRecorder } from '../lib/sync-ledger.js';
+import { LEDGER_KEY, PENDING_KEY, createLedgerRecorder, savedKeys } from '../lib/sync-ledger.js';
 
 const URL1 = 'https://www.zhihu.com/collection/9';
 const SOURCE = 'collection:9';
@@ -138,11 +139,12 @@ for (const [end, again] of [['complete', { success: false, code: 'no_new_items' 
   const exporter = createPageExporter({
     jobs: createJobRunner({ area: s.area }), tabs: s.tabs, collection: s.job,
     storage: { sync: { get: (d, cb) => cb({ ...d, maxAnswerCount: 0, incrementalSync: true }) } },
-    downloadBlob: async (blob, filename) => {
+    downloadBlob: async (blob, filename, { onStarted }) => {
+      onStarted(dialogOpen ? 7 : 8);
       if (dialogOpen) throw Object.assign(new Error('still running'), { code: 'download_pending', downloadId: 7 });
       return { downloadId: 8, filename };
     },
-    recordLater: (commit, id) => recorder.record(commit, id),
+    recordDownload: (commit, id) => recorder.record(commit, id),
   });
   const ask = () => exporter.exportPage({ ...page, title: '收藏', target: 'download' });
   assert.equal((await ask()).code, 'download_pending');
@@ -154,5 +156,28 @@ for (const [end, again] of [['complete', { success: false, code: 'no_new_items' 
   dialogOpen = false;
   const { success, code } = await ask();
   assert.deepEqual({ success, ...(code ? { code } : {}) }, again, end);
+}
+// 一直取不到正文的条目不占条数，后面的新条目照样轮得到；全都取不到时不会一直翻下去
+for (const [bad, limit, keys, pages] of [[2, 1, [link(2)], 1], [Infinity, 5, [], 2]]) {
+  const s = setup();
+  const tabs = { sendMessage: async (...a) => { const page = await s.tabs.sendMessage(...a); page.items = page.items.map((item) => (Number(item.url.split('/').pop()) < bad ? { ...item, unread: true } : item)); return page; } };
+  const job = createCollectionJob({ tabs, store: { get: async () => null, set: async () => {}, delete: async () => {} }, localArea: s.area, sleep: async () => {} });
+  const { data } = await job.collect(page, { ...opts, incremental: true, limit }, () => {});
+  assert.deepEqual(data.syncCommit.keys.filter(Boolean), keys);
+  assert.equal(s.asked.length, pages);
+}
+
+// 没取到正文的那条不记账，下次「只导新增」还会再取
+{
+  const { syncCommit, partial, content } = composeCollection({ title: 'C', author: 'A', sourceUrl: '', pageType: 'collection', source: 'collection:1', opts: {}, items: [
+    { title: '好的', url: 'https://zhuanlan.zhihu.com/p/1', author: 'A', bodyMd: '正文' },
+    { title: '坏的', url: 'https://zhuanlan.zhihu.com/p/2', author: 'A', bodyMd: '> 没取到正文', unread: true },
+  ] });
+  assert.deepEqual(syncCommit.keys.filter(Boolean), ['https://zhuanlan.zhihu.com/p/1']);
+  assert.deepEqual(savedKeys(syncCommit.keys, [true, false], false).filter(Boolean), ['https://zhuanlan.zhihu.com/p/1'], '预览里只挑好的那条，照样记账');
+  assert.deepEqual(partial, { exported: 1, total: 2 });
+  assert.match(content, /共导出 1 条内容，另有 1 条没取到正文/);
+  const cutShort = composeCollection({ title: 'C', author: 'A', sourceUrl: '', pageType: 'collection', opts: {}, partial: { exported: 2, total: 5, failedPage: 2 }, items: [{ title: 'a', bodyMd: 'x' }, { title: 'b', bodyMd: '', unread: true }] });
+  assert.deepEqual(cutShort.partial, { exported: 1, total: 5, failedPage: 2 });
 }
 console.log('collection job tests passed');

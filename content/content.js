@@ -79,6 +79,9 @@ if (window.__zhihuMdInjected) {
         Logger.info('返回导出结果:', result.success ? '成功' : '失败');
         sendResponse(result);
       })();
+    } else if (message.action === 'exportSaving') {
+      FloatingBall.showSaving();
+      sendResponse({ success: true });
     } else if (message.action === 'triggerExport') {
       // 快捷键 Alt+Shift+K（Round 3）
       if (!PageDetector.isValidArticlePage()) {

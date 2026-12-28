@@ -41,9 +41,9 @@ const exporter = createPageExporter({
   tabs: chrome.tabs,
   storage: chrome.storage,
   vault: mcpBridge,
-  downloadBlob: async (blob, filename) => {
+  downloadBlob: async (blob, filename, opts) => {
     const safeName = filename || 'zhihu-article.md';
-    const downloadId = await downloader.downloadBlob(blob, safeName, () => downloadViaApi(blob, safeName));
+    const downloadId = await downloader.downloadBlob(blob, safeName, () => downloadViaApi(blob, safeName), opts);
     return { downloadId, filename: safeName };
   },
   downloadImages,

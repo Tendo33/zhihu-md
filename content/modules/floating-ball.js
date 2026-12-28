@@ -16,6 +16,8 @@ import { floatingBallDrag } from './floating-ball-drag.js';
 import { applyBallA11y, idleAriaLabel } from './ball-a11y.js';
 import { t, tn } from '../../lib/content-i18n.js';
 import { ballFailureText, ballImageSrExtra, ballKeptSrExtra } from '../../lib/ball-text.js';
+import { uiLanguage } from '../../lib/locale.js';
+import { isSavePending, saveText } from '../../lib/save-panel.js';
 import { span, svgIcon } from '../../lib/safe-dom.js';
 import { placeTooltip } from './tooltip-layout.js';
 
@@ -72,6 +74,8 @@ export const FloatingBall = {
   _themeObserver: null,
   checkHasMoved: null,
   busy: false,
+  /** 正在导出的球；用户关掉悬浮球时是没挂到页面的那一个 */
+  exporting: null,
   operation: 0,
 
   syncHostTheme(host) {
@@ -198,6 +202,11 @@ export const FloatingBall = {
     }
   },
 
+  /** 后台在等用户选保存位置；弹窗发起的导出不在球上显示 */
+  showSaving() {
+    if (this.exporting) this.setMessage(this.exporting, saveText(uiLanguage())('saving_progress'));
+  },
+
   async handleBallClick(ball, checkHasMoved) {
     if (this.busy) return;
     if (checkHasMoved && checkHasMoved()) {
@@ -219,7 +228,8 @@ export const FloatingBall = {
 
     try {
       // 后台回头向本页取内容，再保存；设了笔记文件夹就存进去，否则下载
-      const res = await chrome.runtime.sendMessage({ action: 'exportPage' });
+      this.exporting = ball;
+      const res = await chrome.runtime.sendMessage({ action: 'exportPage' }).finally(() => { this.exporting = null; });
       if (!res?.success) throw Object.assign(new Error(res?.error || ''), { reason: res?.code, cause: res?.reason, done: res?.done, folder: res?.folder });
       const { partial, truncated } = res;
       const failedN = res.failedImages || 0;
@@ -242,7 +252,10 @@ export const FloatingBall = {
       }
     } catch (error) {
       // 「只导新增」没有新内容不是故障：警告态，不是红色错误
-      this.finishBall(ball, generation, ['no_new_items', 'paused'].includes(error?.reason) ? 'warning' : 'error', ballFailureText(error, 'export'));
+      const text = ballFailureText(error, 'export');
+      const waiting = isSavePending(error?.reason);
+      this.finishBall(ball, generation, waiting || ['no_new_items', 'paused'].includes(error?.reason) ? 'warning' : 'error', text);
+      if (waiting && generation === this.operation) ball.setAttribute('aria-label', text); // 警告态的读屏名称会叫人重新导出
     }
   },
 

@@ -485,6 +485,7 @@
   "popRestart": {"message": "Start over", "description": "Popup: drop the paused progress and export again."},
   "popSaveSoFar": {"message": "Save these $ARG1$", "description": "Popup: save what a paused export already has.", "placeholders": {"arg1": {"content": "$1"}}},
   "popStatusPaused": {"message": "Paused", "description": "Popup: status badge."},
+  "popStatusWaiting": {"message": "Not saved yet", "description": "Popup: status badge while the save dialog is still open."},
   "popPausedTitle": {"message": "Paused at $ARG1$ of $ARG2$ items", "description": "Popup: paused export.", "placeholders": {"arg1": {"content": "$1"}, "arg2": {"content": "$2"}}},
   "popPausedTitleOpen": {"message": "Paused at $ARG1$ items", "description": "Popup: paused export, total unknown.", "placeholders": {"arg1": {"content": "$1"}}},
   "popPausedUser": {"message": "Progress is kept for 7 days. Choose Continue to go on", "description": "Popup: next step after pausing."},

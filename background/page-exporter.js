@@ -10,7 +10,7 @@ import { DEFAULT_EXPORT_OPTIONS } from '../lib/export-options.js';
 import { applyImageResults, DEFAULT_IMAGE_DIR, normalizeImageDir } from '../lib/image-pack.js';
 import { checkUrlType } from '../lib/page-detector.js';
 import { titleFromFilename } from '../lib/recent-exports.js';
-import { wantsImages } from '../lib/save-panel.js';
+import { isSavePending, wantsImages } from '../lib/save-panel.js';
 import { createZipWithFiles, createZipWithImages } from '../lib/zip.js';
 
 /** code：failure-reason.js / save-panel.js 里的错误码；没有合适的就留空，界面显示通用文案 */
@@ -92,7 +92,7 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
       blob = await createZipWithImages(name, files[0].content, files[0].images, imageDir);
       filename = `${stem}.zip`;
     }
-    const info = await downloadBlob(blob, filename).catch((error) => { throw new ExportError(error?.code || 'save_failed', error?.message); });
+    const info = await downloadBlob(blob, filename, { onWaiting: () => progress({ progress: { stage: 'saving' } }) }).catch((error) => { throw new ExportError(error?.code || 'save_failed', error?.message); });
     return { target: 'download', filename: info.filename || filename, downloadId: info.downloadId, ...counts };
   }
 
@@ -132,7 +132,7 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
   }
 
   async function run(request, progress) {
-    const { title, target, url } = request;
+    const { title, target, url, tabId } = request;
     const to = target || await defaultTarget();
     if (to === 'folder' && (await folderStatus()).state !== 'ready') await saveToFolder([]); // 先报权限问题，不白取内容
     const settings = await new Promise((resolve) => { storage.sync.get(SETTINGS, resolve); });
@@ -141,7 +141,11 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
     const isList = Boolean(page?.isCollection || page?.isColumnList);
     const data = isList ? await readList(request, saveImages, settings, progress) : await readPage(request, saveImages, settings, progress);
     if (data.paused) return data;
-    const saved = await deliver(data, to, progress);
+    const saved = await deliver(data, to, (state) => {
+      progress(state);
+      // 弹窗看登记的进度，悬浮球只能靠消息知道在等用户选位置
+      if (state.progress?.stage === 'saving') tabs.sendMessage(tabId, { action: 'exportSaving' }).catch(() => {});
+    });
     const { partial, truncated, incremental } = data;
     const result = { ...saved, partial, truncated, incremental };
     if (isList) await collection.clear(url);
@@ -162,7 +166,7 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
     if (job.state === 'done') return { success: true, ...job.result };
     if (job.state === 'paused') return { success: false, code: 'paused', ...job.result };
     const { code, message, ...details } = job.error;
-    if (!already && code !== 'no_new_items') onFinished({ title: title || url, ok: false });
+    if (!already && code !== 'no_new_items' && !isSavePending(code)) onFinished({ title: title || url, ok: false });
     return { success: false, code, error: message, ...details };
   }
 
@@ -204,7 +208,7 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
       onFinished({ title: note.title, ok: true, result, syncCommit: note.syncCommit });
       return { success: true, ...result };
     } catch (error) {
-      onFinished({ title: note.title, ok: false });
+      if (!isSavePending(error.code)) onFinished({ title: note.title, ok: false });
       return { success: false, code: error.code || 'save_failed', error: error.message, ...error.details };
     }
   }

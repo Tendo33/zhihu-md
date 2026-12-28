@@ -105,4 +105,19 @@ for (const [target, extra, code] of [
   await exporter.saveNote({ title: '收藏', filename: '收藏.md', content: '# 收藏', syncCommit: { source: 'collection:1', keys: ['b'] } }, 'download');
   assert.deepEqual(log.finished[0].syncCommit.keys, ['b']);
 }
+// 保存窗口开着：登记进度并告诉页面上的悬浮球；一直没选位置不记成失败
+{
+  const states = [];
+  const { exporter, log, local } = setup({
+    page: split,
+    downloadBlob: async (blob, filename, { onWaiting }) => {
+      onWaiting();
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      states.push(local.exportJobs[URL1].progress);
+      throw Object.assign(new Error('still running'), { code: 'download_pending' });
+    },
+  });
+  assert.equal((await exporter.exportPage({ tabId: 1, url: URL1, target: 'download' })).code, 'download_pending');
+  assert.deepEqual([states, log.asked.at(-1), log.finished], [[{ stage: 'saving' }], { action: 'exportSaving' }, []]);
+}
 console.log('page exporter tests passed');

@@ -381,7 +381,7 @@ export const CollectionExporter = {
               const bodyMd = toMarkdown(contentEl || html, turndownService);
               return {
                 ...item,
-                ...(bodyMd === UNREAD ? { unread: true } : {}),
+                ...(bodyMd === UNREAD && !onlyStart ? { unread: true } : {}), // 只有开头的已经算在 partial 里
                 bodyMd: bodyMd + (onlyStart ? `\n\n> 这一条只取到了开头，${item.url ? `[查看全文](${item.url})` : '请到知乎查看全文'}。` : ''),
               };
             }),

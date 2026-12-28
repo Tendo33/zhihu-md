@@ -124,16 +124,17 @@ for (const [target, extra, code] of [
 // 下载一建立就交给账本等结果，不等保存窗口关掉
 {
   const handed = [];
+  let atStart;
   const { exporter } = setup({
     page: split,
     recordDownload: (commit, id) => handed.push([commit.keys, id]),
     downloadBlob: async (blob, filename, { onStarted }) => {
       onStarted(7);
-      assert.deepEqual(handed, [[['b'], 7]]);
+      atStart = structuredClone(handed);
       throw Object.assign(new Error('still running'), { code: 'download_pending' });
     },
   });
   await exporter.saveNote({ filename: '收藏.md', content: '# 收藏', syncCommit: { source: 'collection:1', keys: ['b'] } }, 'download');
-  assert.equal(handed.length, 1);
+  assert.deepEqual([atStart, handed], [[[['b'], 7]], [[['b'], 7]]]);
 }
 console.log('page exporter tests passed');

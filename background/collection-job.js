@@ -11,6 +11,7 @@ const PAGE_GAP_MS = 400; // 对知乎保持克制
 const RETRY_WAITS_MS = [2000, 8000];
 // 已导出的条目不占条数，要翻过它们才能看到后面的新条目，页数上限按账本容量放宽（专栏接口每页最多给 10 条）
 const MAX_PAGES = MAX_KEYS_PER_SOURCE / 10;
+const MAX_UNREAD = 20; // 没取到正文的不占条数，否则「只导新增」会一直卡在它们上；太多就不再往后翻
 
 export function createCollectionJob({ tabs, store, localArea, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
   const pauseAsked = new Set();
@@ -42,11 +43,19 @@ export function createCollectionJob({ tabs, store, localArea, sleep = (ms) => ne
     const seen = new Set(run.items.map(ledgerItemKey));
     run.items = run.items.filter((item) => !known.has(ledgerItemKey(item))); // 暂停期间从预览里存过的，不再存第二次
     const count = () => Math.min(limit, incremental ? Infinity : run.total || limit);
+    /** 凑够 limit 条要取到第几条 */
+    const cutoff = () => {
+      if (!incremental) return limit;
+      let unread = 0;
+      let i = 0;
+      for (; i < run.items.length && i < limit + unread; i += 1) if (run.items[i].unread && unread < MAX_UNREAD) unread += 1;
+      return limit + unread;
+    };
     const report = () => progress({ stage: 'items', done: Math.min(run.items.length, limit), total: incremental ? 0 : count() });
     const stopped = (reason) => ({ paused: true, reason, done: run.items.length, total: run.total, limit });
     report();
 
-    while (!finish && !run.end && run.items.length < limit && run.pages < MAX_PAGES) {
+    while (!finish && !run.end && run.items.length < cutoff() && run.pages < MAX_PAGES) {
       if (pauseAsked.delete(key)) return stopped('user');
       if (run.pages) await sleep(PAGE_GAP_MS);
       const page = await askPage(tabId, { url: run.next, imageDir });
@@ -75,7 +84,7 @@ export function createCollectionJob({ tabs, store, localArea, sleep = (ms) => ne
       report();
     }
 
-    const items = run.items.slice(0, limit);
+    const items = run.items.slice(0, cutoff());
     if (!items.length) return { reason: !incremental || !run.skipped ? 'not_loaded' : run.end ? 'no_new_items' : 'incomplete_check' };
     const complete = run.end && items.length === run.items.length;
     return {

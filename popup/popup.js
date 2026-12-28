@@ -15,7 +15,7 @@ import { failText, partialHint, partialText, truncatedText, imageFailText, image
 import { unlockFolder } from '../lib/folder-store.js';
 import { watchJob } from '../lib/export-jobs.js';
 import { createBatch, itemsProgressText, pausedText } from './batch.js';
-import { needsSettings, saveButtonText, saveErrorText, saveText } from '../lib/save-panel.js';
+import { isSavePending, needsSettings, saveButtonText, saveErrorText, saveText } from '../lib/save-panel.js';
 import { openPreview, previewText } from '../lib/preview-page.js';
 import { renderFooter, setFeedbackTone as applyFeedbackTone, setImageLine as applyImageLine, setSavedFilename as applySavedFilename, setStatusText, splitFeedback } from './popup-view.js';
 import { createQuickBar, SPLIT_CAPABLE_TYPES } from './quick-bar.js';
@@ -272,9 +272,10 @@ function showProgress(state) {
   batch.progress(state);
   const items = state?.stage === 'items';
   const counted = state?.total > 0;
-  const text = items ? itemsProgressText(state) : counted ? shared('images_progress', state) : msg('popExporting', '正在导出…');
+  const saving = state?.stage === 'saving';
+  const text = items ? itemsProgressText(state) : counted || saving ? shared(`${state.stage}_progress`, state) : msg('popExporting', '正在导出…');
   // 条目进度写在条数那一行，徽标不重复
-  updateStatus('run', counted && !items ? text : msg('popStatusExporting', '正在导出'));
+  updateStatus('run', (counted && !items) || saving ? text : msg('popStatusExporting', '正在导出'));
   $('progress-text').textContent = text;
   // 设计 R05：进度那行文字隐藏，读屏从 progressbar 的 aria-valuetext 拿到同一句
   const bar = progress.querySelector('[role=progressbar]');
@@ -504,6 +505,9 @@ function showExportFailure({ code, error, folder, route = quick.getTarget().kind
   if (shown.reason === 'no_new_items') {
     // 没有新增不是故障：琥珀提示，不把主按钮变成「重试」
     updateStatus('warn', msg('popStatusDone', '已完成'));
+    setFeedbackTone('warn');
+  } else if (isSavePending(code)) {
+    updateStatus('warn', msg('popStatusWaiting', '等待保存'));
     setFeedbackTone('warn');
   } else {
     updateStatus('err', msg('popFailed', '失败'));

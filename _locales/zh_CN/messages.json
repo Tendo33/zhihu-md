@@ -485,6 +485,7 @@
   "popRestart": {"message": "重新开始", "description": "Popup: drop the paused progress and export again."},
   "popSaveSoFar": {"message": "先存这 $ARG1$ 条", "description": "Popup: save what a paused export already has.", "placeholders": {"arg1": {"content": "$1"}}},
   "popStatusPaused": {"message": "已暂停", "description": "Popup: status badge."},
+  "popStatusWaiting": {"message": "等待保存", "description": "Popup: status badge while the save dialog is still open."},
   "popPausedTitle": {"message": "已暂停，取到 $ARG1$/$ARG2$ 条", "description": "Popup: paused export.", "placeholders": {"arg1": {"content": "$1"}, "arg2": {"content": "$2"}}},
   "popPausedTitleOpen": {"message": "已暂停，取到 $ARG1$ 条", "description": "Popup: paused export, total unknown.", "placeholders": {"arg1": {"content": "$1"}}},
   "popPausedUser": {"message": "进度保留 7 天，点「继续」接着取", "description": "Popup: next step after pausing."},

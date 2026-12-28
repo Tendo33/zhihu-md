@@ -48,6 +48,22 @@ check('export error', 'Export failed. Refresh the Zhihu page and try again');
 reply(async () => { throw rawErr(); });
 FloatingBall.busy = false; await FloatingBall.handleBallClick(ball);
 check('export throw', 'Export failed. Refresh the Zhihu page and try again');
+// 保存窗口开着时球上说明在等什么；一直没选位置是提醒，不叫人重新导出；没有导出时忽略这条消息
+{
+  const { uiLanguage } = await import('../lib/locale.js');
+  const { saveErrorText, saveText } = await import('../lib/save-panel.js');
+  const lang = uiLanguage();
+  let waited;
+  reply(async () => { FloatingBall.showSaving(); [waited] = shown(); return { success: false, code: 'download_pending' }; });
+  FloatingBall.busy = false; await FloatingBall.handleBallClick(ball);
+  assert.equal(waited, saveText(lang)('saving_progress'));
+  assert.ok(ball.classList.contains('warning') && !ball.classList.contains('error'));
+  const [tip, label] = shown();
+  assert.ok(tip.startsWith(saveErrorText(lang, 'download_pending')[0]));
+  assert.equal(label, tip);
+  FloatingBall.showSaving();
+  assert.equal(shown()[0], tip);
+}
 // 4) copyMarkdown 的 catch：剪贴板写入抛原始错误
 ArticleExporter.exportMarkdown = async () => ({ success: true, data: { content: 'x' } });
 FloatingBall.busy = false; FloatingBall.copyMarkdown(ball); await new Promise((r) => setImmediate(r)); await new Promise((r) => setImmediate(r));

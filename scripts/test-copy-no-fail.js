@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { imageFailText, imagePartialLine, imagePartialSrExtra } from '../lib/image-pack.js';
+import { ballImageText } from '../lib/ball-text.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const SRC_DIRS = ['lib', 'content', 'popup', 'options', 'background'];
@@ -27,8 +27,8 @@ const bad = hits.filter((h) => !(h.file.startsWith('background' + path.sep) && /
 assert.deepEqual(bad, [], `非错误文案里出现「图片下载失败」：${JSON.stringify(bad, null, 1)}`);
 
 // 文案函数本身
-for (const s of [imageFailText(3), imagePartialLine(3, 0), imagePartialLine(3, 2), imagePartialSrExtra(3, 0), imagePartialSrExtra(3, 2), imagePartialSrExtra(0, 5)]) {
+for (const s of [ballImageText(3, 0), ballImageText(3, 2), ballImageText(0, 5)]) {
   assert.doesNotMatch(s, /失败/, s);
 }
-assert.equal(imageFailText(3), '3 张图片未能下载，已保留在线链接');
+assert.equal(ballImageText(3, 0), '3 张图片未能下载，已保留在线链接');
 console.log(`copy no-fail tests passed（允许的日志位置 ${hits.length - bad.length} 处）`);

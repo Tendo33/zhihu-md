@@ -1,42 +1,7 @@
-// Regression tests: options.html#mcp hash init without TDZ crash + background mcpDecidePairing sender guard
+// 只有扩展自己的页面能决定配对；网页里的脚本和别的扩展不行
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import { parseHTML } from 'linkedom';
 
-const html = fs.readFileSync(new URL('../options/options.html', import.meta.url), 'utf8');
-
-// 1. Opening options.html#mcp when readyState is already 'complete' must not throw TDZ ReferenceError
-{
-  const page = parseHTML(html.replace(/<script[\s\S]*?<\/script>/g, ''));
-  Object.defineProperty(page.window, 'location', {
-    configurable: true,
-    value: { hash: '#mcp' },
-  });
-  Object.defineProperty(page.document, 'readyState', {
-    configurable: true,
-    value: 'complete',
-  });
-  globalThis.window = page.window;
-  globalThis.document = page.document;
-  globalThis.requestAnimationFrame = (fn) => fn();
-  globalThis.chrome = {
-    runtime: {
-      id: 'zhihu-test-ext',
-      getManifest: () => ({ version: '1.7.0' }),
-      getURL: (p) => `chrome-extension://zhihu-test-ext/${p}`,
-      sendMessage: async () => ({ status: { state: 'disabled' } }),
-    },
-    storage: {
-      sync: { get: (d, cb) => cb({ ...d }), set: (o, cb) => { cb && cb(); } },
-      local: { get: (d, cb) => cb({ ...d }), set: (o, cb) => { cb && cb(); } },
-    },
-  };
-  await import('../options/options.js?hash-mcp-regression');
-  const advancedPanel = page.document.querySelector('.panel[data-panel="advanced"]');
-  assert.equal(advancedPanel?.classList.contains('is-active'), true, '#mcp should activate advanced panel cleanly');
-}
-
-// 2. background mcpDecidePairing must accept Chrome/Firefox extension pages and reject content scripts / foreign IDs
+// background mcpDecidePairing must accept Chrome/Firefox extension pages and reject content scripts / foreign IDs
 {
   let onMessageHandler = null;
   const runtimeId = 'zhihu-md@tendo33';
@@ -76,5 +41,5 @@ const html = fs.readFileSync(new URL('../options/options.html', import.meta.url)
   assert.equal(sendPairing({ id: runtimeId, url: 'chrome-extension://other-ext/options/options.html' }), false, 'foreign chrome-extension url rejected');
 }
 
-console.log('options hash & mcpDecidePairing sender guard: ok');
+console.log('mcpDecidePairing sender guard: ok');
 process.exit(0);

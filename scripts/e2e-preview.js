@@ -47,16 +47,16 @@ try {
   const preview = await ctx.newPage();
   const open = async () => {
     await preview.goto(`chrome-extension://${new URL(sw.url()).host}/preview/preview.html?tab=${tab}&url=${encodeURIComponent(PAGE)}`);
-    await preview.waitForSelector('.pv-item', { timeout: 20000 });
+    await preview.waitForSelector('nav li input', { timeout: 20000 });
   };
-  const status = () => preview.textContent('.pv-status');
+  const status = () => preview.textContent('#status');
 
   await open();
-  assert.deepEqual(await preview.locator('.pv-go').allTextContents(), [1, 2, 3, 4].flatMap((n) => [`${n}. 文章 ${n}`, '小节']));
-  await preview.locator('.pv-outline .pv-row .btn').last().click(); // 全不选
-  await preview.locator('.pv-item input').nth(2).check(); // 文章 2，连同它的小节
-  await preview.locator('.pv-acts .btn', { hasText: /导出 Markdown|Export Markdown/ }).click();
-  await preview.waitForSelector('.pv-status.ok, .pv-status.err', { timeout: 20000 });
+  assert.deepEqual(await preview.locator('nav li .go').allTextContents(), [1, 2, 3, 4].flatMap((n) => [`${n}. 文章 ${n}`, '小节']));
+  await preview.locator('nav .tools button').last().click(); // 全不选
+  await preview.locator('nav li input').nth(2).check(); // 文章 2，连同它的小节
+  await preview.click('#download');
+  await preview.waitForSelector('#status:is(.is-good, .is-bad)', { timeout: 20000 });
   assert.match(await status(), /已保存|Saved/);
   let file;
   for (let i = 0; i < 25 && !file; i += 1) {
@@ -75,7 +75,7 @@ try {
 
   failSecondPage = true;
   await open();
-  assert.equal(await preview.locator('.pv-item').count(), 4);
+  assert.equal(await preview.locator('nav li').count(), 4);
   assert.match(await status(), /只读到 2\/4 条|Only 2 of 4/);
 
   await preview.setViewportSize({ width: 390, height: 844 });

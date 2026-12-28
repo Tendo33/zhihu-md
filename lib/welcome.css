@@ -1,0 +1,43 @@
+/*
+ * The first page after installing: three steps down one column, the next one to do in colour.
+ * Source of truth: to-md-mcp/shared/ (npm run sync:shared).
+ */
+body { font-size: var(--t-l); }
+main { max-width: 620px; margin: 0 auto; padding: clamp(40px, 9vh, 96px) 24px 80px; }
+header h1 { margin-top: 24px; font: 600 38px/1.2 var(--title-font); letter-spacing: -0.01em; }
+:lang(zh) header h1 { font-size: 34px; line-height: 1.35; letter-spacing: 0; }
+header p { margin-top: 8px; color: var(--ink-2); }
+ol { margin-top: 44px; }
+li { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 0 18px; padding: 24px 0; border-top: 1px solid var(--line); }
+.num { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid transparent; border-radius: 50%; background: var(--fill); color: var(--ink-2); font-size: var(--t-l); font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+li[aria-current] .num { background: var(--brand); color: #fff; }
+li.is-done .num { background: var(--good-soft); color: var(--good); }
+h2 { padding-top: 2px; font-size: 18px; font-weight: 600; line-height: 1.5; }
+li p { margin-top: 4px; color: var(--ink-2); }
+li .btn { margin-top: 14px; min-height: 40px; padding-inline: 18px; }
+kbd { padding: 2px 8px; border-radius: 6px; background: var(--fill); color: var(--ink); font-size: var(--t-m); }
+.result { font-weight: 500; overflow-wrap: anywhere; }
+.result:empty { display: none; }
+.result.good { color: var(--good); }
+.result.bad { color: var(--bad); }
+.result:not(:empty) { margin-top: 12px; }
+details { margin-top: 14px; font-size: 14px; }
+summary { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; border-radius: 4px; color: var(--ink-2); list-style: none; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+summary:hover { color: var(--ink); }
+details[open] summary svg { rotate: 90deg; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; margin-top: 12px; }
+.fields span { display: block; margin-bottom: 4px; font-weight: 500; }
+#finish { padding-top: 24px; border-top: 1px solid var(--line); font-size: 17px; font-weight: 600; }
+#finish .link { margin-left: 8px; font-size: var(--t-l); }
+@media (prefers-reduced-motion: no-preference) {
+  .num { transition: background-color var(--move), color var(--move); }
+  summary svg { transition: rotate var(--quick) var(--ease); }
+}
+@media (max-width: 560px) {
+  main { padding: 32px 20px 56px; }
+  header h1 { font-size: 30px; }
+  :lang(zh) header h1 { font-size: 28px; }
+  li { gap: 0 14px; }
+  .fields { grid-template-columns: 1fr; }
+}

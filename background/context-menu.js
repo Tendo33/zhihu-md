@@ -1,10 +1,11 @@
 /**
  * Round 3 C-3：右键菜单（contextMenus 权限，Simon 已同意）。
  * 页面类菜单（导出本页 / 复制本页为 Markdown / 复制选中内容为 Markdown）只在可导出的知乎页面出现（PAGE_PATTERNS）。
- * 链接菜单「导出链接指向的知乎页面为 Markdown」有意不设 documentUrlPatterns：在任意网站上右键指向知乎问题 / 回答 / 专栏文章的链接
+ * 链接菜单「导出链接中的知乎页面为 Markdown」有意不设 documentUrlPatterns：在任意网站上右键指向知乎问题 / 回答 / 专栏文章的链接
  * 都会出现（只按 targetUrlPatterns = LINK_PATTERNS 过滤链接本身），方便从其他网站直接导出。
  */
 import { getMessage } from '../lib/locale.js';
+import { paintBadge, shortcutOf, withShortcut } from '../lib/toolbar.js';
 
 // 审查建议 1：页面类菜单只在能导出的页面出现（以 lib/page-detector.js 的 detectPageTypeFromPathname 为准）：
 //   column  /p/*                 → zhuanlan.zhihu.com/p/*
@@ -38,7 +39,7 @@ export const MENU_ITEMS = [
   { id: 'zm-page-export', messageKey: 'menuPageExport', title: '导出本页为 Markdown', contexts: ['page'], documentUrlPatterns: PAGE_PATTERNS },
   { id: 'zm-page-copy', messageKey: 'menuPageCopy', title: '复制本页为 Markdown', contexts: ['page'], documentUrlPatterns: PAGE_PATTERNS },
   { id: 'zm-selection-copy', messageKey: 'menuSelectionCopy', title: '复制选中内容为 Markdown', contexts: ['selection'], documentUrlPatterns: PAGE_PATTERNS },
-  { id: 'zm-link-export', messageKey: 'menuLinkExport', title: '导出链接指向的知乎页面为 Markdown', contexts: ['link'], targetUrlPatterns: LINK_PATTERNS },
+  { id: 'zm-link-export', messageKey: 'menuLinkExport', title: '导出链接中的知乎页面为 Markdown', contexts: ['link'], targetUrlPatterns: LINK_PATTERNS },
 ];
 
 /** 链接是否指向可导出的知乎页面（文章 / 问题 / 回答 / 想法 / 收藏夹 / 专栏目录） */
@@ -63,13 +64,15 @@ export function menuTitle(item, message = getMessage) {
   return message(item.messageKey) || item.title;
 }
 
-export function createMenus(menus, message = getMessage) {
+export async function createMenus(menus, { message = getMessage, commands = globalThis.chrome?.commands } = {}) {
+  const shortcut = await shortcutOf(commands, 'export-page');
   menus.removeAll(() => {
     for (const item of MENU_ITEMS) {
       // messageKey 不是 contextMenus.create 认识的字段，传进去会报错，必须去掉
       const props = { ...item };
       delete props.messageKey;
-      menus.create({ ...props, title: menuTitle(item, message) });
+      const title = menuTitle(item, message);
+      menus.create({ ...props, title: item.id === 'zm-page-export' ? withShortcut(title, shortcut) : title });
     }
   });
 }
@@ -92,7 +95,7 @@ export async function handleMenuClick(info, tab, api) {
       if (!isExportableLink(info.linkUrl)) return { success: false, reason: 'unsupported' };
       // 审查建议 3：先挂加载监听再建标签页，避免 complete 早于监听而白等超时
       const created = await api.openAndWait({ url: info.linkUrl, active: true, index: (tab?.index ?? -1) + 1 });
-      // 审查建议 2：加载超时不再发导出指令，给用户看得见的失败反馈（工具栏「!」徽标 + 提示文字，无新权限）
+      // 审查建议 2：加载超时不再发导出指令，给用户看得见的失败反馈（工具栏徽标 + 提示文字，无新权限）
       if (created && created.timedOut) {
         if (typeof api.notifyFailure === 'function') await api.notifyFailure(created.id, 'timeout');
         return { success: false, reason: 'timeout' };
@@ -132,16 +135,10 @@ export function openAndWait(tabsApi, createProps, timeoutMs = 30000) {
   });
 }
 
-
-export const LINK_TIMEOUT_TITLE = '知乎页面加载超时，未导出；请在该页面刷新后重新导出';
-
-/** 链接导出失败的可见反馈：在新标签页的工具栏图标上显示「!」并改提示文字（chrome.action，不需要额外权限） */
-export async function showLinkFailure(actionApi, tabId) {
-  if (!actionApi || tabId == null) return;
-  const safe = async (fn) => { try { await fn(); } catch { /* 标签页已关闭 */ } };
-  await safe(() => actionApi.setBadgeBackgroundColor({ tabId, color: '#b42318' }));
-  // 发版审计 N5：徽标文字显式白色（白字 on #b42318 6.57:1），不依赖 Chrome 自动取色
-  await safe(() => actionApi.setBadgeTextColor?.({ tabId, color: '#ffffff' }));
-  await safe(() => actionApi.setBadgeText({ tabId, text: '!' }));
-  await safe(() => actionApi.setTitle({ tabId, title: LINK_TIMEOUT_TITLE }));
+/** 链接导出失败的可见反馈：在新标签页的工具栏图标上显示「×」并改提示文字（chrome.action，不需要额外权限） */
+export async function showLinkFailure(action, tabId, message = getMessage) {
+  if (!action || tabId == null) return;
+  await paintBadge(action, tabId, 'error');
+  const title = message('linkTimeout') || '页面加载超时，没有保存。刷新这个页面再导出';
+  try { await action.setTitle({ tabId, title }); } catch { /* 标签页已关闭 */ }
 }

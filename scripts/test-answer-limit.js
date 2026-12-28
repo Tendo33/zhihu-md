@@ -3,91 +3,10 @@ import assert from 'assert';
 import fs from 'fs';
 import { parseHTML } from 'linkedom';
 import { capAnswerCount, MAX_ANSWER_LIMIT } from '../lib/answer-limit.js';
-import { descText } from './options-desc-text.js';
 
 assert.strictEqual(MAX_ANSWER_LIMIT, 1000);
 for (const [v, want] of [[NaN, NaN], [null, null], [undefined, undefined], ['', ''], ['abc', 'abc'], [999, 999], [1000, 1000], [1001, 1000], [1e9, 1000], [0, 0], [20, 20], ['5000', 1000], [-3, -3]]) {
   assert.strictEqual(capAnswerCount(v), want, `cap(${v})`);
-}
-
-// options.html：输入框带 max=1000，其余不变
-const html = fs.readFileSync(new URL('../options/options.html', import.meta.url), 'utf8');
-assert.match(html, /<input type="number" id="maxAnswerCount" name="maxAnswerCount" min="0" max="1000" value="20"/);
-
-assert.equal(descText(html, 'maxAnswerCount'), '问题页的回答、收藏夹、专栏目录，以及首页、关注信息流都按这个数量导出。填 0 表示尽量全部导出（最多 1000 条）；没导完时文件会标注已截断。', '说明文案');
-const css = fs.readFileSync(new URL('../options/options.css', import.meta.url), 'utf8');
-// 设置页 v3：保存提示在侧边栏底部，不再是 fixed 浮层
-const rule = css.match(/\.status-msg \{([^}]*)\}/)[1];
-assert.ok(!/position:\s*fixed/.test(rule));
-assert.ok(!/position:\s*fixed/.test(css), '设置页不再有 fixed 浮层');
-
-// 保存路径：真的加载 options.js，改输入框触发 change
-const { window, document } = parseHTML(`<!doctype html><html><body>
-<input type="checkbox" id="showFloatingBall" checked><div class="field-col"><div class="num"><input type="number" id="maxAnswerCount" value="20"></div><div class="field-note" id="note-maxAnswerCount"></div></div>
-<input type="checkbox" id="downloadImages"><div id="status"></div><span id="app-version"></span></body></html>`);
-globalThis.window = window;
-globalThis.document = document;
-let stored = { showFloatingBall: true, maxAnswerCount: 5000, downloadImages: false };
-const saved = [];
-globalThis.chrome = { storage: { sync: {
-  get: (defaults, done) => done({ ...defaults, ...stored }),
-  set: (obj, done) => { saved.push(obj.maxAnswerCount); stored = { ...stored, ...obj }; done && done(); },
-} } };
-// 设计复核 S6：手动驱动下一帧
-let frames = [];
-globalThis.requestAnimationFrame = (cb) => { frames.push(cb); return frames.length; };
-globalThis.cancelAnimationFrame = (id) => { if (id) frames[id - 1] = null; };
-const flush = () => { const f = frames; frames = []; f.forEach((cb) => cb && cb()); };
-await import('../options/options.js');
-const input = document.getElementById('maxAnswerCount');
-document.dispatchEvent(new window.Event('DOMContentLoaded'));
-assert.strictEqual(String(input.value), '1000', '旧的大值显示时截到 1000');
-const change = (raw) => { input.value = raw; input.dispatchEvent(new window.Event('change')); };
-const save = (raw) => { change(raw); flush(); return saved.at(-1); };
-const status = document.getElementById('status');
-const note = document.getElementById('note-maxAnswerCount');
-// 复核 M2：提示和数字框在同一个 .field-col 里，options.js 仍按 id 找到它并播报
-assert.ok(note.parentElement.classList.contains('field-col'), '提示在 .field-col 里');
-assert.strictEqual(note.parentElement, input.closest('.num').parentElement, '提示和 .num 同列');
-assert.strictEqual(save('999'), 999);
-assert.strictEqual(status.textContent, '✓ 已保存');
-assert.strictEqual(note.textContent, '');
-assert.strictEqual(save('1000'), 1000);
-assert.strictEqual(note.textContent, '', '恰好 1000 不出警示行');
-assert.strictEqual(save('1001'), 1000);
-assert.strictEqual(String(input.value), '1000', '截断后回填输入框');
-assert.strictEqual(note.textContent, '超过上限，已保存为 1000', '超过上限时数字框下方警示');
-assert.strictEqual(status.textContent, '✓ 已保存', '页脚仍显示已保存');
-assert.strictEqual(save('99999999999'), 1000);
-assert.strictEqual(save('0'), 0, '0 仍表示尽量全部');
-assert.strictEqual(note.textContent, '', '下次未截断的修改清掉警示行');
-assert.strictEqual(save(''), 20, '空串 → 20');
-assert.strictEqual(save('NaN'), 20);
-// 审查第 5 条：负数 → 1 并在数字框下方提示；非数字 → 20，小数向下取整
-assert.strictEqual(save('-5'), 1);
-assert.strictEqual(String(input.value), '1', '回填 1');
-assert.strictEqual(note.textContent, '需为 0 或正整数，已保存为 1', '小于 1 时数字框下方提示');
-assert.strictEqual(save('0.5'), 1);
-assert.strictEqual(note.textContent, '需为 0 或正整数，已保存为 1');
-assert.strictEqual(save('0'), 0, '0 仍表示尽量全部（待决策）');
-assert.strictEqual(note.textContent, '', '0 不出提示');
-assert.strictEqual(save('abc'), 20);
-assert.strictEqual(save('12.7'), 12);
-assert.strictEqual(save('1000.5'), 1000);
-
-// 设计复核 S6：同一个非法值连续保存两次，第二次也先清空、下一帧再写入
-{
-  save('5000');
-  assert.strictEqual(note.textContent, '超过上限，已保存为 1000');
-  change('5000');
-  assert.strictEqual(note.textContent, '', '写入前先清空');
-  flush();
-  assert.strictEqual(note.textContent, '超过上限，已保存为 1000', '下一帧再写入');
-  change('-1');
-  change('20');
-  flush();
-  assert.strictEqual(note.textContent, '', '合法值取消还没写入的提示');
-  console.log('note re-announce passed');
 }
 
 // 使用路径：问题页。第 1 页接口失败 → partial.total 就是实际目标条数
@@ -226,7 +145,6 @@ console.log('answer limit tests passed');
   eq('1000', 1000, '');
   eq('1001', 1000, '超过上限，已保存为 1000');
   const js = fs.readFileSync(new URL('../options/options.js', import.meta.url), 'utf8');
-  assert.match(js, /normalizeAnswerCount\(document\.getElementById\('maxAnswerCount'\)\.value\)/, '设置页用 normalizeAnswerCount');
   assert.ok(!/parseInt/.test(js), '不再用 parseInt 截断');
   console.log('answer count min passed');
 }

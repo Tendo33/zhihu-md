@@ -1,0 +1,283 @@
+// 弹窗从打开到出结果的整条路：认页面、保存、复制、条数、暂停和继续、失败后的下一步、最近导出
+import assert from 'node:assert/strict';
+import { CJK, flush, openPage, read, test, wait } from './lib/page.js';
+
+const html = read('popup/popup.html');
+const QUESTION = 'https://www.zhihu.com/question/1';
+const COLLECTION = 'https://www.zhihu.com/collection/9';
+const page = (data) => ({ success: true, data: { title: '标题', author: '作者', ...data } });
+let n = 0;
+
+async function open({ info = page(), save = { success: true, filename: 'a.md', downloadId: 9 }, body = { success: true, data: { content: '# 正文', filename: 'a.md' } }, first, job, ...options } = {}) {
+  const asked = [];
+  let nextJob = job;
+  const ui = openPage(html, {
+    ...options,
+    chrome: {
+      ...options.chrome,
+      tabs: {
+        sendMessage: async (_id, message) => {
+          if (message.action === 'getArticleInfo') return typeof info === 'function' ? info() : info;
+          if (message.action === 'collectionPage') return first || { success: false };
+          asked.push(message);
+          return typeof body === 'function' ? body(message) : body;
+        },
+        ...options.chrome?.tabs,
+      },
+      runtime: {
+        sendMessage: async (message) => {
+          if (message.action === 'mcpGetStatus') return { success: true, status: { state: 'disabled' } };
+          if (message.action !== 'exportPage' && message.action !== 'pauseExport') return nextJob ? { success: true, job: nextJob } : {};
+          asked.push(message);
+          return typeof save === 'function' ? save(message) : save;
+        },
+      },
+    },
+  });
+  await import(`../popup/popup.js?t${n++}`);
+  await flush();
+  return { ...ui, asked, exports: () => asked.filter((m) => m.action === 'exportPage'), setJob: (value) => { nextJob = value; } };
+}
+const label = (ui) => ui.$('save').querySelector('.label').textContent;
+const usable = (ui, id) => Boolean(ui.$(id)) && !ui.$(id).closest('[hidden]');
+
+await test('文章页：标题、作者、类型和一个主按钮；次要操作都在，快捷键写在按钮上', async () => {
+  const ui = await open();
+  assert.match(ui.text('note'), /标题/);
+  assert.match(ui.text('facts'), /作者.*专栏文章/);
+  assert.equal(ui.$('title').getAttribute('title'), '标题', '长标题能看到全文');
+  for (const id of ['copy', 'preview', 'images', 'comments', 'obsidian', 'settings', 'change']) assert.ok(usable(ui, id), id);
+  for (const id of ['new-only', 'split', 'limit']) assert.ok(!usable(ui, id), `${id} 只在收藏夹、专栏或问题页`);
+  assert.match(ui.$('save').querySelector('kbd').textContent, /Alt\+Shift\+K/);
+  assert.match(ui.text('shortcut'), /右键/);
+});
+
+await test('保存：一次点击，结果就在按钮的位置，带文件名；能打开、能再来一次', async () => {
+  const ui = await open();
+  await ui.click('save');
+  assert.equal(ui.exports().length, 1);
+  assert.equal(ui.exports()[0].target, 'download');
+  assert.match(ui.text('outcome'), /已保存/);
+  assert.match(ui.text('outcome'), /a\.md/);
+  assert.ok(ui.$('outcome').className.includes('is-good'));
+  await ui.click('open');
+  assert.deepEqual(ui.seen.shown, [9]);
+  await ui.click('again');
+  assert.equal(ui.exports().length, 2);
+});
+
+await test('没有下载编号就不给「打开」', async () => {
+  const ui = await open({ save: { success: true, filename: 'q.md' } });
+  await ui.click('save');
+  assert.ok(!usable(ui, 'open'));
+});
+
+await test('部分导出：提醒语气，不说已保存；写清多少条、从哪页断的、图片怎样', async () => {
+  const ui = await open({ url: QUESTION, save: { success: true, filename: 'q.md', downloadId: 9, partial: { exported: 43, total: 100, failedPage: 3 }, failedImages: 1, keptImages: 2 } });
+  await ui.click('save');
+  const text = ui.text('outcome');
+  assert.ok(ui.$('outcome').className.includes('is-warn'));
+  assert.equal(ui.$('outcome').getAttribute('role'), 'status');
+  assert.match(text, /已导出 43\/100 条，57 条未能加载/);
+  assert.match(text, /第 3 页起加载失败，文件已保存，可稍后重新导出/);
+  assert.match(text, /1 张图片未能下载，2 张不支持保存，均已保留在线链接/);
+  assert.ok(usable(ui, 'open'));
+});
+
+await test('图片：没下全是提醒；只是格式不支持，仍算成功但说明原因', async () => {
+  let ui = await open({ save: { success: true, filename: 'a.zip', failedImages: 3 } });
+  await ui.click('save');
+  assert.ok(ui.$('outcome').className.includes('is-warn'));
+  assert.match(ui.text('outcome'), /3 张图片未能下载，已保留在线链接/);
+  ui = await open({ save: { success: true, filename: 'a.zip', keptImages: 2 } });
+  await ui.click('save');
+  assert.ok(ui.$('outcome').className.includes('is-good'));
+  assert.match(ui.text('outcome'), /2 张图片保留为在线链接。图片格式或来源不支持保存到本地/);
+});
+
+await test('到了条数上限：说导出了多少、怎样拿到更多，不当成失败', async () => {
+  const ui = await open({ url: 'https://www.zhihu.com/', save: { success: true, filename: 'h.md', truncated: { exported: 20, limit: 20 } } });
+  await ui.click('save');
+  assert.match(ui.text('outcome'), /已导出前 20 条/);
+  assert.match(ui.text('outcome'), /调高上限/);
+  assert.equal(ui.text('problem'), null);
+});
+
+await test('复制：写进剪贴板，按钮上告诉多少 token', async () => {
+  const ui = await open();
+  await ui.click('copy');
+  assert.deepEqual(ui.written, ['# 正文']);
+  assert.match(ui.text('copy'), /已复制.*token/);
+});
+
+await test('剪贴板被拒：再点只重写剪贴板，不重新取正文', async () => {
+  const ui = await open();
+  navigator.clipboard.writeText = async () => { throw new Error('denied'); };
+  await ui.click('copy');
+  assert.match(ui.text('problem'), /没有复制成功/);
+  let copied = '';
+  navigator.clipboard.writeText = async (text) => { copied = text; };
+  await ui.click('copy');
+  assert.equal(copied, '# 正文');
+  assert.equal(ui.asked.filter((m) => m.action === 'exportMarkdown').length, 1);
+});
+
+await test('填了 Obsidian 库名：主按钮直接送进 Obsidian，仍能改为下载', async () => {
+  const ui = await open({ sync: { obsidianVault: 'Research' } });
+  await ui.click('save');
+  assert.deepEqual(ui.written, ['# 正文']);
+  assert.equal(ui.seen.updated[0][1].url, 'obsidian://new?vault=Research&file=a&clipboard');
+  await ui.click('download');
+  assert.equal(ui.exports()[0].target, 'download');
+});
+
+await test('开关：改了就存，下次打开还在', async () => {
+  const ui = await open({ sync: { includeComments: true } });
+  assert.equal(ui.$('comments').checked, true);
+  for (const [id, key, value] of [['comments', 'includeComments', false], ['obsidian', 'frontMatterStyle', 'obsidian'], ['images', 'downloadImages', true]]) {
+    ui.$(id).checked = typeof value === 'boolean' ? value : true;
+    ui.$(id).dispatchEvent(new ui.window.Event('change'));
+    await flush();
+    assert.equal(ui.sync.data[key], value, id);
+  }
+});
+
+await test('问题页：临时改条数，「全部」一次选满；超过上限自动改回', async () => {
+  const ui = await open({ url: QUESTION, info: page({ answerCount: 60 }), sync: { maxAnswerCount: 20 } });
+  assert.equal(String(ui.$('limit').value), '20');
+  assert.match(ui.text('limit-total'), /共 60 个回答/);
+  await ui.click('limit-all');
+  await ui.click('save');
+  assert.equal(ui.exports()[0].options.limit, 60);
+  ui.$('limit').value = '99999';
+  ui.$('limit').dispatchEvent(new ui.window.Event('change'));
+  assert.equal(String(ui.$('limit').value), '1000');
+  assert.equal(ui.sync.data.maxAnswerCount, 20, '不改设置里的默认值');
+});
+
+await test('收藏夹：条数读得慢也能马上保存；读到后告诉共多少条、导过多少', async () => {
+  const slow = { url: COLLECTION, first: new Promise(() => {}) };
+  const early = await open(slow);
+  await early.click('save');
+  assert.equal(early.exports().length, 1);
+  const ui = await open({ url: COLLECTION, first: { success: true, total: 88, meta: { source: 's' } } });
+  assert.match(ui.text('limit-total'), /共 88 条/);
+  for (const id of ['new-only', 'split']) assert.ok(usable(ui, id), id);
+  ui.$('new-only').checked = true;
+  ui.$('new-only').dispatchEvent(new ui.window.Event('change'));
+  await flush();
+  assert.equal(ui.sync.data.incrementalSync, true);
+  assert.match(ui.$('limit').parentElement.textContent, /新增最多/);
+});
+
+await test('只导新增：没有新内容是提醒，不记成失败；没查完才是失败，能重试', async () => {
+  let code = 'no_new_items';
+  const ui = await open({ url: COLLECTION, save: () => ({ success: false, code }) });
+  const idle = label(ui);
+  await ui.click('save');
+  assert.match(ui.text('problem'), /没有新内容/);
+  assert.ok(ui.$('problem').className.includes('is-warn'));
+  assert.equal(label(ui), idle);
+  code = 'incomplete_check';
+  await ui.click('save');
+  assert.match(ui.text('problem'), /没能查完/);
+  assert.ok(ui.$('problem').className.includes('is-bad'));
+  assert.equal(label(ui), '重试');
+});
+
+await test('暂停：主按钮变成「继续」，也能先存已取到的，或重新开始', async () => {
+  const ui = await open({ url: COLLECTION, save: { success: false, code: 'paused', done: 40, total: 300, reason: 'network', limit: 300 } });
+  await ui.click('save');
+  assert.equal(label(ui), '继续');
+  assert.match(ui.text('problem'), /已暂停，取到 40\/300 条/);
+  assert.match(ui.text('problem'), /网络断开了/);
+  assert.equal(String(ui.$('limit').value), '300', '按暂停前选的条数继续');
+  await ui.click('finish');
+  assert.equal(ui.exports().at(-1).options.finish, true);
+  await ui.click('restart');
+  assert.equal(ui.exports().at(-1).options.restart, true);
+  await ui.click('save');
+  assert.ok(!ui.exports().at(-1).options.finish && !ui.exports().at(-1).options.restart);
+});
+
+await test('先存已取到的、重新开始都只算这一次：再存、重试时不再带上', async () => {
+  let reply = { success: false, code: 'paused', done: 40, total: 300, reason: 'network', limit: 300 };
+  const ui = await open({ url: COLLECTION, save: () => reply });
+  await ui.click('save');
+  reply = { success: true, filename: 'a.md' };
+  await ui.click('finish');
+  await ui.click('again');
+  assert.equal(ui.exports().at(-1).options.finish, undefined);
+  reply = { success: false, code: 'paused', done: 40, total: 300, reason: 'network', limit: 300 };
+  await ui.click('again');
+  reply = { success: false, code: 'network' };
+  await ui.click('restart');
+  assert.equal(ui.exports().at(-1).options.restart, true);
+  await ui.click('save');
+  assert.equal(ui.exports().at(-1).options.restart, undefined);
+});
+
+await test('失败：主按钮变成「重试」，重跑同一件事；成功后换成结果', async () => {
+  let fail = true;
+  const ui = await open({ save: () => (fail ? { success: false, code: 'network', error: '内部错误 TypeError' } : { success: true, filename: 'a.md' }) });
+  await ui.click('save');
+  assert.equal(label(ui), '重试');
+  assert.equal(ui.$('problem').getAttribute('role'), 'alert');
+  assert.match(ui.text('problem'), /没连上知乎/);
+  assert.doesNotMatch(ui.text('problem'), /TypeError/, '内部错误不给用户看');
+  assert.ok(usable(ui, 'diagnostics'));
+  fail = false;
+  await ui.click('save');
+  assert.match(ui.text('outcome'), /a\.md/);
+  assert.equal(ui.text('problem'), null);
+});
+
+await test('安全验证：说在知乎页面完成验证后重试', async () => {
+  const ui = await open({ save: { success: false, code: 'security_check' } });
+  await ui.click('save');
+  assert.match(ui.text('problem'), /完成验证后点「重试」/);
+});
+
+await test('安装前就开着的页面：给刷新按钮，加载完自动恢复', async () => {
+  let stale = true;
+  const ui = await open({ info: () => { if (stale) throw new Error('Receiving end does not exist'); return page(); } });
+  assert.match(ui.text('note'), /刷新一次即可/);
+  assert.ok(!usable(ui, 'save'));
+  await ui.click('refresh');
+  assert.equal(ui.seen.reloads, 1);
+  stale = false;
+  ui.seen.onUpdated(2, { status: 'complete' }, { id: 2 });
+  await flush();
+  assert.ok(!usable(ui, 'save'), '别的标签页加载完不算');
+  ui.seen.onUpdated(1, { status: 'complete' }, { id: 1, url: 'https://zhuanlan.zhihu.com/p/1' });
+  await flush();
+  await wait(20);
+  assert.ok(usable(ui, 'save'));
+});
+
+await test('不支持的页面：说在哪能用，不给没用的按钮，最近导出还在', async () => {
+  const ui = await open({ url: 'https://example.com/', local: { recentExports: [{ ok: true, title: '成功的', ts: Date.now(), url: 'https://zhuanlan.zhihu.com/p/2' }, { ok: false, title: '失败的', ts: Date.now() }] } });
+  assert.match(ui.text('note'), /这个页面不支持导出/);
+  for (const id of ['save', 'copy', 'preview', 'options']) assert.ok(!usable(ui, id), id);
+  assert.match(ui.text('recent'), /成功的/);
+  assert.match(ui.text('recent'), /失败的/);
+});
+
+for (const [ua, url] of [['Chrome/130', 'chrome://extensions/shortcuts'], ['Chrome/130 Edg/130', 'edge://extensions/shortcuts'], ['Chrome/130 OPR/124', 'chrome://extensions/shortcuts'], ['Firefox/140', null]]) {
+  await test(`快捷键没设（${ua}）`, async () => {
+    const ui = await open({ userAgent: ua, chrome: { commands: { getAll: async () => [{ name: 'export-page' }] } } });
+    if (!url) { assert.ok(!usable(ui, 'set-shortcut')); assert.match(ui.text('shortcut'), /附加组件/); return; }
+    await ui.click('set-shortcut');
+    assert.deepEqual(ui.seen.created, [url]);
+  });
+}
+
+await test('英文界面里没有中文', async () => {
+  const ui = await open({ lang: 'en', url: COLLECTION, info: page({ title: 'T', author: 'A' }), first: { success: true, total: 88, meta: {} }, save: { success: false, code: 'paused', done: 4, total: 30 } });
+  assert.ok(!CJK.test(ui.document.body.textContent), ui.document.body.textContent);
+  await ui.click('save');
+  assert.ok(!CJK.test(ui.document.body.textContent), ui.document.body.textContent);
+});
+
+console.log('popup tests passed');
+process.exit(0);

@@ -85,7 +85,7 @@ export default [
     },
   },
   {
-    files: ['scripts/e2e-*.js', 'scripts/e2e-*.mjs'],
+    files: ['scripts/e2e-*.js'],
     languageOptions: {
       globals: {
         ...globals.node,

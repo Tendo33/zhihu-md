@@ -24,24 +24,8 @@
     "description": "右键菜单：把选中的内容复制为 Markdown。"
   },
   "menuLinkExport": {
-    "message": "导出链接指向的知乎页面为 Markdown",
+    "message": "导出链接中的知乎页面为 Markdown",
     "description": "右键菜单：在知乎问题、回答或专栏链接上，打开并导出该页。"
-  },
-  "ballTooltipIdlePart1": {
-    "message": "点击下载 ·",
-    "description": "First half of the idle tooltip, kept on one line, ending with \"·\". A space separates it from the second half; narrow screens wrap only there."
-  },
-  "ballTooltipIdlePart2": {
-    "message": "右键复制",
-    "description": "Second half of the idle tooltip, kept on one line."
-  },
-  "ballTooltipIdle": {
-    "message": "点击下载 · 右键复制",
-    "description": "Floating ball hover tooltip (idle)."
-  },
-  "ballAriaIdle": {
-    "message": "导出 Markdown（点击下载，右键复制）",
-    "description": "Floating ball accessible name (aria-label) when idle."
   },
   "ballLoadingContent": {
     "message": "正在加载内容…",
@@ -52,7 +36,7 @@
     "description": "Floating ball: exporting the hot list."
   },
   "ballExporting": {
-    "message": "正在导出…",
+    "message": "正在保存…",
     "description": "Floating ball: exporting."
   },
   "ballCopying": {
@@ -60,44 +44,8 @@
     "description": "Floating ball: copying."
   },
   "ballExported": {
-    "message": "已导出",
+    "message": "已保存",
     "description": "Floating ball: export succeeded."
-  },
-  "ballExportedImagesFailed": {
-    "message": "已导出，$ARG1$ 张图片未能下载，已保留在线链接",
-    "description": "Floating ball: export succeeded but some images failed. $1 = number of images (2 or more).",
-    "placeholders": {
-      "arg1": {
-        "content": "$1"
-      }
-    }
-  },
-  "ballExportedImagesFailedOne": {
-    "message": "已导出，$ARG1$ 张图片未能下载，已保留在线链接",
-    "description": "Singular form of ballExportedImagesFailed, used when the count is 1. $1 = 1.",
-    "placeholders": {
-      "arg1": {
-        "content": "$1"
-      }
-    }
-  },
-  "ballExportedImagesKept": {
-    "message": "已导出，$ARG1$ 张图片保留为在线链接",
-    "description": "Tooltip after export when some images were kept as online links and none failed. $1 = number of images (2 or more).",
-    "placeholders": {
-      "arg1": {
-        "content": "$1"
-      }
-    }
-  },
-  "ballExportedImagesKeptOne": {
-    "message": "已导出，$ARG1$ 张图片保留为在线链接",
-    "description": "Singular form of ballExportedImagesKept, used when the count is 1. $1 = 1.",
-    "placeholders": {
-      "arg1": {
-        "content": "$1"
-      }
-    }
   },
   "ballCopied": {
     "message": "已复制",
@@ -108,7 +56,7 @@
     "description": "Floating ball: selection copied."
   },
   "ballNoSelection": {
-    "message": "没有选中内容，先选中一段文字再复制",
+    "message": "没有选中内容。先选中一段文字，再复制",
     "description": "Floating ball: copy selection was used with nothing selected."
   },
   "ballPartial": {
@@ -127,7 +75,7 @@
     }
   },
   "ballTruncated": {
-    "message": "已导出前 $ARG1$ 条",
+    "message": "已保存前 $ARG1$ 条",
     "description": "Floating ball: export stopped at the item limit. $1 = number exported.",
     "placeholders": {
       "arg1": {
@@ -136,7 +84,7 @@
     }
   },
   "ballTruncatedOne": {
-    "message": "已导出前 $ARG1$ 条",
+    "message": "已保存前 $ARG1$ 条",
     "description": "Floating ball: export stopped at the item limit, one item. $1 = number exported.",
     "placeholders": {
       "arg1": {
@@ -204,24 +152,6 @@
       }
     }
   },
-  "ballImagesKeptMore": {
-    "message": "另有 $ARG1$ 张保留为在线链接",
-    "description": "Screen reader extra: images kept as links in addition to the failed ones. $1 = number of images.",
-    "placeholders": {
-      "arg1": {
-        "content": "$1"
-      }
-    }
-  },
-  "ballImagesKeptMoreOne": {
-    "message": "另有 $ARG1$ 张保留为在线链接",
-    "description": "Singular form of ballImagesKeptMore, used when the count is 1. $1 = 1.",
-    "placeholders": {
-      "arg1": {
-        "content": "$1"
-      }
-    }
-  },
   "ballImagesKeptReason": {
     "message": "图片格式或来源不支持保存到本地",
     "description": "Screen reader extra: why images were kept as online links."
@@ -229,53 +159,6 @@
   "ballReasonSep": {
     "message": "。",
     "description": "Screen reader: ends the kept-images sentence before the reason, so the reason is its own sentence (period; keep the trailing space in English)."
-  },
-  "ballSep": {
-    "message": "，",
-    "description": "Screen reader: separator between two phrases (comma, keep the trailing space in English)."
-  },
-  "ballPartialSep": {
-    "message": "；",
-    "description": "Screen reader: separator between the partial-export summary and the image details (semicolon)."
-  },
-  "ballAriaLoading": {
-    "message": "正在导出：$ARG1$",
-    "description": "Floating ball accessible name while exporting. $1 = current step.",
-    "placeholders": {
-      "arg1": {
-        "content": "$1"
-      }
-    }
-  },
-  "ballAriaWait": {
-    "message": "请稍候",
-    "description": "Floating ball accessible name while exporting when there is no step text."
-  },
-  "ballAriaDone": {
-    "message": "$ARG1$。再次点击可重新导出",
-    "description": "Floating ball accessible name after success or partial export. $1 = result.",
-    "placeholders": {
-      "arg1": {
-        "content": "$1"
-      }
-    }
-  },
-  "ballAriaSuccess": {
-    "message": "导出成功",
-    "description": "Floating ball accessible name after success when there is no result text."
-  },
-  "ballAriaError": {
-    "message": "导出失败：$ARG1$。按回车重试",
-    "description": "Floating ball accessible name on failure. $1 = reason.",
-    "placeholders": {
-      "arg1": {
-        "content": "$1"
-      }
-    }
-  },
-  "ballAriaErrorDefault": {
-    "message": "请刷新页面后重试",
-    "description": "Floating ball accessible name on failure when there is no reason."
   },
   "failSecurityCheck": {
     "message": "被知乎限流或需要验证：请在知乎页面完成验证，或稍等几分钟后刷新再导出",
@@ -305,33 +188,14 @@
     "message": "复制失败，请刷新知乎页面后重试",
     "description": "Floating ball failure reason: unknown copy error."
   },
-  "optTitle": { "message": "Zhihu to Markdown 设置", "description": "Settings page: browser tab title." },
-  "optHeaderSub": { "message": "设置", "description": "Settings page: subtitle under the product name in the header." },
   "optFloatingBallLabel": { "message": "悬浮球", "description": "Settings page: label of the floating button switch." },
-  "optFloatingBallDesc": { "message": "在知乎首页、关注、热榜、问题、回答、专栏、想法与收藏夹页显示悬浮球：点击下载，右键复制。", "description": "Settings page: help text under the floating button switch." },
+  "optFloatingBallDesc": { "message": "在能导出的知乎页面上显示：点一下导出，右键复制，按住可以拖动。", "description": "Settings page: help text under the floating button switch." },
   "optMaxCountLabel": { "message": "最多导出条数", "description": "Settings page: label of the maximum export count field." },
-  "optMaxCountDesc": { "message": "问题页的回答、收藏夹、专栏目录，以及首页、关注信息流都按这个数量导出。填 0 表示尽量全部导出（最多 1000 条）；没导完时文件会标注已截断。", "description": "Settings page: help text under the maximum export count field. 0 means as many as possible, capped at 1000." },
+  "optMaxCountDesc": { "message": "弹窗里可以临时改。填 0 表示尽量全部导出，最多 1000 条；没导完时文件里会写明。", "description": "Settings page: help text under the maximum export count field. 0 means as many as possible, capped at 1000." },
   "optUnitItems": { "message": "条", "description": "Settings page: unit shown after the maximum export count number." },
   "optImageDirLabel": { "message": "图片文件夹", "description": "Settings page: label of the image folder name field." },
-  "optImageDirDesc": { "message": "图片存到本地时放在笔记旁边的这个文件夹里。默认是 images。只能用文字、数字、下划线、短横线和点。", "description": "Settings page: help text under the image folder name field." },
-  "optFooterPrivacy": { "message": "页面内容只在你的浏览器里转换，不上传给开发者或第三方。改动自动保存。", "description": "Settings page footer: one-sentence privacy note and auto-save note." },
-  "optLinksAria": { "message": "相关链接", "description": "Settings page footer: accessible name of the links navigation." },
-  "optLinkIssues": { "message": "反馈问题", "description": "Settings page footer: link to the GitHub issues page." },
-  "optLinkPrivacy": { "message": "隐私说明", "description": "Settings page footer: link to the privacy policy." },
-  "optLinkChangelog": { "message": "更新日志", "description": "Settings page footer: link to the changelog." },
-  "optSeries": { "message": "同系列", "description": "Settings page footer: label before links to the sibling extensions in the series." },
-  "optSaved": { "message": "✓ 已保存", "description": "Settings page: status shown after a change is saved." },
-  "optSaveFailed": { "message": "未能保存，请再试一次", "description": "Settings page: saving to browser storage failed." },
-  "optImageDirNotSaved": { "message": "图片文件夹名未保存", "description": "Settings page: status shown when the image folder name was rejected or could not be saved." },
-  "optImageDirNotAllowed": {
-    "message": "不允许使用：$ARG1$",
-    "description": "Settings page: note under the image folder field. $1 = the reason (one of the optImageDirErr* messages).",
-    "placeholders": {
-      "arg1": {
-        "content": "$1"
-      }
-    }
-  },
+  "optImageDirDesc": { "message": "图片放在笔记旁边的这个文件夹里，默认是 images。", "description": "Settings page: help text under the image folder name field." },
+  "optFooterPrivacy": { "message": "页面内容只在你的浏览器里转换，不上传给开发者或第三方。", "description": "Settings page footer: one-sentence privacy note and auto-save note." },
   "optImageDirErrTooLong": { "message": "最多 32 个字符", "description": "Image folder name error: longer than 32 characters." },
   "optImageDirErrCharset": { "message": "只能用文字、数字、下划线、短横线和点", "description": "Image folder name error: contains characters other than letters, numbers, underscore, hyphen and dot." },
   "optImageDirErrDots": { "message": "不能以点开头或结尾", "description": "Image folder name error: starts or ends with a dot." },
@@ -347,60 +211,22 @@
     }
   },
   "optCountMin": { "message": "需为 0 或正整数，已保存为 1", "description": "Settings page: note under the maximum export count when the number was below 1 (0 itself is valid)." },
-  "popSettings": { "message": "设置", "description": "Popup: accessible name and tooltip of the settings button." },
-  "popCurrentPage": { "message": "当前页面", "description": "Popup: accessible name of the current page card." },
-  "popDetecting": { "message": "正在检测页面…", "description": "Popup: status badge while the page is being checked." },
-  "popReadingTitle": { "message": "正在读取标题…", "description": "Popup: placeholder title while the page title is being read." },
-  "popProgressAria": { "message": "导出进度", "description": "Popup: accessible name of the export progress bar." },
   "popUnsupportedTitle": { "message": "这个页面不支持导出", "description": "Popup: title of the empty state on pages that can't be exported. Also used as the disabled-button hint." },
   "popUnsupportedDesc": { "message": "请打开知乎的问题、回答、专栏文章、想法、收藏夹、首页、关注或热榜页", "description": "Popup: where to go when the current page can't be exported." },
   "popExport": { "message": "导出 Markdown", "description": "Popup: label of the main export button." },
-  "popCopy": { "message": "复制 Markdown", "description": "Popup: label of the copy button." },
-  "popHintDetecting": { "message": "正在检测页面，完成后可导出", "description": "Popup: screen-reader hint on the buttons while the page is being checked." },
-  "popSaved": { "message": "已保存", "description": "Popup: heading of the success message after a file is saved." },
-  "popShowInFolder": { "message": "在文件夹中显示", "description": "Popup: name and tooltip of the icon button that shows the saved file in its folder." },
   "popLoadingInfo": { "message": "页面还在加载，加载完即可导出", "description": "Popup: note shown while the Zhihu page is still loading." },
-  "popRefreshing": { "message": "正在刷新页面，完成后就能导出", "description": "Popup: note shown after the user clicks Refresh page, until the page has loaded." },
-  "popRefresh": { "message": "刷新页面", "description": "Popup: button that reloads the Zhihu page." },
-  "popShortcut": { "message": "快捷键", "description": "Popup footer: label before the keyboard shortcut." },
-  "popMenuHint": { "message": "右键菜单也能导出", "description": "Popup footer: reminder that the right-click menu can also export." },
   "popNoTitle": { "message": "（无标题）", "description": "Popup: shown when the page has no title." },
-  "popUnknownAuthor": { "message": "未知作者", "description": "Popup: shown when the author is unknown." },
-  "popStatusUnsupported": { "message": "不支持此页面", "description": "Popup: status badge on pages that can't be exported." },
-  "popUnknownError": { "message": "未知错误", "description": "Popup: generic error when the popup fails to start." },
-  "popBadgePage": { "message": "知乎页面", "description": "Popup: status badge for a Zhihu page of unknown type." },
-  "popLabelPage": { "message": "页面", "description": "Popup: page type label for an unknown page type." },
-  "popBadgeColumn": { "message": "知乎专栏", "description": "Popup: status badge for a column article." },
   "popLabelColumn": { "message": "专栏文章", "description": "Popup: page type label for a column article." },
-  "popBadgeAnswer": { "message": "知乎回答", "description": "Popup: status badge for an answer." },
   "popLabelAnswer": { "message": "回答", "description": "Popup: page type label for an answer." },
-  "popBadgeQuestion": { "message": "知乎问题", "description": "Popup: status badge for a question." },
   "popLabelQuestion": { "message": "问题", "description": "Popup: page type label for a question." },
-  "popBadgePin": { "message": "知乎想法", "description": "Popup: status badge for a Zhihu pin." },
   "popLabelPin": { "message": "想法", "description": "Popup: page type label for a Zhihu pin." },
-  "popBadgeCollection": { "message": "知乎收藏", "description": "Popup: status badge for a Zhihu collection." },
   "popLabelCollection": { "message": "收藏夹", "description": "Popup: page type label for a Zhihu collection." },
-  "popBadgeColumnList": { "message": "专栏目录", "description": "Popup: status badge for a column directory or author posts." },
   "popLabelColumnList": { "message": "文章列表", "description": "Popup: page type label for a column directory or author posts." },
-  "popBadgeHome": { "message": "知乎首页", "description": "Popup: status badge for the Zhihu home page." },
   "popLabelHome": { "message": "首页推荐", "description": "Popup: page type label for the home feed." },
-  "popBadgeFollow": { "message": "知乎关注", "description": "Popup: status badge for the Following page." },
   "popLabelFollow": { "message": "关注动态", "description": "Popup: page type label for the Following feed." },
-  "popBadgeHot": { "message": "知乎热榜", "description": "Popup: status badge for the Hot list." },
   "popLabelHot": { "message": "热榜", "description": "Popup: page type label for the Hot list." },
-  "popStatusUnavailable": { "message": "不可用", "description": "Popup: status badge when the page isn't ready to export." },
-  "popHintNotReady": { "message": "暂不可导出，原因见下方提示", "description": "Popup: screen-reader hint on disabled buttons; the reason is in the note below." },
   "popHintSecurity": { "message": "在知乎页面完成验证后点「重试」", "description": "Popup: next step after Zhihu asks for verification. The quoted word is the Retry button." },
   "popExporting": { "message": "正在导出…", "description": "Popup: label of the export button and progress text while exporting." },
-  "popStatusExporting": { "message": "正在导出", "description": "Popup: status badge while exporting." },
-  "popHintExporting": { "message": "正在导出，请稍候", "description": "Popup: screen-reader hint on disabled buttons while exporting." },
-  "popRetry": { "message": "重试", "description": "Popup: label of the export button after a failure." },
-  "popFailed": { "message": "失败", "description": "Popup: status badge and recent-export icon name when an export or copy failed." },
-  "popStatusDone": { "message": "已完成", "description": "Popup: status badge after a successful export." },
-  "popCopied": { "message": "已复制", "description": "Popup: copy button label and status badge after copying." },
-  "popHintCopying": { "message": "正在复制", "description": "Popup: screen-reader hint on disabled buttons while copying." },
-  "popCopying": { "message": "正在复制…", "description": "Popup: copy button label while copying." },
-  "popStatusPartial": { "message": "部分导出", "description": "Popup: status badge when only part of the content was exported." },
   "pvNoSplit": { "message": "预览里会存成一篇。要按篇拆分，请从弹窗导出。", "description": "Preview page: shown when “split by item” is on, because the preview always saves a single file." },
   "popPartialText": { "message": "已导出 $ARG1$/$ARG2$ 条，$ARG3$ 条未能加载", "description": "Popup: partial export summary. $1 = exported, $2 = total, $3 = not loaded.", "placeholders": { "arg1": { "content": "$1" }, "arg2": { "content": "$2" }, "arg3": { "content": "$3" } } },
   "popPartialHint": { "message": "第 $ARG1$ 页起加载失败，文件已保存，可稍后重新导出", "description": "Popup: partial export next step. $1 = the page number where loading failed.", "placeholders": { "arg1": { "content": "$1" } } },
@@ -408,55 +234,15 @@
   "popTruncTimeout": { "message": "已导出前 $ARG1$ 条，滚动加载超时，可能还有更多；可稍后重新导出。", "description": "Popup: export stopped because scrolling timed out. $1 = number exported.", "placeholders": { "arg1": { "content": "$1" } } },
   "popTruncLimit": { "message": "已导出前 $ARG1$ 条，已达「最多导出条数」$ARG2$；需要更多可在设置里调高上限。", "description": "Popup: export stopped at the max items setting. $1 = number exported, $2 = the limit. The quoted words are the setting name.", "placeholders": { "arg1": { "content": "$1" }, "arg2": { "content": "$2" } } },
   "popTruncUnknown": { "message": "已导出前 $ARG1$ 条，未取完；需要更多可在设置里调高上限。", "description": "Popup: export stopped early with no known limit. $1 = number exported.", "placeholders": { "arg1": { "content": "$1" } } },
-  "popShortcutUnset": { "message": "快捷键未设置", "description": "Popup footer: shown when the export shortcut is not set." },
-  "popShortcutSetup": { "message": "去设置", "description": "Popup footer: button that opens the browser's shortcut settings." },
-  "popShortcutFirefoxHint": { "message": "在附加组件管理里设置", "description": "Popup footer: Firefox only; tells the user where to set the shortcut." },
-  "popReasonColon": { "message": "：", "description": "Popup: separator between a message and its reason in a tooltip (colon; keep the trailing space in English)." },
-  "popMcpAria": { "message": "Agent / MCP 桥接设置", "description": "Popup: MCP status pill accessible label and tooltip when disabled." },
-  "popQuickAria": { "message": "快捷选项", "description": "Popup: accessible name for the quick toggle bar." },
   "popQuickComments": { "message": "附带热评", "description": "Popup: quick toggle label for appending top comments." },
   "popQuickCommentsTitle": { "message": "在文末附上热门评论", "description": "Popup: tooltip for the comments quick toggle." },
-  "optNavAbout": { "message": "关于", "description": "Settings sidebar tab: About & series." },
-  "optAutosaveNote": { "message": "改动自动保存", "description": "Settings sidebar footer hint that changes save automatically." },
-  "optSecPageSub": { "message": "界面语言、外观主题和知乎页面上的悬浮球。", "description": "Settings page: subtitle of the page section." },
-  "optSupportedTitle": { "message": "支持的知乎页面", "description": "Settings page: heading of the supported pages card." },
+  "optSupportedTitle": { "message": "能导出的知乎页面", "description": "Settings page: heading of the supported pages card." },
   "optIncludeCommentsLabel": { "message": "附带精选热评", "description": "Settings page: label of top comments toggle." },
   "optIncludeCommentsDesc": { "message": "导出专栏文章、单条回答或想法时，在文末附带按热度排序的精选评论。", "description": "Settings page: help text under top comments toggle." },
   "optMaxCommentsLabel": { "message": "最多评论条数", "description": "Settings page: label of max comments input." },
-  "optMaxCommentsDesc": { "message": "单篇最多附带的顶级评论数量（1–100，默认 20）。", "description": "Settings page: help text under max comments input." },
-  "optFilenameTplLabel": { "message": "文件名模板", "description": "Settings page: label of filename template input." },
-  "optFmStyleLabel": { "message": "笔记属性", "description": "Settings page: label of Front Matter style selector." },
-  "optFmStandard": { "message": "标准", "description": "Settings page: Standard Front Matter preset." },
-  "optFmObsidian": { "message": "Obsidian 属性", "description": "Settings page: Obsidian Front Matter preset." },
-  "optCustomTagsLabel": { "message": "自定义标签", "description": "Settings page: label of custom YAML tags input." },
-  "optPreview": { "message": "预览", "description": "Settings page: tag before live filename preview." },
-  "optTplErrSlash": { "message": "文件名模板不能包含路径分隔符", "description": "Settings page: filename template error when slash is present." },
-  "optTplErrTooLong": { "message": "模板最多 120 个字符", "description": "Settings page: filename template error when longer than 120 chars." },
-  "optSecMcp": { "message": "连接本机 AI 工具（MCP）", "description": "Settings page: heading of the MCP bridge section." },
-  "optSecMcpSub": { "message": "让 Claude Code、Cursor、Claude Desktop 等工具通过你已登录的浏览器读取知乎内容，或保存到指定目录。不用这类工具就不必开启。", "description": "Settings page: subtitle of the MCP bridge section." },
-  "optMcpReconnect": { "message": "重新连接", "description": "Settings page: button to reconnect MCP bridge." },
-  "optMcpEnabledLabel": { "message": "启用本地 MCP 桥接", "description": "Settings page: label of MCP bridge toggle." },
-  "optMcpPortLabel": { "message": "本机桥接端口", "description": "Settings page: label of local MCP WebSocket port." },
-  "optMcpPortDesc": { "message": "固定绑定 127.0.0.1，范围 1024–65535，默认 17389。", "description": "Settings page: help text under the MCP port." },
-  "optMcpTokenLabel": { "message": "配对密钥", "description": "Settings page: label of MCP pairing token." },
-  "optMcpEnabledDesc": { "message": "开启后扩展会连接本机 ws://127.0.0.1 上运行的 to-md-mcp（npx -y to-md-mcp），响应 Agent 的读取与落盘请求。", "description": "Settings page: help text under the MCP bridge toggle." },
-  "optMcpTokenDesc": { "message": "只存在这台电脑上，不会同步。第一个扩展粘贴 npx to-md-mcp init 给出的密钥；其他扩展在已连接的扩展里点「允许」就行，不用粘贴。", "description": "Settings page: help text for the editable MCP pairing token." },
-  "optMcpTokenErr": { "message": "密钥需为 16–128 位字母、数字、- 或 _，已保留原来的密钥。", "description": "Settings page: validation error for a pasted MCP pairing token." },
-  "optMcpConfigSub": { "message": "粘贴到 Claude Code / Cursor / Claude Desktop 的 MCP 配置里。一条配置同时接管知乎、arXiv 与期刊三款扩展。", "description": "Settings page: help text above the copyable to-md-mcp config." },
-  "optCopy": { "message": "复制", "description": "Settings page: copy button label." },
-  "optRegen": { "message": "重新生成", "description": "Settings page: regenerate token button label." },
-  "optMcpConfigTitle": { "message": "MCP 客户端配置（Claude Code / Cursor / Claude Desktop）", "description": "Settings page: heading of copyable MCP JSON config card." },
-  "optCopyConfig": { "message": "复制配置", "description": "Settings page: copy MCP config JSON button." },
-  "optCopied": { "message": "✓ 已复制", "description": "Settings page: status shown after copying." },
-  "optMcpPortErr": { "message": "端口需在 1024–65535 之间，已重置为 17389", "description": "Settings page: MCP port validation warning." },
-  "optSecAboutSub": { "message": "隐私承诺、开源仓库与「to Markdown」同系列扩展。", "description": "Settings page: subtitle of about section." },
-  "optThemeLabel": { "message": "外观主题", "description": "Settings page: label of theme preference selector." },
-  "optThemeDesc": { "message": "手动指定弹窗与设置页的浅色或深色外观，默认跟随系统。", "description": "Settings page: help text under theme preference selector." },
-  "optThemeAuto": { "message": "跟随系统", "description": "Settings page: follow system theme option." },
-  "optThemeLight": { "message": "浅色", "description": "Settings page: light theme option." },
-  "optThemeDark": { "message": "深色", "description": "Settings page: dark theme option." },
-  "optMinVoteLabel": { "message": "最低赞同过滤", "description": "Settings page: label of minimum upvote filter input." },
-  "optMinVoteDesc": { "message": "批量导出问题页回答时，跳过赞同数低于此阈值的回答；填 0 表示不过滤。", "description": "Settings page: help text under minimum upvote filter input." },
+  "optMaxCommentsDesc": { "message": "1–100，默认 20。", "description": "Settings page: help text under max comments input." },
+  "optMinVoteLabel": { "message": "回答至少有多少赞", "description": "Settings page: label of minimum upvote filter input." },
+  "optMinVoteDesc": { "message": "导出整个问题时跳过赞同更少的回答；填 0 就都要。", "description": "Settings page: help text under minimum upvote filter input." },
   "optUnitVotes": { "message": "赞", "description": "Unit suffix for upvote threshold input." },
   "popQuickSplit": { "message": "按篇拆分", "description": "Popup quick toggle pill for splitting collection/column export into individual files." },
   "failNoNewItems": { "message": "没有新内容：上次导出后这里没有新增条目；关闭「只导新增」可重新导出全部", "description": "Failure reason: incremental export found no new items in this collection or column." },
@@ -464,12 +250,8 @@
   "popQuickIncremental": { "message": "只导新增", "description": "Popup quick toggle: export only items added since the last export (collections and columns)." },
   "popQuickIncrementalTitle": { "message": "只导出上次之后新增的条目", "description": "Popup: tooltip for the New only quick toggle." },
   "popIncrementalNote": { "message": "新增 $ARG1$ 条，已跳过 $ARG2$ 条导出过的", "description": "Popup: info line after an incremental export. $1 = new items, $2 = skipped items.", "placeholders": { "arg1": { "content": "$1" }, "arg2": { "content": "$2" } } },
-  "optSplitCollectionLabel": { "message": "收藏夹 / 专栏按篇拆分", "description": "Settings page: label of split collection export toggle." },
-  "optSplitCollectionDesc": { "message": "导出收藏夹或专栏目录时，为每篇内容生成独立 .md 与 INDEX.md（下载时打成 ZIP，存进笔记文件夹时放在同名子文件夹里）。", "description": "Settings page: description of split collection export toggle." },
-  "optCopyFailed": { "message": "无法写入剪贴板", "description": "Settings page: error feedback when clipboard write is rejected." },
-  "optMcpVaultSubdirLabel": { "message": "知识库子目录", "description": "Settings page: label of optional Direct Vault subfolder." },
-  "optMcpVaultSubdirDesc": { "message": "可选，直存知识库时写入 Vault 下的相对子路径（例如 Inbox/Zhihu）。", "description": "Settings page: help text for optional Direct Vault subfolder." },
-  "optMcpVaultSubdirErr": { "message": "请填写不含 .. 的相对路径（最多 120 字符）", "description": "Settings page: validation error for Direct Vault subfolder." },
+  "optSplitCollectionLabel": { "message": "收藏夹、专栏按篇拆分", "description": "Settings page: label of split collection export toggle." },
+  "optSplitCollectionDesc": { "message": "每篇一个 .md，另附目录 INDEX.md。下载时打成 ZIP，存进笔记文件夹时放在同名子文件夹里。", "description": "Settings page: description of split collection export toggle." },
   "popBatchFirst": {"message": "导出前", "description": "Popup: label before the item count field, reads '导出前 [20] 条' / 'First [20] items'."},
   "popBatchNew": {"message": "新增最多", "description": "Popup: same label when only new items are exported, reads 'Up to [20] new items'."},
   "popBatchUnit": {"message": "条", "description": "Popup: unit after the item count field."},
@@ -484,8 +266,6 @@
   "popResume": {"message": "继续", "description": "Popup: main button after a list export was paused."},
   "popRestart": {"message": "重新开始", "description": "Popup: drop the paused progress and export again."},
   "popSaveSoFar": {"message": "先存这 $ARG1$ 条", "description": "Popup: save what a paused export already has.", "placeholders": {"arg1": {"content": "$1"}}},
-  "popStatusPaused": {"message": "已暂停", "description": "Popup: status badge."},
-  "popStatusWaiting": {"message": "等待保存", "description": "Popup: status badge while the save dialog is still open."},
   "popPausedTitle": {"message": "已暂停，取到 $ARG1$/$ARG2$ 条", "description": "Popup: paused export.", "placeholders": {"arg1": {"content": "$1"}, "arg2": {"content": "$2"}}},
   "popPausedTitleOpen": {"message": "已暂停，取到 $ARG1$ 条", "description": "Popup: paused export, total unknown.", "placeholders": {"arg1": {"content": "$1"}}},
   "popPausedUser": {"message": "进度保留 7 天，点「继续」接着取", "description": "Popup: next step after pausing."},
@@ -497,21 +277,8 @@
   "popTruncStopped": {"message": "只存了已取到的 $ARG1$ 条，后面还有", "description": "Popup: a paused export was saved early.", "placeholders": {"arg1": {"content": "$1"}}},
   "failNetwork": {"message": "没连上知乎：请检查网络，恢复后再试", "description": "Export failed: no network."},
   "ballPaused": {"message": "停在第 $ARG1$ 条，再导出一次会接着取", "description": "Floating ball: list export interrupted, progress kept.", "placeholders": {"arg1": {"content": "$1"}}},
-  "optNavSave": {"message": "保存", "description": "Settings page: tab and heading, where notes go and how files are named."},
-  "optNavFormat": {"message": "格式", "description": "Settings page: tab and heading, what goes into a note."},
-  "optNavPage": {"message": "页面与外观", "description": "Settings page: tab and heading, language, theme and floating button."},
-  "optNavAdvanced": {"message": "高级", "description": "Settings page: tab and heading, MCP, image folder and reset."},
-  "optSecSaveSub": {"message": "选好保存去处，以后一次点击就能把笔记和图片存进去。", "description": "Settings page: subtitle of the Saving section."},
-  "optSecFormatSub": {"message": "笔记里写什么、一次导出多少。", "description": "Settings page: subtitle of the Format section."},
-  "optSecAdvancedSub": {"message": "连接本机 AI 工具、图片文件夹名称和恢复默认设置。", "description": "Settings page: subtitle of the Advanced section."},
-  "optLanguageLabel": {"message": "界面语言", "description": "Settings page: label of the language choice."},
-  "optLanguageDesc": {"message": "默认跟随浏览器。", "description": "Settings page: help text of the language choice."},
-  "optLanguageAuto": {"message": "跟随浏览器", "description": "Settings page: language choice that follows the browser."},
-  "optFilenameTplDesc": {"message": "可以用 {title}、{author}、{date}、{type}，默认是标题。", "description": "Settings page: help text of the filename template; keep the braces."},
-  "optFmStyleDesc": {"message": "写在文件开头。标准只有标题、作者、链接和日期；「Obsidian 属性」再加上标签、别名和来源。", "description": "Settings page: help text of the note properties style."},
-  "optCustomTagsDesc": {"message": "可选，用逗号分隔，例如 reading, AI。", "description": "Settings page: help text of the custom tags."},
-  "optGuideLabel": {"message": "使用引导", "description": "Settings page: row that opens the first-use guide again."},
-  "optGuideDesc": {"message": "再看一遍怎样打开示例页、导出和选择保存去处。", "description": "Settings page: help text of the guide row."},
-  "optGuideOpen": {"message": "打开引导", "description": "Settings page: button that opens the first-use guide."},
-  "welExample": {"message": "打开一篇知乎文章，用它试一次。换成任意知乎回答、文章或收藏夹也行。", "description": "First-use guide: what the example button does."}
+  "welExample": {"message": "打开一篇知乎文章，用它试一次。换成任意知乎回答、文章或收藏夹也行。", "description": "First-use guide: what the example button does."},
+  "optCommentsTitle": { "message": "评论", "description": "Settings: heading above the comment options" },
+  "optListsTitle": { "message": "问题、收藏夹和专栏", "description": "Settings: heading above the options for pages that contain many items" },
+  "linkTimeout": { "message": "页面加载超时，没有保存。刷新这个页面再导出", "description": "Toolbar button tooltip after a linked page took too long to load" }
 }

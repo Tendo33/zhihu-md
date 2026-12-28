@@ -1,0 +1,325 @@
+/*
+ * The look every to-Markdown page shares: colours, type and the handful of controls.
+ * Source of truth: to-md-mcp/shared/ (npm run sync:shared).
+ *
+ * One accent per extension, set by <html data-brand>. Everything else is ink on paper: groups are separated
+ * by space and a hairline, never by a box inside a box.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --serif: Charter, "Iowan Old Style", "Source Serif 4", Cambria, Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* 12 facts, 13 controls, 15 emphasis, 19 the note, 26 a page */
+  --t-s: 12px;
+  --t-m: 13px;
+  --t-l: 15px;
+  --t-xl: 19px;
+  --t-2xl: 26px;
+
+  --r-s: 6px;
+  --r: 10px;
+
+  --quick: 120ms;
+  --move: 240ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --paper: #ffffff;
+  --desk: #f7f7f6;
+  --ink: #1d1d1f;
+  --ink-2: #5a5a60;
+  --line: rgb(29 29 31 / 11%);
+  --control-line: #85858c;
+  --fill: rgb(29 29 31 / 5.5%);
+  --fill-hover: rgb(29 29 31 / 9.5%);
+
+  --good: #17703d;
+  --good-soft: #ecf6ef;
+  --warn: #8a5000;
+  --warn-soft: #fbf3e6;
+  --bad: #b3261e;
+  --bad-soft: #fcefed;
+
+  --brand: #b31b1b;
+  --brand-hover: #981616;
+  --brand-ink: #a51818;
+  --brand-soft: #f8e9e7;
+  --seg-on: #ffffff;
+  --title-font: var(--serif);
+}
+[data-brand="zhihu"] {
+  --brand: #1562d6;
+  --brand-hover: #1053b8;
+  --brand-ink: #1259c4;
+  --brand-soft: #e7effb;
+  --title-font: var(--font);
+}
+[data-brand="journal"] {
+  --brand: #0f6b60;
+  --brand-hover: #0b574e;
+  --brand-ink: #0f665c;
+  --brand-soft: #e3f1ee;
+}
+/* The same dark values twice: chosen in Settings, or followed from the system (light-dark() needs Chrome 123) */
+[data-theme="dark"] {
+  --paper: #1b1b1d;
+  --desk: #141416;
+  --ink: #ececee;
+  --ink-2: #ababb2;
+  --line: rgb(255 255 255 / 13%);
+  --control-line: #7f7f88;
+  --fill: rgb(255 255 255 / 8%);
+  --fill-hover: rgb(255 255 255 / 13%);
+  --good: #6fcf97;
+  --good-soft: #1a2b21;
+  --warn: #eab866;
+  --warn-soft: #302616;
+  --bad: #ff9a90;
+  --bad-soft: #36201e;
+  --brand: #c43a34;
+  --brand-hover: #d04a43;
+  --brand-ink: #ff948c;
+  --brand-soft: #3a2321;
+  --seg-on: #46464c;
+}
+[data-theme="dark"][data-brand="zhihu"] {
+  --brand: #2f6fdb;
+  --brand-hover: #3f7ce3;
+  --brand-ink: #8bb6ff;
+  --brand-soft: #1f2c42;
+}
+[data-theme="dark"][data-brand="journal"] {
+  --brand: #18796d;
+  --brand-hover: #1f877a;
+  --brand-ink: #6fd0c1;
+  --brand-soft: #1a312d;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --paper: #1b1b1d;
+    --desk: #141416;
+    --ink: #ececee;
+    --ink-2: #ababb2;
+    --line: rgb(255 255 255 / 13%);
+    --control-line: #7f7f88;
+    --fill: rgb(255 255 255 / 8%);
+    --fill-hover: rgb(255 255 255 / 13%);
+    --good: #6fcf97;
+    --good-soft: #1a2b21;
+    --warn: #eab866;
+    --warn-soft: #302616;
+    --bad: #ff9a90;
+    --bad-soft: #36201e;
+    --brand: #c43a34;
+    --brand-hover: #d04a43;
+    --brand-ink: #ff948c;
+    --brand-soft: #3a2321;
+    --seg-on: #46464c;
+  }
+  :root:not([data-theme])[data-brand="zhihu"] {
+    --brand: #2f6fdb;
+    --brand-hover: #3f7ce3;
+    --brand-ink: #8bb6ff;
+    --brand-soft: #1f2c42;
+  }
+  :root:not([data-theme])[data-brand="journal"] {
+    --brand: #18796d;
+    --brand-hover: #1f877a;
+    --brand-ink: #6fd0c1;
+    --brand-soft: #1a312d;
+  }
+}
+[data-theme="light"] { color-scheme: light; }
+[data-theme="dark"] { color-scheme: dark; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: var(--t-m)/1.5 var(--font);
+}
+:lang(zh) body, body:lang(zh) { line-height: 1.6; }
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+p { text-wrap: pretty; }
+button, input, textarea, select { font: inherit; color: inherit; letter-spacing: inherit; }
+button { margin: 0; border: 0; background: none; padding: 0; cursor: pointer; }
+a { color: var(--brand-ink); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+img, svg { display: block; flex: none; }
+[hidden], .hidden { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--brand-ink); outline-offset: 2px; }
+::selection { background: var(--brand-soft); }
+
+/* ---------- buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid transparent; /* visible in forced colours */
+  border-radius: var(--r);
+  background: var(--fill);
+  font-weight: 500;
+  line-height: 1.35;
+  text-decoration: none;
+  color: var(--ink);
+}
+.btn:hover { background: var(--fill-hover); }
+.btn-main { background: var(--brand); color: #fff; }
+.btn-main:hover { background: var(--brand-hover); }
+.btn-small { min-height: 30px; padding: 3px 11px; border-radius: 8px; }
+.btn[disabled], .btn[aria-disabled="true"] { background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-2); cursor: default; } /* only an outline: nothing to press */
+
+/* an action that is only words */
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 24px;
+  min-height: 26px;
+  border-radius: var(--r-s);
+  color: var(--brand-ink);
+  font-weight: 500;
+  line-height: 1.35;
+  text-decoration: none;
+}
+.link:hover { text-decoration: underline; }
+.link-quiet { color: var(--ink-2); font-weight: 400; }
+.link-quiet:hover { color: var(--ink); }
+.link[disabled], .link[aria-disabled="true"] { color: var(--ink-2); opacity: 0.6; cursor: default; text-decoration: none; }
+
+.icon-btn { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: var(--ink-2); }
+.icon-btn:hover { background: var(--fill); color: var(--ink); }
+
+/* ---------- choices ---------- */
+.check { display: inline-flex; align-items: center; gap: 8px; min-height: 30px; cursor: pointer; }
+input[type="checkbox"]:not([role="switch"]) {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1.5px solid var(--control-line);
+  border-radius: 4px;
+  background: var(--paper);
+  cursor: pointer;
+}
+input[type="checkbox"]:not([role="switch"])::after {
+  content: "";
+  width: 9px;
+  height: 5px;
+  margin-top: -2px;
+  border: solid #fff;
+  border-width: 0 0 2px 2px;
+  rotate: -45deg;
+  scale: 0;
+}
+input[type="checkbox"]:not([role="switch"]):is(:checked, :indeterminate) { border-color: var(--brand); background: var(--brand); }
+input[type="checkbox"]:not([role="switch"]):checked::after { scale: 1; }
+input[type="checkbox"]:not([role="switch"]):indeterminate::after { width: 8px; height: 0; margin: 0; border-width: 0 0 2px; rotate: 0deg; scale: 1; }
+input[type="checkbox"]:disabled { opacity: 0.45; cursor: default; }
+
+input[role="switch"] {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 40px;
+  height: 24px;
+  margin: 0;
+  border: 1px solid var(--control-line);
+  border-radius: 12px;
+  background: var(--fill);
+  cursor: pointer;
+}
+input[role="switch"]::before { content: ""; position: absolute; inset: -4px; }
+input[role="switch"]::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--control-line);
+}
+input[role="switch"]:checked { border-color: var(--brand); background: var(--brand); }
+input[role="switch"]:checked::after { background: #fff; translate: 16px 0; }
+
+/* ---------- typing ---------- */
+.field {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 11px;
+  border: 1px solid var(--control-line);
+  border-radius: var(--r);
+  background: var(--paper);
+  line-height: 1.5;
+}
+.field::placeholder { color: var(--ink-2); opacity: 0.85; }
+.field:focus-visible { outline-offset: -1px; border-color: transparent; }
+.field:disabled { opacity: 0.55; }
+textarea.field { resize: vertical; }
+input[type="number"] { appearance: textfield; font-variant-numeric: tabular-nums; }
+input[type="number"]::-webkit-inner-spin-button { display: none; }
+
+/* one of a few */
+.seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--r); background: var(--fill); }
+.seg button, .seg label { min-height: 28px; padding: 3px 12px; border-radius: 7px; color: var(--ink-2); font-weight: 500; line-height: 22px; white-space: nowrap; }
+.seg :is(button, label):hover { color: var(--ink); }
+.seg :is([aria-checked="true"], [aria-pressed="true"], .is-active) { background: var(--seg-on); color: var(--ink); }
+
+/* ---------- telling ---------- */
+.say { display: block; }
+.say b { display: block; font-size: var(--t-l); font-weight: 600; line-height: 1.4; }
+.say p { overflow-wrap: anywhere; }
+.say, .say b { color: var(--ink); }
+.is-good b, .good { color: var(--good); }
+.is-warn b, .warn { color: var(--warn); }
+.is-bad b, .bad { color: var(--bad); }
+
+kbd { font: 500 var(--t-s)/1.4 var(--font); letter-spacing: 0.02em; }
+code, .code { font-family: var(--mono); font-size: 0.94em; }
+
+.spinner { width: 16px; height: 16px; flex: none; border: 2px solid currentcolor; border-right-color: transparent; border-radius: 50%; }
+
+dialog.ask {
+  width: min(320px, calc(100vw - 40px));
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+}
+dialog.ask::backdrop { background: rgb(0 0 0 / 38%); }
+dialog.ask h2 { font-size: var(--t-l); line-height: 1.45; }
+dialog.ask p { margin-top: 6px; color: var(--ink-2); }
+dialog.ask .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+
+/* ---------- motion: only to say that something changed ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .btn, .link, .icon-btn, .seg button, input[type="checkbox"] { transition: background-color var(--quick), color var(--quick), border-color var(--quick); }
+  input[role="switch"]::after { transition: translate var(--move) var(--ease), background-color var(--quick); }
+  input[type="checkbox"]:not([role="switch"])::after { transition: scale var(--quick) var(--ease); }
+  .btn:not([disabled], [aria-disabled="true"]):active { scale: 0.985; }
+  .spinner { animation: turn 0.8s linear infinite; }
+}
+@keyframes turn { to { rotate: 1turn; } }
+
+@media (forced-colors: active) {
+  .btn, .field, .seg :is([aria-checked="true"], .is-active) { border: 1px solid ButtonText; }
+  input[type="checkbox"]:checked, input[type="checkbox"]:indeterminate { forced-color-adjust: none; }
+}
+@media (max-width: 640px) {
+  .field { font-size: 16px; } /* iOS zooms into anything smaller */
+}

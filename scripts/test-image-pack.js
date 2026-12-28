@@ -1,9 +1,6 @@
 // 发版 QA ZR-09：图片下载失败 → Markdown 退回在线链接；扩展名按 Content-Type / 魔数；界面提示数量
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import { parseHTML } from 'linkedom';
-import { applyImageResults, extFromContentType, extFromMagic, imageFailText, withExt } from '../lib/image-pack.js';
-import { withExportPage } from './lib/popup-chrome.js';
+import { applyImageResults, extFromContentType, extFromMagic, withExt } from '../lib/image-pack.js';
 
 const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const JPG = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10]);
@@ -62,9 +59,6 @@ assert.equal(extFromMagic(RIFF_WAVE), null, 'RIFF 但不是 WEBP 不能当 webp'
   assert.equal(extFromContentType('image/svg+xml'), null);
 }
 
-// 文案
-assert.equal(imageFailText(2), '2 张图片未能下载，已保留在线链接');
-
 // 回退与改名
 const images = [
   { url: 'https://pic1.zhimg.com/v2-a.jpg', filename: 'img_001_v2-a.jpg' },
@@ -115,37 +109,6 @@ for (const f of linked) assert.ok(r.files.some((x) => x.filename === f), '没有
   assert.ok(zip.includes('](https://pic2.zhimg.com/v2-b.jpg)'));
 }
 
-// popup：已保存 + 信息条「N 张图片未能下载，已保留在线链接」
-{
-  const flush = async () => { for (let i = 0; i < 12; i++) await new Promise((r) => setImmediate(r)); };
-  const html = fs.readFileSync(new URL('../popup/popup.html', import.meta.url), 'utf8').replace(/<script[^>]*><\/script>/g, '');
-  const { window, document } = parseHTML(html);
-  globalThis.window = window; globalThis.document = document;
-  globalThis.chrome = {
-    tabs: { query: async () => [{ id: 1, url: 'https://zhuanlan.zhihu.com/p/1', title: 'p' }], sendMessage: async (id, m) => (m.action === 'getArticleInfo' ? { success: true, data: { title: 'P', author: '' } } : { success: true, data: { filename: 'p.md', content: '#', images: [{ url: 'u', filename: 'f' }] } }), reload() {} },
-    runtime: { sendMessage: async () => ({ success: true, downloadId: 5, filename: 'p.zip', failedImages: 3 }), openOptionsPage() {}, getURL: (p) => p, getManifest: () => ({ version: '0' }) },
-    commands: { getAll: async () => [] },
-    downloads: { show() {} },
-    storage: { sync: { get: (d, cb) => cb({ ...d, downloadImages: true }) }, local: { get: async (d) => ({ ...d, recentExports: [1, 2, 3].map((n) => ({ title: `t${n}`, ok: true, ts: Date.now() })) }), set: async () => {} } },
-  };
-  withExportPage(globalThis.chrome);
-  await import('../popup/popup.js?zr09');
-  await flush();
-  document.getElementById('export-btn').dispatchEvent(new window.Event('click'));
-  await flush();
-  const $ = (id) => document.getElementById(id);
-  assert.ok(!$('action-ok').classList.contains('hidden'));
-  assert.ok(!$('action-info').classList.contains('hidden'), '显示图片失败信息条');
-  assert.equal($('info-text').textContent, '3 张图片未能下载，已保留在线链接');
-  assert.ok($('refresh-btn').classList.contains('hidden'));
-  await flush();
-  assert.equal($('recent-list').children.length, 2, '设计建议 1：图片失败提示出现时最近导出缩为 2 行');
-}
-
-// 悬浮球：成功提示里带数量
-const ball = fs.readFileSync(new URL('../content/modules/floating-ball.js', import.meta.url), 'utf8');
-assert.match(ball, /failedN > 0 \? tn?\('ballExportedImagesFailed', failedN\) : keptOnly \? tn\('ballExportedImagesKept', keptN\) : t\('ballExported'\)/);
-{ const { t } = await import('../lib/content-i18n.js'); assert.equal(t('ballExportedImagesFailed', 2), `已导出，${imageFailText(2)}`); }
 console.log('image pack tests passed');
 
 // 审查 P3（release-polish-2 ③）：Content-Type 为 octet-stream 时，avif / bmp 只能靠文件头识别

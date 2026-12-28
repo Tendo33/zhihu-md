@@ -11,7 +11,7 @@ import { HotExporter } from './modules/exporters/hot.js';
 import { PinExporter } from './modules/exporters/pin.js';
 import { CollectionExporter } from './modules/exporters/collection.js';
 import { FloatingBall } from './modules/floating-ball.js';
-import { loadLocale } from '../lib/locale.js';
+import { loadLocale, uiLanguage } from '../lib/locale.js';
 import { PageDetector } from './modules/detector.js';
 
 const Logger = createLogger('[Zhihu-MD Content]');
@@ -24,7 +24,7 @@ if (window.__zhihuMdInjected) {
   window.__zhihuMdInjected = true;
 
   // 选过界面语言时，先读到对应的文字再画悬浮球（悬浮球本来就晚 500 毫秒出现）
-  loadLocale();
+  loadLocale({ onChange: () => FloatingBall.ui?.setLang(uiLanguage()) });
 
   const scheduleFloatingBallInit = createInitScheduler({
     init: () => FloatingBall.init(),
@@ -88,16 +88,17 @@ if (window.__zhihuMdInjected) {
         sendResponse({ success: false, reason: 'unsupported' });
         return true;
       }
-      FloatingBall.exportFromCommand();
+      FloatingBall.save();
       sendResponse({ success: true });
     } else if (message.action === 'contextCopy' || message.action === 'copySelection') {
       // Round 3 C-3：右键菜单
       if (message.action === 'copySelection') FloatingBall.copySelection();
-      else if (PageDetector.isValidArticlePage()) FloatingBall.copyFromCommand();
+      else if (PageDetector.isValidArticlePage()) FloatingBall.copyPage();
       else { sendResponse({ success: false, reason: 'unsupported' }); return true; }
       sendResponse({ success: true });
     } else if (message.action === 'routeChanged') {
       Logger.info('路由改变，重新检查悬浮球状态...');
+      FloatingBall.ui?.leavePage();
       scheduleFloatingBallInit(800);
     } else {
       Logger.warn('未知的消息类型:', message.action);
@@ -109,27 +110,16 @@ if (window.__zhihuMdInjected) {
   if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged) {
     chrome.storage.onChanged.addListener((changes, namespace) => {
       if (namespace === 'sync' && changes.showFloatingBall) {
-        if (changes.showFloatingBall.newValue) {
-          FloatingBall.init();
-        } else {
-          FloatingBall.remove();
-        }
+        FloatingBall.setWanted(changes.showFloatingBall.newValue !== false);
       }
     });
   }
 
-  // The button is a direct child of document.body. Watching the whole subtree
-  // wakes this callback on every feed mutation, which only matters when the
-  // button itself has been removed.
+  // 单页应用换了内容、而没有等到路由通知时的补救
   const observer = new MutationObserver(() => {
-    if (PageDetector.isValidArticlePage() && !FloatingBall.getBallElement()) {
-      scheduleFloatingBallInit(800);
-    }
+    if (chrome.runtime?.id && PageDetector.isValidArticlePage() && !FloatingBall.ui?.host.isConnected) scheduleFloatingBallInit(800);
   });
-
-  if (document.body) {
-    observer.observe(document.body, { childList: true });
-  }
+  if (document.body) observer.observe(document.body, { childList: true });
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => scheduleFloatingBallInit(500));

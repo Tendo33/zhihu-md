@@ -1,6 +1,6 @@
 /**
- * Floating Ball Module
- * Handles the floating export button UI and interactions
+ * 知乎页面上的悬浮球：点一下导出，右键复制，可以拖动。
+ * 按钮和结果卡片的样子、拖动、贴边都在共用的 lib/page-ui.js；这里只管导出什么、说什么。
  */
 
 import { ArticleExporter } from './exporters/article.js';
@@ -12,415 +12,155 @@ import { CollectionExporter } from './exporters/collection.js';
 import { PageDetector } from './detector.js';
 import { copyText, copyTextLater } from '../../lib/clipboard.js';
 import { selectionToMarkdown } from './selection-md.js';
-import { floatingBallDrag } from './floating-ball-drag.js';
-import { applyBallA11y, idleAriaLabel } from './ball-a11y.js';
 import { t, tn } from '../../lib/content-i18n.js';
-import { ballFailureText, ballImageSrExtra, ballKeptSrExtra } from '../../lib/ball-text.js';
+import { ballFailureText, ballImageText } from '../../lib/ball-text.js';
 import { uiLanguage } from '../../lib/locale.js';
+import { mountPageButton, pageText } from '../../lib/page-ui.js';
 import { isSavePending, saveText } from '../../lib/save-panel.js';
-import { span, svgIcon } from '../../lib/safe-dom.js';
-import { placeTooltip } from './tooltip-layout.js';
-
-// 悬浮球上面向用户的文字都走 _locales（chrome.i18n），见 lib/content-i18n.js / lib/ball-text.js
-const idleLabel = () => t('ballTooltipIdle');
-
-/** 空闲提示拆成两个不换行短语，空格在 span 外：窄屏只在「·」后折行（R12）。用 createElement/textContent 构建。 */
-export function idleTooltipNodes() {
-  return [span('nw', t('ballTooltipIdlePart1')), ' ', span('nw', t('ballTooltipIdlePart2'))];
-}
-
-// 状态文字里不能从中间折开的短语（设计复核 e2fa5da：320 下成功提示曾折成 “couldn't be / downloaded”）
-export const NOWRAP_PHRASES = ["couldn't be downloaded"];
-
-/** 把状态文字切成文本节点和 .nw 不换行段（createElement，不用 innerHTML） */
-export function messageNodes(message) {
-  const out = [];
-  let rest = String(message);
-  for (;;) {
-    const hits = NOWRAP_PHRASES.map((p) => [rest.indexOf(p), p]).filter(([i]) => i >= 0).sort((a, b) => a[0] - b[0]);
-    if (!hits.length) break;
-    const [i, p] = hits[0];
-    if (i > 0) out.push(rest.slice(0, i));
-    out.push(span('nw', p));
-    rest = rest.slice(i + p.length);
-  }
-  if (rest) out.push(rest);
-  return out;
-}
-
-/** 写入提示：空闲文案用分段结构，其余状态文字按不换行短语切段 */
-export function setTooltipText(tip, message) {
-  if (!tip) return;
-  if (message === idleLabel()) tip.replaceChildren(...idleTooltipNodes());
-  else tip.replaceChildren(...messageNodes(message));
-}
-
-// Z3-2：导出中保留 M↓ 字形，靠外圈进度环表示；成功/失败换成勾/叹号
-export const BALL_FACE = {
-  idle: () => span('glyph', 'M↓', { 'aria-hidden': 'true' }),
-  loading: () => span('glyph', 'M↓', { 'aria-hidden': 'true' }),
-  success: () => svgIcon('check', 'icon'),
-  error: () => svgIcon('alert', 'icon'),
-  warning: () => svgIcon('warn', 'icon'),
-};
+import { sentence } from '../../lib/ui-dom.js';
 
 export const BALL_HOST_ID = 'zhihu-md-ball-host';
+/** 要一页页往下取的页面：等得久，先说在加载内容 */
+const LONG_PAGES = ['question', 'home', 'follow', 'collection', 'column-list'];
+/** 没存成但不是故障：没有新内容、用户自己停的、还在等选位置 */
+const CALM = ['no_new_items', 'paused', 'download_pending'];
 
 export const FloatingBall = {
-  ...floatingBallDrag,
-  ball: null,
-  host: null,
-  shadowRoot: null,
-  _themeObserver: null,
-  checkHasMoved: null,
-  busy: false,
-  /** 正在导出的球；用户关掉悬浮球时是没挂到页面的那一个 */
-  exporting: null,
-  operation: 0,
+  ui: null,
+  /** 用户在设置或球上选的；关掉以后只剩结果卡片，快捷键和右键菜单仍然有反馈 */
+  wanted: true,
+  /** 正在经后台保存；复制不走后台，不会等保存窗口 */
+  exporting: false,
 
-  syncHostTheme(host) {
-    if (!host) return;
-    const theme = document.documentElement?.getAttribute('data-theme');
-    if (theme) host.setAttribute('data-theme', theme);
-    else host.removeAttribute('data-theme');
+  mount() {
+    const lang = uiLanguage();
+    if (this.ui?.host.isConnected) return this.ui;
+    this.ui?.remove();
+    this.ui = mountPageButton({
+      id: BALL_HOST_ID,
+      brand: 'zhihu',
+      lang,
+      onSave: () => this.save(),
+      onCopy: () => this.copyPage(),
+      onHide: () => chrome.storage.sync.set({ showFloatingBall: false }),
+      onShow: () => chrome.storage.sync.set({ showFloatingBall: true }),
+      place: {
+        load: async () => (await chrome.storage.local.get('floatingBallPosition')).floatingBallPosition,
+        save: (floatingBallPosition) => chrome.storage.local.set({ floatingBallPosition }),
+      },
+    });
+    this.ui.setHidden(!this.wanted);
+    return this.ui;
   },
 
-  ensureBallRoot() {
-    let host = document.getElementById(BALL_HOST_ID);
-    if (!host) {
-      host = document.createElement('div');
-      host.id = BALL_HOST_ID;
-      document.body.appendChild(host);
-    }
-    const root = host.shadowRoot || (typeof host.attachShadow === 'function' ? host.attachShadow({ mode: 'open' }) : host);
-    if (!root.querySelector('#zhihu-md-ball-style')) {
-      const style = document.createElement('style');
-      style.id = 'zhihu-md-ball-style';
-      style.textContent = typeof __ZHIHU_MD_CONTENT_CSS__ === 'string' ? __ZHIHU_MD_CONTENT_CSS__ : '';
-      root.appendChild(style);
-    }
-    this.syncHostTheme(host);
-    if (!this._themeObserver && typeof MutationObserver === 'function' && document.documentElement) {
-      this._themeObserver = new MutationObserver(() => this.syncHostTheme(host));
-      this._themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    }
-    this.host = host;
-    this.shadowRoot = root;
-    return root;
+  /** 设置里开关了悬浮球 */
+  setWanted(on) {
+    this.wanted = on;
+    if (on) this.init(); else this.ui?.setHidden(true);
   },
 
-  getBallElement() {
-    const host = document.getElementById(BALL_HOST_ID);
-    const root = host?.shadowRoot || host;
-    return root?.querySelector('#zhihu-md-floating-ball') || document.getElementById('zhihu-md-floating-ball');
+  working(title) {
+    this.mount().show({ tone: 'working', title });
   },
-
-  createDetachedBall() {
-    const ball = document.createElement('button');
-    ball.id = 'zhihu-md-floating-ball';
-    ball.type = 'button';
-    ball.setAttribute('aria-label', idleAriaLabel());
-    ball.append(
-      span('ring', null, { 'aria-hidden': 'true' }),
-      span('face'),
-      span('tooltip', null, { 'aria-hidden': 'true' }),
-    );
-    ball.querySelector('.face').append(BALL_FACE.idle());
-    setTooltipText(ball.querySelector('.tooltip'), idleLabel());
-    return ball;
+  succeeded(title, text = '', more = '') {
+    this.mount().show({ tone: 'good', title, text, more });
   },
-
-  /**
-   * Create floating ball DOM element inside open Shadow DOM
-   * @returns {HTMLElement}
-   */
-  createFloatingBall() {
-    const root = this.ensureBallRoot();
-    const existing = root.querySelector('#zhihu-md-floating-ball');
-    if (existing) return existing;
-
-    const ball = this.createDetachedBall();
-    root.appendChild(ball);
-    return ball;
-  },
-
-  /**
-   * Update ball state (loading, success, error)
-   * @param {HTMLElement} ball 
-   * @param {string} state 
-   */
-  updateBallState(ball, state) {
-    ball.classList.remove('loading', 'success', 'error', 'warning');
-
-    if (state === 'loading' || state === 'success' || state === 'error' || state === 'warning') ball.classList.add(state);
-    const face = ball.querySelector('.face');
-    if (face) face.replaceChildren((BALL_FACE[state] || BALL_FACE.idle)());
-  },
-
-  /**
-   * Handle floating ball click export
-   * @param {HTMLElement} ball 
-   * @param {Function} checkHasMoved 
-   */
-  /** 按钮里的子元素对读屏是“展示性”的，播报区放在按钮外面 */
-  getLiveRegion() {
-    const root = this.ensureBallRoot();
-    let live = root.querySelector('#zhihu-md-live');
-    if (!live) {
-      live = document.createElement('div');
-      live.id = 'zhihu-md-live';
-      live.className = 'zhihu-md-live';
-      live.setAttribute('aria-live', 'polite');
-      root.appendChild(live);
-    }
-    return live;
-  },
-
-  /** 提示文字、读屏播报和 aria-label 一起更新 */
-  setMessage(ball, message, state, srExtra = '', srSep = t('ballSep')) {
-    setTooltipText(ball.querySelector('.tooltip'), message);
-    const spoken = srExtra ? `${message}${srSep}${srExtra}` : message;
-    const live = this.getLiveRegion();
-    if (live) {
-      live.setAttribute('role', state === 'error' ? 'alert' : 'status');
-      live.setAttribute('aria-live', state === 'error' ? 'assertive' : 'polite');
-      live.textContent = state === 'normal' ? '' : spoken;
-    }
-    const current = state || (ball.classList.contains('loading') ? 'loading' : 'normal');
-    applyBallA11y(ball, current, spoken);
-    placeTooltip(ball);
-  },
-
-  finishBall(ball, generation, state, message, srExtra = '', srSep = t('ballSep')) {
-    if (generation !== this.operation) return;
-    this.busy = false;
-    this.updateBallState(ball, state);
-    this.setMessage(ball, message, state, srExtra, srSep);
-    // 成功提示短暂停留；失败原因一直显示，直到下一次操作（Round 2：错误持续可见）
-    if (state === 'success') {
-      setTimeout(() => this.finishBall(ball, generation, 'normal', idleLabel()), 4000);
-    }
+  failed(error, action, retry) {
+    const { title, hint } = sentence(ballFailureText(error, action));
+    const reason = error?.reason;
+    const calm = CALM.includes(reason);
+    this.mount().show({
+      tone: isSavePending(reason) ? 'info' : calm ? 'warn' : 'bad', title, text: hint, stay: true,
+      actions: retry && !calm && reason !== 'needs_refresh' ? [{ label: pageText(uiLanguage()).retry, run: retry }] : [],
+    });
   },
 
   /** 后台在等用户选保存位置；弹窗发起的导出不在球上显示 */
   showSaving() {
-    if (this.exporting) this.setMessage(this.exporting, saveText(uiLanguage())('saving_progress'));
+    if (this.exporting) this.working(saveText(uiLanguage())('saving_progress'));
   },
 
-  async handleBallClick(ball, checkHasMoved) {
-    if (this.busy) return;
-    if (checkHasMoved && checkHasMoved()) {
-      return;
-    }
-
-    this.busy = true;
-    const generation = ++this.operation;
-    this.updateBallState(ball, 'loading');
-
-    const pageType = PageDetector.detectPageType();
-    if (pageType === 'question' || pageType === 'home' || pageType === 'follow' || pageType === 'collection' || pageType === 'column-list') {
-      this.setMessage(ball, t('ballLoadingContent'));
-    } else if (pageType === 'hot') {
-      this.setMessage(ball, t('ballExportingHot'));
-    } else {
-      this.setMessage(ball, t('ballExporting'));
-    }
-
+  /** 点球、快捷键：后台回头向本页取内容再保存；设了笔记文件夹就存进去，否则下载 */
+  async save() {
+    if (this.mount().busy) return;
+    const page = PageDetector.detectPageType();
+    this.working(t(page === 'hot' ? 'ballExportingHot' : LONG_PAGES.includes(page) ? 'ballLoadingContent' : 'ballExporting'));
+    this.exporting = true;
     try {
-      // 后台回头向本页取内容，再保存；设了笔记文件夹就存进去，否则下载
-      this.exporting = ball;
-      const res = await chrome.runtime.sendMessage({ action: 'exportPage' }).finally(() => { this.exporting = null; });
+      const res = await chrome.runtime.sendMessage({ action: 'exportPage' });
       if (!res?.success) throw Object.assign(new Error(res?.error || ''), { reason: res?.code, cause: res?.reason, done: res?.done, folder: res?.folder });
-      const { partial, truncated } = res;
-      const failedN = res.failedImages || 0;
-      const keptN = res.keptImages || 0;
+      const { partial, truncated, filename = '', failedImages = 0, keptImages = 0 } = res;
+      const images = ballImageText(failedImages, keptImages);
       if (partial) {
-        // 发版 QA ZR-02 / 设计 M1：文件已保存但不完整 → 警告态（琥珀色三角，持续显示，polite 播报）
-        // QA P2Z-02：tooltip 不变，读屏末尾补上图片失败数和保留数（与弹窗琥珀提示的图片行一致）
         const { exported, total } = partial;
-        this.finishBall(ball, generation, 'warning', t('ballPartial', exported, total, total - exported), ballImageSrExtra(failedN, keptN), t('ballPartialSep'));
-      } else if (truncated) {
-        // 到了「最多导出条数」/ 信息流超时：文件已保存但没取完，球上说明导出了多少（与弹窗一致）
-        this.finishBall(ball, generation, 'success', tn('ballTruncated', truncated.exported), ballKeptSrExtra(failedN, keptN));
+        const { title, hint } = sentence(t('ballPartial', exported, total, total - exported));
+        this.ui.show({ tone: 'warn', title, text: hint, more: [filename, images].filter(Boolean).join(' · '), stay: true });
       } else {
-        // 发版 QA ZR-09：部分图片没存下来时，成功提示里带上数量
-        // QA e2fa5da P4（Z85-02）：只有 kept 时 tooltip 也带上张数，不再只显示「已导出」
-        const keptOnly = failedN === 0 && keptN > 0;
-        const message = failedN > 0 ? tn('ballExportedImagesFailed', failedN) : keptOnly ? tn('ballExportedImagesKept', keptN) : t('ballExported');
-        const srExtra = keptOnly ? t('ballImagesKeptReason') : ballKeptSrExtra(failedN, keptN);
-        this.finishBall(ball, generation, 'success', message, srExtra, keptOnly ? t('ballReasonSep') : undefined);
+        this.succeeded(truncated ? tn('ballTruncated', truncated.exported) : t('ballExported'), filename, images);
       }
     } catch (error) {
-      // 「只导新增」没有新内容不是故障：警告态，不是红色错误
-      const text = ballFailureText(error, 'export');
-      const waiting = isSavePending(error?.reason);
-      this.finishBall(ball, generation, waiting || ['no_new_items', 'paused'].includes(error?.reason) ? 'warning' : 'error', text);
-      if (waiting && generation === this.operation) ball.setAttribute('aria-label', text); // 警告态的读屏名称会叫人重新导出
+      this.failed(error, 'export', () => this.save());
+    } finally {
+      this.exporting = false;
     }
   },
 
-  /**
-   * Round 3：快捷键 / 右键菜单触发导出。有悬浮球就在球上反馈；用户关掉了悬浮球时，
-   * 用一个不挂到页面的球元素跑同一流程，结果仍经 live region 播报。
-   */
-  exportFromCommand() {
-    const ball = this.getBallElement() || this.createDetachedBall();
-    return this.handleBallClick(ball);
-  },
-
-  /** Round 3 C-3：右键菜单「复制本页为 Markdown」 */
-  copyFromCommand() {
-    const ball = this.getBallElement() || this.createDetachedBall();
-    return this.copyMarkdown(ball);
-  },
-
-  /** Round 3 C-3：右键菜单「复制选中内容为 Markdown」，结果在悬浮球上反馈 */
-  copySelection(selection = window.getSelection()) {
-    const ball = this.getBallElement() || this.createDetachedBall();
-    const generation = ++this.operation;
-    const md = selectionToMarkdown(selection);
-    if (!md) {
-      this.finishBall(ball, generation, 'error', t('ballNoSelection'));
-      return Promise.resolve(false);
-    }
-    return copyText(md).then(() => {
-      this.finishBall(ball, generation, 'success', t('ballCopiedSelection'));
-      return true;
-    }).catch((error) => {
-      this.finishBall(ball, generation, 'error', ballFailureText(error, 'copy'));
-      return false;
-    });
-  },
-
-  copyMarkdown(ball) {
-    if (this.busy) return;
-    this.busy = true;
-    const generation = ++this.operation;
-    this.updateBallState(ball, 'loading');
-    this.setMessage(ball, t('ballCopying'));
+  /** 右键球、右键菜单：复制整页 */
+  copyPage() {
+    if (this.mount().busy) return undefined;
+    this.working(t('ballCopying'));
     const pending = copyTextLater(async () => {
-      const pageType = PageDetector.detectPageType();
+      const page = PageDetector.detectPageType();
       let result;
-      if (pageType === 'question') result = await QuestionExporter.exportMultipleAnswers();
-      else if (pageType === 'pin') result = await PinExporter.exportPin(false);
-      else if (pageType === 'collection' || pageType === 'column-list') result = await CollectionExporter.exportCollection(pageType);
-      else if (pageType === 'home' || pageType === 'follow') result = await FeedExporter.exportFeedItems(pageType);
-      else if (pageType === 'hot') result = await HotExporter.exportHotList();
+      if (page === 'question') result = await QuestionExporter.exportMultipleAnswers();
+      else if (page === 'pin') result = await PinExporter.exportPin(false);
+      else if (page === 'collection' || page === 'column-list') result = await CollectionExporter.exportCollection(page);
+      else if (page === 'home' || page === 'follow') result = await FeedExporter.exportFeedItems(page);
+      else if (page === 'hot') result = await HotExporter.exportHotList();
       else result = await ArticleExporter.exportMarkdown(false);
-      if (!result || !result.success) {
-        const failure = new Error(result?.error || '复制失败');
-        failure.reason = result?.reason;
-        throw failure;
-      }
+      if (!result?.success) throw Object.assign(new Error(result?.error || '复制失败'), { reason: result?.reason });
       return result.data.content;
     });
-    pending.then(() => {
-      this.finishBall(ball, generation, 'success', t('ballCopied'));
-    }).catch((error) => {
+    return pending.then(() => this.succeeded(t('ballCopied')), (error) => {
       console.error('[Zhihu-MD] copy failed', error);
-      this.finishBall(ball, generation, 'error', ballFailureText(error, 'copy'));
+      this.failed(error, 'copy', () => this.copyPage());
     });
   },
 
-  /**
-   * Setup ball element with all event handlers
-   */
-  setupBallElement() {
-    if (this.busy && this.getBallElement()) return;
-    const existingBall = this.createFloatingBall();
-    const newBall = existingBall.cloneNode(true);
-    const checkHasMoved = this.initDrag(newBall);
-
-    newBall.addEventListener('click', (e) => {
-      e.stopPropagation();
-      this.handleBallClick(newBall, checkHasMoved);
-    });
-    newBall.addEventListener('contextmenu', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      this.copyMarkdown(newBall);
-    });
-
-    if (existingBall.parentNode) {
-      existingBall.parentNode.replaceChild(newBall, existingBall);
-    } else {
-      this.ensureBallRoot().appendChild(newBall);
+  /** 右键菜单：复制选中的部分 */
+  async copySelection(selection = window.getSelection()) {
+    const markdown = selectionToMarkdown(selection);
+    if (!markdown) {
+      const { title, hint } = sentence(t('ballNoSelection'));
+      this.mount().show({ tone: 'warn', title, text: hint });
+      return false;
     }
-    // QA e2fa5da P4：位置恢复写在页面上的这个球上（之前写在被替换掉的原球上），量得到真实尺寸再夹到视口内
-    this.restorePosition(newBall);
-
-    // R12：显示提示前按球的当前位置重新排版（拖动、吸边、窗口缩放后都成立）
-    const place = () => placeTooltip(newBall);
-    newBall.addEventListener('mouseenter', place);
-    newBall.addEventListener('focus', place);
-    // 拖动结束（含吸边）后下一帧再排，此时 .dragging 已去掉、提示可测量
-    const placeNextFrame = () => requestAnimationFrame(place);
-    newBall.addEventListener('mouseup', placeNextFrame);
-    newBall.addEventListener('touchend', placeNextFrame);
-    // 审查 P3：resize 监听挂在 window 上，重建或 remove() 时摘掉，避免对已移除的球继续排版
-    this.detachResize();
-    this._onResize = () => { this.clampToViewport(newBall); place(); };
-    window.addEventListener('resize', this._onResize);
-    place();
-
-    this.ball = newBall;
-    this.checkHasMoved = checkHasMoved;
+    try {
+      await copyText(markdown);
+      this.succeeded(t('ballCopiedSelection'));
+      return true;
+    } catch (error) {
+      this.failed(error, 'copy');
+      return false;
+    }
   },
 
-  /**
-   * Initialize floating ball
-   */
   init(attempt = 0) {
-    if (!PageDetector.isValidArticlePage()) {
+    clearTimeout(this._contentRetryTimer);
+    // 错误页、JSON 和安全验证页没有正文：等一等，仍然没有就不放
+    if (!PageDetector.isValidArticlePage() || !PageDetector.hasContent()) {
       this.remove();
+      if (PageDetector.isValidArticlePage() && attempt < 10) this._contentRetryTimer = setTimeout(() => this.init(attempt + 1), 1000);
       return;
     }
-
-    // Wait for real content; skip error, JSON and security-check pages
-    if (!PageDetector.hasContent()) {
-      this.remove();
-      clearTimeout(this._contentRetryTimer);
-      if (attempt < 10) {
-        this._contentRetryTimer = setTimeout(() => this.init(attempt + 1), 1000);
-      }
-      return;
-    }
-
-    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.sync) {
-      chrome.storage.sync.get({ showFloatingBall: true }, (items) => {
-        if (!items.showFloatingBall) {
-          this.remove();
-          return;
-        }
-        this.setupBallElement();
-      });
-    } else {
-      this.setupBallElement();
-    }
-  },
-
-  /**
-   * Remove floating ball
-   */
-  detachResize() {
-    if (this._onResize) window.removeEventListener('resize', this._onResize);
-    this._onResize = null;
+    chrome.storage.sync.get({ showFloatingBall: true }, ({ showFloatingBall }) => {
+      this.wanted = Boolean(showFloatingBall);
+      if (this.wanted) this.mount().setHidden(false); else this.ui?.setHidden(true);
+    });
   },
 
   remove() {
-    this.detachResize();
-    if (this._themeObserver) {
-      this._themeObserver.disconnect();
-      this._themeObserver = null;
-    }
-    const host = document.getElementById(BALL_HOST_ID);
-    if (host) host.remove();
-    const ball = document.getElementById('zhihu-md-floating-ball');
-    if (ball) ball.remove();
-    const live = document.getElementById('zhihu-md-live');
-    if (live) live.remove();
-    this.host = null;
-    this.shadowRoot = null;
-    this.ball = null;
-  }
+    this.ui?.remove();
+    this.ui = null;
+  },
 };

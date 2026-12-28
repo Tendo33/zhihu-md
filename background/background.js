@@ -171,4 +171,7 @@ chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   if (chrome.contextMenus) createMenus(chrome.contextMenus);
   if (reason === 'install') chrome.tabs.create({ url: chrome.runtime.getURL('welcome/welcome.html') });
 });
-chrome.runtime.onStartup?.addListener(prepareLanguage);
+chrome.runtime.onStartup?.addListener(async () => {
+  await prepareLanguage();
+  if (chrome.contextMenus) createMenus(chrome.contextMenus); // 快捷键可能改过
+});

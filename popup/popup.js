@@ -1,584 +1,188 @@
-/**
- * Popup v2（Round 3 C-2 / Z3-3）
- * 结构：顶栏 → 当前页卡片（状态徽标、标题、类型 · 作者、进度）→ 内联 alert → 主按钮整行 + 次按钮 → 最近导出 3 条 → 底栏（快捷键、版本）
- */
-
+/** 弹窗：知乎这边的事——认页面、向页面要正文、选条数、暂停和继续。界面和保存流程在共用的 popup-app.js */
 import { createLogger } from '../lib/logger.js';
+import { applyThemePreference, estimateMarkdownStats, formatTokenCount } from '../lib/export-options.js';
+import { ExportFailure } from '../lib/failure-text.js';
+import { uiLanguage } from '../lib/locale.js';
 import { checkUrlType } from '../lib/page-detector.js';
-import { describeFailure, ExportFailure } from '../lib/failure-text.js';
-import { createRecentList } from '../lib/recent-exports.js';
-import { uiLanguage as uiLang } from '../lib/locale.js';
-import { applyI18n, msg } from '../lib/page-i18n.js';
-import { bindDiagnostics } from '../lib/diagnostics.js';
-import { POPUP_I18N } from './i18n-map.js';
-import { failText, partialHint, partialText, truncatedText, imageFailText, imageFailedKeptText, imageKeptText, imagePartialLine } from './popup-text.js';
-import { unlockFolder } from '../lib/folder-store.js';
-import { watchJob } from '../lib/export-jobs.js';
-import { createBatch, itemsProgressText, pausedText } from './batch.js';
-import { isSavePending, needsSettings, saveButtonText, saveErrorText, saveText } from '../lib/save-panel.js';
-import { openPreview, previewText } from '../lib/preview-page.js';
-import { renderFooter, setFeedbackTone as applyFeedbackTone, setImageLine as applyImageLine, setSavedFilename as applySavedFilename, setStatusText, splitFeedback } from './popup-view.js';
-import { createQuickBar, SPLIT_CAPABLE_TYPES } from './quick-bar.js';
-import { createPopupCopyActions } from './copy-actions.js';
+import { msg } from '../lib/page-i18n.js';
+import { startPopup } from '../lib/popup-app.js';
+import { saveErrorText, saveText } from '../lib/save-panel.js';
+import { loadSyncSettings } from '../lib/settings.js';
+import { createLimitRow } from './limit-row.js';
+import { failure, imagesText, itemsProgressText, partialHint, partialText, pausedText, truncatedText } from './popup-text.js';
 
 const Logger = createLogger('[Zhihu-MD Popup]');
+const RETRY_DELAY_MS = 500;
 
-const $ = (id) => document.getElementById(id);
-const statusBadge = $('page-status');
-const statusText = statusBadge.querySelector('.status-text');
-const articleInfo = $('article-info');
-const articleTitle = $('article-title');
-const articleType = $('article-type');
-const articleAuthor = $('article-author');
-const authorWrap = $('article-author-wrap');
-const errorMessage = $('error-message');
-const actionFeedback = $('action-feedback');
-const actionOk = $('action-ok');
-const actionInfo = $('action-info');
-const progress = $('progress');
-const refreshBtn = $('refresh-btn');
-const openBtn = $('open-btn');
-const feedbackOpen = $('feedback-open'); // 设计复核 935b5b5：部分导出时「打开」放在琥珀提示里
-const exportBtn = $('export-btn');
-const copyBtn = $('copy-btn');
-const previewBtn = $('preview-btn');
-const PLAIN_TYPES = new Set(['pin', 'hot']); // 没有章节可挑
-const vaultBtn = $('vault-btn');
-const settingsBtn = $('settings-btn');
-const mcpPill = $('mcp-pill');
-const quickBar = $('quick-bar');
-const quickImagesBtn = $('quick-images');
-const quickCommentsBtn = $('quick-comments');
-const quickObsidianBtn = $('quick-obsidian');
-const quickSplitBtn = $('quick-split');
-const quickIncrementalBtn = $('quick-incremental');
-const exportLabel = exportBtn.querySelector('.label');
-const copyLabel = copyBtn.querySelector('.label');
-const vaultLabel = vaultBtn.querySelector('.label');
-const settingsLink = $('feedback-settings');
-
-// 文字走 _locales，取不到时回退中文（与 zh_CN/messages.json 一致）
-const PRIMARY = msg('popExport', '导出 Markdown');
-const COPY = msg('popCopy', '复制 Markdown');
-const TYPE_LABEL = {
-  column: [msg('popBadgeColumn', '知乎专栏'), msg('popLabelColumn', '专栏文章')],
-  answer: [msg('popBadgeAnswer', '知乎回答'), msg('popLabelAnswer', '回答')],
-  question: [msg('popBadgeQuestion', '知乎问题'), msg('popLabelQuestion', '问题')],
-  pin: [msg('popBadgePin', '知乎想法'), msg('popLabelPin', '想法')],
-  collection: [msg('popBadgeCollection', '知乎收藏'), msg('popLabelCollection', '收藏夹')],
-  'column-list': [msg('popBadgeColumnList', '专栏目录'), msg('popLabelColumnList', '文章列表')],
-  home: [msg('popBadgeHome', '知乎首页'), msg('popLabelHome', '首页推荐')],
-  follow: [msg('popBadgeFollow', '知乎关注'), msg('popLabelFollow', '关注动态')],
-  hot: [msg('popBadgeHot', '知乎热榜'), msg('popLabelHot', '热榜')],
+const LABELS = {
+  column: ['popLabelColumn', '专栏文章'],
+  answer: ['popLabelAnswer', '回答'],
+  question: ['popLabelQuestion', '问题'],
+  pin: ['popLabelPin', '想法'],
+  collection: ['popLabelCollection', '收藏夹'],
+  'column-list': ['popLabelColumnList', '文章列表'],
+  home: ['popLabelHome', '首页推荐'],
+  follow: ['popLabelFollow', '关注动态'],
+  hot: ['popLabelHot', '热榜'],
 };
-let pageBadge = msg('popBadgePage', '知乎页面');
-let currentPageType = null;
-let lastDownloadId = null;
-let currentTab = null;
-/** 失败后主按钮变成「重试」，点它就重跑这个动作；开始新动作时清掉 */
-let retryAction = null;
-let ownRequest = false; // 正在等本弹窗发起的导出：结果由它自己显示，不看后台登记的
-let runningBtn = null;
-const JOB_SHOWN_MS = 10 * 60 * 1000;
-/** 屏幕上这次失败的情况，给「复制诊断信息」用 */
-let failure = {};
-let startedAt = 0;
-const shared = (key, vars) => saveText(uiLang())(key, vars);
+const PLAIN = new Set(['pin', 'hot']); // 没有章节可挑
+const WITH_IMAGES = new Set(['column', 'answer', 'question', 'pin', 'collection', 'column-list']);
+const WITH_COMMENTS = new Set(['column', 'answer', 'pin']);
+const LISTS = new Set(['collection', 'column-list']); // 能按篇拆分、只导新增、暂停
+const COUNTED = new Set(['question', ...LISTS]);
 
-let lastTargetKind = null;
-const quick = createQuickBar({
-  quickBar,
-  quickImagesBtn,
-  quickCommentsBtn,
-  quickObsidianBtn,
-  quickSplitBtn,
-  quickIncrementalBtn,
-  exportBtn,
-  vaultBtn,
-  mcpPill,
-  onTargetChanged: (nextTarget) => {
-    const nextKind = nextTarget?.kind || '';
-    if (lastTargetKind !== null && lastTargetKind !== nextKind) {
-      retryAction = null;
-    }
-    lastTargetKind = nextKind;
-    setRetry(retryAction);
-  },
-  onIncrementalChanged: (on) => batch.setIncremental(on),
-});
+const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-async function safeSendMessage(tabId, message, maxRetries = 2, delay = 500) {
-  let lastError;
-  for (let i = 0; i <= maxRetries; i++) {
+/** 内容脚本可能还没就绪，连不上时再等两次 */
+async function askPage(tabId, message) {
+  for (let left = 2; ; left -= 1) {
     try {
-      if (i > 0) await sleep(delay);
       return await chrome.tabs.sendMessage(tabId, message);
     } catch (error) {
-      lastError = error;
-      if (error.message && error.message.includes('Could not establish connection')) continue;
-      throw error;
+      if (!left || !error.message?.includes('Could not establish connection')) throw error;
+      await sleep(RETRY_DELAY_MS);
     }
   }
-  throw lastError;
 }
 
-/** 徽标：idle（页面类型）/ run / ok / err */
-function updateStatus(type, text) {
-  statusBadge.className = `badge ${type}`;
-  setStatusText(statusText, text); // 设计验收建议：徽标也走 .nw，词组不拆
-}
+const limit = createLimitRow();
+let pausing = false;
 
-function hideAlerts() {
-  for (const el of [actionFeedback, actionOk, actionInfo]) el.classList.add('hidden');
-  setImageLine('ok-kept', '');
-  actionOk.querySelector('b').textContent = msg('popSaved', '已保存');
-  $('info-kept').textContent = '';
-  $('info-kept').classList.add('hidden');
-  $('info-text').removeAttribute('title');
-  setImageLine('feedback-img', '');
-}
-
-const setSavedFilename = (name) => applySavedFilename($('ok-file'), name);
-const setImageLine = (id, text, withReason = false) => applyImageLine($(id), text, withReason);
-
-function showArticleInfo(info) {
-  currentPageType = info.type;
-  const [badge, label] = TYPE_LABEL[info.type] || [msg('popBadgePage', '知乎页面'), msg('popLabelPage', '页面')];
-  pageBadge = badge;
-  updateStatus('idle', badge);
-  articleTitle.textContent = info.title || msg('popNoTitle', '（无标题）');
-  articleTitle.setAttribute('title', articleTitle.textContent); // 单行省略：title 写完整标题
-  articleType.textContent = label;
-  articleAuthor.textContent = info.author || msg('popUnknownAuthor', '未知作者');
-  authorWrap.classList.toggle('hidden', !info.author);
-  articleInfo.classList.remove('hidden');
-  errorMessage.classList.add('hidden');
-  quick.syncVisibility(info.type);
-  previewBtn.querySelector('.label').textContent = previewText(uiLang())(PLAIN_TYPES.has(info.type) ? 'openPlain' : 'open');
-  if ((SPLIT_CAPABLE_TYPES.has(info.type) || info.type === 'question') && !batch.active) {
-    batch.show((message) => safeSendMessage(currentTab.id, message), info.type === 'question' ? { answers: info.answerCount } : null).catch(() => {});
-  }
-  setExportActionsEnabled(true);
-}
-
-/** 非知乎页、不支持的知乎页：空状态卡，按钮置灰 */
-function showUnsupported(desc) {
-  currentPageType = null;
-  articleInfo.classList.add('hidden');
-  if (quickBar) quickBar.classList.add('hidden');
-  errorMessage.querySelector('.empty-desc').textContent = desc || msg('popUnsupportedDesc', '请打开知乎的问题、回答、专栏文章、想法、收藏夹、首页、关注或热榜页');
-  errorMessage.classList.remove('hidden');
-  updateStatus('idle', msg('popStatusUnsupported', '不支持此页面'));
-  setExportActionsEnabled(false, msg('popUnsupportedTitle', '这个页面不支持导出'));
-}
-
-/** 内容脚本还没就绪：info alert，按钮置灰，可刷新 */
-function showNotReady(tab, text, showRefresh, code) {
-  $('info-diag').classList.toggle('hidden', !code);
-  if (code) failure = { page: checkUrlType(tab.url)?.pageType, code, route: 'detect' };
-  articleTitle.textContent = (tab && tab.title) || msg('popBadgePage', '知乎页面');
-  articleTitle.setAttribute('title', articleTitle.textContent); // 单行省略：title 写完整标题
-  updateStatus('idle', msg('popStatusUnavailable', '不可用'));
-  setStatusText($('info-text'), text);
-  refreshBtn.classList.toggle('hidden', !showRefresh);
-  actionInfo.classList.remove('hidden');
-  setRecentRows(2);
-  // 设计复验 S2：原因已在下方状态区提示框里显示（#info-text），按钮的描述不再重复同一句
-  setExportActionsEnabled(false, msg('popHintNotReady', '暂不可导出，原因见下方提示'));
-}
-
-/** 页面加载中：不给刷新按钮，加载完自动重新检测 */
-let waitingTabId = null;
-function waitForPage(tab, text) {
-  showNotReady(tab, text, false);
-  waitingTabId = tab.id;
-}
-chrome.tabs.onUpdated?.addListener((tabId, info) => {
-  if (tabId !== waitingTabId || info.status !== 'complete') return;
-  waitingTabId = null;
-  hideAlerts();
-  detectPage();
+const settingToggle = (id, key, label, title, on, changed) => ({
+  id, label, title, on, changed,
+  get: async () => Boolean((await loadSyncSettings({ [key]: false }))[key]),
+  set: (value) => chrome.storage.sync.set({ [key]: value }),
 });
+const isList = ({ type }) => LISTS.has(type);
 
-/** popup 里主按钮就是「重试」，下一步写短一点（与样稿一致） */
-const popupHint = (reason) => (reason === 'security_check' ? msg('popHintSecurity', '在知乎页面完成验证后点「重试」') : '');
-
-/** 失败原因：判定沿用 describeFailure，文字按界面语言取（中文与 describeFailure 的原文一致） */
-function describeLocalized(error, action) {
-  const { reason } = describeFailure(error, action);
-  return { reason, text: failText(error, action) };
+/** 收藏夹、专栏停在半路：主按钮变成「继续」，也可以先存一部分或重来 */
+function paused(result, app) {
+  pausing = false;
+  if (result.limit) limit.value = result.limit; // 继续时按暂停前选的条数，不是设置里的默认值
+  const [title, hint] = pausedText(result);
+  return {
+    ok: false, code: 'paused', tone: 'warn', title, hint, retry: () => app.main(), retryLabel: msg('popResume', '继续'),
+    actions: [
+      result.done > 0 && { id: 'finish', label: msg('popSaveSoFar', '先存这 $1 条', result.done), run: () => app.main({}, { finish: true }) },
+      { id: 'restart', label: msg('popRestart', '重新开始'), run: () => app.main({}, { restart: true }) },
+    ].filter(Boolean),
+  };
 }
 
-const setFeedbackTone = (tone) => applyFeedbackTone(tone, {
-  actionFeedback,
-  feedbackOpen,
-  settingsLink,
-  feedbackDiag: $('feedback-diag'),
-  feedbackIcon: $('feedback-icon'),
-});
-
-function showActionFeedback(feedback) {
-  setFeedbackTone('err');
-  if (!feedback) {
-    actionFeedback.classList.add('hidden');
-    delete actionFeedback.dataset.reason;
-    $('feedback-title').textContent = '';
-    $('feedback-hint').textContent = '';
-    setRecentRows(3);
-    return;
+function outcome(res, app) {
+  pausing = false;
+  if (res?.success) {
+    const images = imagesText(res.failedImages, res.keptImages);
+    if (res.partial) return { ok: true, tone: 'warn', title: partialText(res.partial), filename: res.filename, downloadId: res.downloadId, notes: [partialHint(res.partial), images].filter(Boolean) };
+    return {
+      ok: true, filename: res.filename, downloadId: res.downloadId, tone: res.failedImages || res.truncated ? 'warn' : 'good',
+      notes: [
+        images,
+        res.truncated && truncatedText(res.truncated),
+        res.incremental && msg('popIncrementalNote', '新增 $1 条，已跳过 $2 条导出过的', res.incremental.added || 0, res.incremental.skipped || 0),
+      ].filter(Boolean),
+    };
   }
-  const [title, hint] = feedback.parts || splitFeedback(feedback.text);
-  setStatusText($('feedback-title'), title);
-  setStatusText($('feedback-hint'), popupHint(feedback.reason) || hint);
-  actionFeedback.dataset.reason = feedback.reason;
-  actionFeedback.classList.remove('hidden');
-  setRecentRows(2);
+  if (res?.code === 'paused') return paused(res, app);
+  if (saveErrorText(uiLanguage(), res?.code)) return { ok: false, code: res.code, folder: res.folder };
+  const failed = failure({ reason: res?.code, message: res?.error });
+  // 没有新增不是故障
+  return { ok: false, ...failed, ...(failed.code === 'no_new_items' ? { tone: 'warn', retry: false } : {}) };
 }
 
-function setExportActionsEnabled(enabled, reason = '') {
-  exportBtn.disabled = !enabled;
-  copyBtn.disabled = !enabled;
-  previewBtn.disabled = !enabled;
-  vaultBtn.disabled = !enabled;
-  const hint = $('action-hint');
-  hint.textContent = enabled ? '' : reason;
-}
+async function main() {
+  const lang = /^zh/i.test(uiLanguage()) ? 'zh' : 'en';
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+  applyThemePreference((await loadSyncSettings({ themePreference: 'auto' })).themePreference);
+  const s = saveText(lang);
+  const nothing = { kind: 'none', title: msg('popUnsupportedTitle', '这个页面不支持导出'), text: msg('popUnsupportedDesc', '请打开知乎的问题、回答、专栏文章、想法、收藏夹、首页、关注或热榜页') };
 
-function setRunning(running) {
-  if (running) {
-    runningBtn = running;
-    updateStatus('run', msg('popStatusExporting', '正在导出'));
-    progress.classList.remove('hidden');
-    batch.setState('running');
-    showProgress(null);
-    setExportActionsEnabled(false, msg('popHintExporting', '正在导出，请稍候'));
-  } else {
-    batch.setState('setup');
-    progress.querySelector('[role=progressbar]').removeAttribute('aria-valuetext');
-    progress.classList.add('hidden');
-  }
-  runningBtn?.querySelector('.btn-icon').classList.toggle('hidden', Boolean(running));
-  runningBtn?.querySelector('.spinner').classList.toggle('hidden', !running);
-  if (running) runningBtn.setAttribute('aria-busy', 'true');
-  else runningBtn?.removeAttribute('aria-busy');
-  if (running === exportBtn) exportLabel.textContent = msg('popExporting', '正在导出…');
-  if (!running) runningBtn = null;
-}
-
-/** 图片和条目有总数，写「正在下载图片 3/9」；其余阶段没有真实进度，只走不确定动画 */
-function showProgress(state) {
-  batch.progress(state);
-  const items = state?.stage === 'items';
-  const counted = state?.total > 0;
-  const saving = state?.stage === 'saving';
-  const text = items ? itemsProgressText(state) : counted || saving ? shared(`${state.stage}_progress`, state) : msg('popExporting', '正在导出…');
-  // 条目进度写在条数那一行，徽标不重复
-  updateStatus('run', (counted && !items) || saving ? text : msg('popStatusExporting', '正在导出'));
-  $('progress-text').textContent = text;
-  // 设计 R05：进度那行文字隐藏，读屏从 progressbar 的 aria-valuetext 拿到同一句
-  const bar = progress.querySelector('[role=progressbar]');
-  bar.setAttribute('aria-valuetext', text);
-  bar.classList.toggle('indeterminate', !counted);
-  bar.querySelector('i').style.width = counted ? `${Math.round((state.done / state.total) * 100)}%` : '';
-}
-
-const primaryBtn = () => (quick.getTarget().kind ? vaultBtn : exportBtn);
-
-/** 失败后主按钮写「重试」，暂停后写「继续」；没有可重试的动作时恢复原来的名字 */
-function setRetry(action, label = msg('popRetry', '重试')) {
-  retryAction = action || null;
-  exportLabel.textContent = PRIMARY;
-  vaultLabel.textContent = saveButtonText(uiLang(), quick.getTarget()).label;
-  if (retryAction) primaryBtn().querySelector('.label').textContent = label;
-}
-
-/** 发版审计 N4：出错或未就绪时提示框更高，最近导出收到 2 行，320/360 宽不出内滚动 */
-let recentRows = 3;
-function setRecentRows(n) {
-  if (recentRows === n) return;
-  recentRows = n;
-  renderRecent().catch(() => {});
-}
-
-const recentList = createRecentList({ root: $('recent'), lang: uiLang, rows: () => recentRows });
-const renderRecent = () => recentList.render();
-
-async function init() {
-  applyI18n(POPUP_I18N);
-  $('quick-images-label').textContent = shared('withImages');
-  quickImagesBtn.title = shared('withImagesTitle');
-  $('quick-obsidian-label').textContent = shared('properties');
-  $('quick-obsidian').title = shared('propertiesTitle');
-  settingsLink.textContent = shared('openSettings');
-  for (const id of ['feedback-diag', 'info-diag']) bindDiagnostics($(id), uiLang, () => ({ app: 'zhihu-md', ...failure }));
-  renderFooter({ versionEl: $('footer-version'), kbd: $('shortcut-kbd'), prefix: $('shortcut-prefix'), box: $('shortcut-guide') });
-  quick.syncToggles();
-  renderRecent().catch(() => {});
-  await Promise.all([detectPage(), quick.loadTarget().catch((e) => Logger.warn('保存去处读取失败', e))]);
-  if (currentPageType && currentTab) watchJob(currentTab.url, renderJob); // 先知道主按钮是哪个，再显示正在跑的导出
-}
-
-/** 判断当前标签页能不能导出；页面刷新或加载完后会再跑一次 */
-async function detectPage() {
-  try {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (!tab || !tab.url) { showUnsupported(); return; }
-    currentTab = tab;
-    const f = checkUrlType(tab.url);
-    if (!f || !f.isZhihu) { showUnsupported(); return; }
-    let type = f.pageType || null;
-    if (!type) {
-      if (f.isColumn) type = 'column';
-      else if (f.isAnswer) type = 'answer';
-      else if (f.isQuestion) type = 'question';
-      else if (f.isPin) type = 'pin';
-      else if (f.isCollection) type = 'collection';
-      else if (f.isColumnList) type = 'column-list';
-      else if (f.isHome) type = 'home';
-      else if (f.isFollow) type = 'follow';
-      else if (f.isHot) type = 'hot';
-    }
-    if (!type) { showUnsupported(); return; }
-
-    try {
-      const response = await safeSendMessage(tab.id, { action: 'getArticleInfo' });
-      if (response && response.success) {
-        showArticleInfo({ title: response.data.title, author: response.data.author, answerCount: response.data.answerCount, type });
-      } else {
-        throw new ExportFailure(response);
+  await startPopup({
+    app: 'zhihu-md',
+    name: 'Zhihu to Markdown',
+    icon: '../icons/icon48.png',
+    lang,
+    command: 'export-page',
+    pages: { settings: 'options/options.html', save: 'options/options.html#save', mcp: 'options/options.html#mcp', preview: 'preview/preview.html' },
+    mcpMessage: { action: 'mcpGetStatus' },
+    async obsidian() {
+      const { obsidianVault, obsidianFolder } = await loadSyncSettings({ obsidianVault: '', obsidianFolder: '' });
+      return { vault: obsidianVault, folder: obsidianFolder };
+    },
+    size: (markdown) => formatTokenCount(estimateMarkdownStats(markdown).estimatedTokens),
+    images: {
+      get: async () => (await loadSyncSettings({ downloadImages: null })).downloadImages,
+      set: (on) => chrome.storage.sync.set({ downloadImages: on }),
+    },
+    toggles: [
+      settingToggle('comments', 'includeComments', msg('popQuickComments', '附带热评'), msg('popQuickCommentsTitle', '在文末附上热门评论'), ({ type }) => WITH_COMMENTS.has(type)),
+      settingToggle('new-only', 'incrementalSync', msg('popQuickIncremental', '只导新增'), msg('popQuickIncrementalTitle', '只导出上次之后新增的条目'), isList, (on) => limit.setOnlyNew(on)),
+      settingToggle('split', 'splitCollectionExport', msg('popQuickSplit', '按篇拆分'), '', isList),
+      {
+        id: 'obsidian', label: s('properties'), title: s('propertiesTitle'),
+        get: async () => (await loadSyncSettings({ frontMatterStyle: 'standard' })).frontMatterStyle === 'obsidian',
+        set: (on) => chrome.storage.sync.set({ frontMatterStyle: on ? 'obsidian' : 'standard' }),
+      },
+    ],
+    async detect(tab) {
+      limit.close();
+      const found = tab?.url && checkUrlType(tab.url);
+      const type = found?.isZhihu && found.pageType;
+      if (!type) return nothing;
+      try {
+        const res = await askPage(tab.id, { action: 'getArticleInfo' });
+        if (!res?.success) throw new ExportFailure(res);
+        const { title, author, answerCount } = res.data;
+        if (COUNTED.has(type)) limit.open(type, answerCount, (message) => askPage(tab.id, message)).catch(() => {});
+        return { kind: 'note', type, title: title || msg('popNoTitle', '（无标题）'), facts: [[author, msg(...LABELS[type])]], images: WITH_IMAGES.has(type), plain: PLAIN.has(type) };
+      } catch (error) {
+        Logger.warn('getArticleInfo failed:', error);
+        const now = await chrome.tabs.get(tab.id).catch(() => tab);
+        // 页面还在加载：不给刷新按钮，加载完自己重新认
+        if (now.status === 'loading') return { kind: 'none', type, title: msg('popLoadingInfo', '页面还在加载，加载完即可导出'), wait: true };
+        const { code, title, hint } = failure(error);
+        return { kind: 'none', type, title, text: hint, code, refresh: true };
       }
-    } catch (msgError) {
-      Logger.warn('getArticleInfo failed:', msgError);
-      const [now = tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-      if (now.status === 'loading') {
-        waitForPage(now, msg('popLoadingInfo', '页面还在加载，加载完即可导出'));
-        return;
+    },
+    controls: () => limit.root,
+    hasControls: ({ type }) => COUNTED.has(type),
+    async save(target, options, app) {
+      pausing = false;
+      return outcome(await chrome.runtime.sendMessage({
+        action: 'exportPage', tabId: app.tab.id, url: app.tab.url, title: app.page.title, target,
+        options: { ...options, ...(limit.value ? { limit: limit.value } : {}) },
+      }), app);
+    },
+    async read(app) {
+      try {
+        const res = await askPage(app.tab.id, { action: 'exportMarkdown', downloadImages: false, ...(limit.value ? { options: { maxAnswerCount: limit.value } } : {}) });
+        if (!res?.success) throw new ExportFailure(res);
+        return { ok: true, markdown: res.data.content || '', filename: res.data.filename };
+      } catch (error) {
+        Logger.warn('exportMarkdown failed:', error);
+        return { ok: false, ...failure(error, 'copy') };
       }
-      const { text, reason } = describeLocalized(msgError, 'export');
-      showNotReady(tab, text, true, msgError?.reason || reason);
-    }
-  } catch (error) {
-    Logger.error('Init Error:', error);
-    showUnsupported(msg('popUnknownError', '未知错误'));
-  }
-}
-
-function incrementalNote({ added = 0, skipped = 0 } = {}) {
-  return msg('popIncrementalNote', `新增 ${added} 条，已跳过 ${skipped} 条导出过的`, String(added), String(skipped));
-}
-
-/** 让后台导出本页；弹窗中途关掉不影响，结果由 renderJob 补上 */
-async function requestExport(btn, to, options = {}) {
-  hideAlerts();
-  showActionFeedback(null);
-  setRetry(null);
-  setRunning(btn);
-  startedAt = Date.now();
-  ownRequest = true;
-  let res;
-  try {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    res = await chrome.runtime.sendMessage({ action: 'exportPage', tabId: tab.id, url: tab.url, title: articleTitle.textContent, target: to, options: { ...options, ...(batch.active ? { limit: batch.value() } : {}) } });
-  } catch (error) {
-    Logger.error('Export Error:', error);
-    res = { success: false, error: error?.message };
-  }
-  ownRequest = false;
-  setRunning(null);
-  setRetry(null);
-  if (res?.success) showExported(res);
-  else if (res?.code === 'paused') showPaused(res);
-  else showExportFailure(res || {}, () => requestExport(btn, to));
-  setExportActionsEnabled(true);
-}
-
-const handleExport = (options) => requestExport(exportBtn, 'download', options);
-
-async function handleSave(options) {
-  const target = quick.getTarget();
-  if (target.kind === 'obsidian') { handleObsidianSave(); return; }
-  // 恢复文件夹权限必须在点击里直接发起
-  if (target.locked && !(await unlockFolder().catch(() => false))) {
-    hideAlerts();
-    showExportFailure({ code: 'folder_locked', folder: target.name }, () => handleSave(options));
-    return;
-  }
-  quick.unlockTarget();
-  await requestExport(vaultBtn, target.kind, options);
-}
-
-/** 后台登记的导出：本弹窗打开之前发起的，也能看到进度和结果 */
-function renderJob(job) {
-  if (!job) return;
-  const target = quick.getTarget();
-  if (job.state === 'running') {
-    if (!ownRequest && !runningBtn) {
-      hideAlerts();
-      showActionFeedback(null);
-      setRunning(target.kind && target.kind !== 'obsidian' ? vaultBtn : exportBtn);
-    }
-    if (runningBtn) showProgress(job.progress);
-    return;
-  }
-  if (ownRequest) return;
-  if (runningBtn) { setRunning(null); setRetry(null); setExportActionsEnabled(true); }
-  if (job.state === 'paused') { showPaused(job.result); return; }
-  const finishedAt = job.finishedAt ?? job.updatedAt ?? 0;
-  if (Date.now() - finishedAt > JOB_SHOWN_MS) return;
-  if (job.state === 'done') showExported(job.result);
-  else showExportFailure({ ...job.error, error: job.error.message, route: job.target, ms: finishedAt - job.startedAt }, () => (quick.getTarget().kind ? handleSave() : handleExport()));
-}
-
-/** 收藏夹、专栏停在半路：说明原因，主按钮变成「继续」 */
-function showPaused(result) {
-  updateStatus('warn', msg('popStatusPaused', '已暂停'));
-  showActionFeedback({ reason: 'paused', parts: pausedText(result) });
-  setFeedbackTone('warn');
-  batch.setState('paused', result);
-  setRetry(() => (quick.getTarget().kind ? handleSave() : handleExport()), msg('popResume', '继续'));
-}
-
-const batch = createBatch({
-  onPause: () => chrome.runtime.sendMessage({ action: 'pauseExport', url: currentTab.url }).catch(() => {}),
-  onFinish: () => (quick.getTarget().kind ? handleSave({ finish: true }) : handleExport({ finish: true })),
-  onRestart: () => (quick.getTarget().kind ? handleSave({ restart: true }) : handleExport({ restart: true })),
-});
-
-function showExported(res) {
-  lastDownloadId = res.downloadId ?? null;
-  const failed = res.failedImages || 0;
-  const kept = res.keptImages || 0;
-  if (res.partial) {
-    // 发版 QA ZR-02 / 设计 M1：文件已保存但不完整 → 警告样式「部分导出」，同时给出「打开」
-    updateStatus('warn', msg('popStatusPartial', '部分导出'));
-    showActionFeedback({ text: partialText(res.partial), reason: 'partial' });
-    setFeedbackTone('warn');
-    setStatusText($('feedback-title'), partialText(res.partial));
-    setStatusText($('feedback-hint'), partialHint(res.partial));
-    // 设计复核 935b5b5：不再显示绿色「已保存」框，「打开」挪进琥珀提示
-    feedbackOpen.classList.toggle('hidden', lastDownloadId == null);
-    // PM 定稿 2026-10-29：两种情况都有时整句上屏，不再用 .sr-only 和 title
-    if (failed > 0 && kept > 0) setImageLine('feedback-img', imageFailedKeptText(failed, kept));
-    else setImageLine('feedback-img', imagePartialLine(failed, kept), failed === 0 && kept > 0);
-    // 设计复核 32569cb：部分导出缩为 1 行；两种图片情况都有时缩到 0 行，320 宽不出内滚动
-    setRecentRows(failed > 0 && kept > 0 ? 0 : 1);
-    renderRecent().catch(() => {});
-    return;
-  }
-  updateStatus('ok', msg('popStatusDone', '已完成'));
-  setSavedFilename(res.filename);
-  openBtn.classList.toggle('hidden', lastDownloadId == null);
-  actionOk.classList.remove('hidden');
-  // 提示区可能同时有两种情况：图片没存下来（数据缺失）、没取完（到上限或超时）。
-  // 第一行放更严重的图片问题，第二行放「没取完」，两条都别被对方吞掉。
-  const imageIssue = failed > 0 ? (kept > 0 ? imageFailedKeptText(failed, kept) : imageFailText(failed)) : '';
-  const cutShort = res.truncated ? truncatedText(res.truncated) : '';
-  if (imageIssue || cutShort) {
-    const both = imageIssue && cutShort;
-    setStatusText($('info-text'), imageIssue || cutShort);
-    setStatusText($('info-more'), both ? cutShort : '');
-    $('info-more').classList.toggle('hidden', !both);
-    refreshBtn.classList.add('hidden');
-    $('info-diag').classList.add('hidden');
-    actionInfo.classList.remove('hidden');
-    // 提示行越多，最近导出留的行越少，保证 320 宽不出内滚动；只有「没取完」一条时给 2 行
-    setRecentRows(both ? 1 : imageIssue ? (kept > 0 ? 1 : 2) : 2);
-  }
-  if (!imageIssue && kept > 0) {
-    // 只有按规则保留的图片 → 仍是成功，「已保存」下加一行次级说明
-    setImageLine('ok-kept', imageKeptText(kept), true);
-    setRecentRows(2); // 设计复核 4193502 F1：多一行次级说明时最近导出同样缩为 2 行
-  } else if (!imageIssue && res.incremental) {
-    setImageLine('ok-kept', incrementalNote(res.incremental));
-    setRecentRows(2);
-  }
-  renderRecent().catch(() => {});
-}
-
-function showExportFailure({ code, error, folder, route = quick.getTarget().kind || 'download', ms = Date.now() - startedAt }, retry) {
-  const parts = saveErrorText(uiLang(), code, folder);
-  const shown = parts ? { reason: code, parts } : describeLocalized({ reason: code, message: error }, 'export');
-  failure = { page: currentPageType, code: code || shown.reason, route, ms };
-  showActionFeedback(shown);
-  if (shown.reason === 'no_new_items') {
-    // 没有新增不是故障：琥珀提示，不把主按钮变成「重试」
-    updateStatus('warn', msg('popStatusDone', '已完成'));
-    setFeedbackTone('warn');
-  } else if (isSavePending(code)) {
-    updateStatus('warn', msg('popStatusWaiting', '等待保存'));
-    setFeedbackTone('warn');
-  } else {
-    updateStatus('err', msg('popFailed', '失败'));
-    setRetry(needsSettings(code) ? null : retry);
-    // 权限要在能弹询问框的页面里恢复；弹窗弹不出来时，设置页是退路
-    settingsLink.classList.toggle('hidden', !(needsSettings(code) || code === 'folder_locked'));
-  }
-  renderRecent().catch(() => {});
-}
-
-const { handleObsidianSave, handleCopy } = createPopupCopyActions({
-  Logger,
-  COPY,
-  vaultBtn,
-  openBtn,
-  actionOk,
-  copyLabel,
-  statusBadge,
-  batch,
-  shared,
-  getState: () => ({ currentTab, obsidian: quick.getObsidian(), currentPageType, pageBadge }),
-  setStartedAt: (ts) => { startedAt = ts; },
-  setLastDownloadId: (id) => { lastDownloadId = id; },
-  setFailure: (next) => { failure = next; },
-  safeSendMessage,
-  hideAlerts,
-  showActionFeedback,
-  setRetry,
-  setRunning,
-  updateStatus,
-  setSavedFilename,
-  setImageLine,
-  setRecentRows,
-  showExportFailure,
-  setExportActionsEnabled,
-  describeLocalized,
-});
-
-settingsBtn.addEventListener('click', () => {
-  if (chrome.runtime.openOptionsPage) chrome.runtime.openOptionsPage();
-  else window.open(chrome.runtime.getURL('options/options.html'));
-});
-if (mcpPill) {
-  mcpPill.addEventListener('click', () => {
-    const url = chrome.runtime?.getURL ? chrome.runtime.getURL('options/options.html#mcp') : 'options/options.html#mcp';
-    if (chrome.tabs?.create) chrome.tabs.create({ url });
-    else if (chrome.runtime?.openOptionsPage) chrome.runtime.openOptionsPage();
+    },
+    fromJob: (job, app) => outcome(job.state === 'done' ? { ...job.result, success: true } : job.state === 'paused' ? { code: 'paused', ...job.result } : { ...job.error, error: job.error.message }, app),
+    progress(progress, app) {
+      if (progress.stage !== 'items') return null; // 取完条目后的存图、写文件不能暂停
+      if (progress.total) limit.value = progress.total; // 弹窗重开时显示这次选的条数，不是设置里的默认值
+      return {
+        label: itemsProgressText(progress),
+        value: progress.total ? progress.done / progress.total : null,
+        say: msg('popExporting', '正在导出…'),
+        actions: LISTS.has(app.type) ? [{
+          id: 'pause', label: pausing ? msg('popPausing', '正在暂停…') : msg('popPause', '暂停'), busy: pausing,
+          run() {
+            pausing = true;
+            app.show({ running: { ...app.state.running, actions: [{ id: 'pause', label: msg('popPausing', '正在暂停…'), busy: true }] } });
+            chrome.runtime.sendMessage({ action: 'pauseExport', url: app.tab.url }).catch(() => {});
+          },
+        }] : [],
+      };
+    },
+    previewParams: () => (limit.value ? { limit: limit.value } : {}),
   });
 }
-quick.bind();
-const runPrimary = (btn, action) => (btn === primaryBtn() && retryAction ? retryAction : action)();
-exportBtn.addEventListener('click', () => runPrimary(exportBtn, handleExport));
-vaultBtn.addEventListener('click', () => runPrimary(vaultBtn, handleSave));
-settingsLink.addEventListener('click', () => settingsBtn.click());
-copyBtn.addEventListener('click', handleCopy);
-previewBtn.querySelector('.label').textContent = previewText(uiLang())('open');
-previewBtn.title = previewText(uiLang())('openTitle');
-previewBtn.addEventListener('click', async () => {
-  await openPreview('preview/preview.html', currentTab, batch.active ? { limit: batch.value() } : {});
-  window.close();
-});
-function openLastDownload() {
-  if (lastDownloadId != null && chrome.downloads && chrome.downloads.show) chrome.downloads.show(lastDownloadId);
-}
-openBtn.addEventListener('click', openLastDownload);
-feedbackOpen.addEventListener('click', openLastDownload);
-refreshBtn.addEventListener('click', async () => {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!tab || !tab.id) return;
-  waitForPage(tab, msg('popRefreshing', '正在刷新页面，完成后就能导出'));
-  await chrome.tabs.reload(tab.id);
-});
 
-init();
+main().catch((error) => Logger.error('popup failed:', error));

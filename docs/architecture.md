@@ -15,14 +15,12 @@ popup/    options/    welcome/   content/   background/  offscreen/
    - `settings.js`：`chrome.storage.sync` 设置默认值、可重置键集合与统一读取入口（`DEFAULT_SYNC_SETTINGS`、`RESETTABLE_SYNC_KEYS`、`loadSyncSettings`、`loadExportSettings`）
    - `export-options.js`：文件名模板、Front Matter（含权威 `yamlQuote`）、主题与导出参数归一化
    - `page-detector.js`、`locale.js`、`page-i18n.js`、`content-i18n.js`、`ball-text.js`、`failure-reason.js`、`failure-text.js`、`image-pack.js`、`sync-ledger.js`、`zip.js`、`safe-dom.js`
-   - 从 `to-md-mcp/shared/` 字节同步的跨端共享模块（`mcp-protocol.js`、`mcp-connection.js`、`mcp-panel.js`、`folder-store.js`、`obsidian-uri.js`、`export-jobs.js`、`save-panel.js`、`recent-exports.js`、`settings-page.js`、`diagnostics.js`、`welcome.js`、`blob-download.js`、`offscreen-download.js`、`clipboard.js`、`sender-guards.js`、`ui-v3.css`）
+   - 从 `to-md-mcp/shared/` 字节同步的跨端共享模块（`mcp-protocol.js`、`mcp-connection.js`、`mcp-panel.js`、`folder-store.js`、`obsidian-uri.js`、`export-jobs.js`、`save-panel.js`、`recent-exports.js`、`popup-app.js`、`settings-app.js`、`preview-page.js`、`page-ui.js`、`ui-dom.js`、`toolbar.js`、`diagnostics.js`、`welcome.js`、`blob-download.js`、`offscreen-download.js`、`clipboard.js`、`sender-guards.js`、`ui.css`、`popup.css`、`settings.css`、`preview.css`、`welcome.css`）
 2. **前台交互层 `popup/`、`options/`、`welcome/`**：
    - `popup/popup.js`：页面检测、任务状态协调与主导出触发
-   - `popup/popup-view.js`：弹窗纯 DOM 视图与状态排版辅助
-   - `popup/quick-bar.js`：快捷开关栏与保存去处解析控制
-   - `popup/copy-actions.js`：复制 Markdown 与 Obsidian URI 交接
-   - `popup/batch.js`：收藏夹 / 专栏分批与暂停续传控制
-   - `options/options.js`：设置页（同步设置读写基于 `lib/settings.js`，MCP 设置控制器复用 `lib/mcp-panel.js`）
+   - `popup/main.js`：入口，交给共用的 `lib/popup-app.js`
+   - `popup/limit-row.js`：条数设置；`popup/popup-text.js`：知乎自己的文案
+   - `options/options.js`：设置页（同步设置读写基于 `lib/settings.js`，骨架是共用的 `lib/settings-app.js`）
 3. **内容抓取层 `content/`**：
    - `content/content.js`：注入调度、消息监听与悬浮球挂载恢复
    - `content/modules/exporters/`：`article.js`、`question.js`、`pin.js`、`collection.js`、`feed.js`、`hot.js`（全部通过 `lib/settings.js` 的 `loadExportSettings` 读取配置，AST 守卫禁止直接调用 `chrome.storage.sync.get`）

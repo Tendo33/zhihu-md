@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { parseHTML } from 'linkedom';
-import { MENU_ITEMS, PAGE_PATTERNS, LINK_PATTERNS, createMenus, handleMenuClick, isExportableLink, openAndWait, showLinkFailure, LINK_TIMEOUT_TITLE } from '../background/context-menu.js';
+import { MENU_ITEMS, PAGE_PATTERNS, LINK_PATTERNS, createMenus, handleMenuClick, isExportableLink, openAndWait, showLinkFailure } from '../background/context-menu.js';
 import { detectPageTypeFromPathname } from '../lib/page-detector.js';
 
 const manifest = JSON.parse(fs.readFileSync(new URL('../manifest.src.json', import.meta.url), 'utf8'));
@@ -10,7 +10,7 @@ assert.deepEqual(manifest.permissions, ['activeTab', 'clipboardWrite', 'contextM
 assert.deepEqual(manifest.host_permissions, ['*://*.zhihu.com/*', 'https://*.zhimg.com/*'], '1.1.10：图床主机权限安装时一次授予');
 
 const created = [];
-createMenus({ removeAll: (cb) => cb(), create: (o) => created.push(o) });
+await createMenus({ removeAll: (cb) => cb(), create: (o) => created.push(o) });
 assert.deepEqual(created.map((c) => c.id), ['zm-page-export', 'zm-page-copy', 'zm-selection-copy', 'zm-link-export']);
 // 审查建议 1/2：页面类 3 项必须带 documentUrlPatterns，链接项必须带 targetUrlPatterns（删掉任何一个都要失败）
 for (const id of ['zm-page-export', 'zm-page-copy', 'zm-selection-copy']) {
@@ -49,14 +49,24 @@ assert.equal(MENU_ITEMS.find((x) => x.id === 'zm-page-copy').title, '复制本�
 // Z85-01：标题走 chrome.i18n.getMessage，create 时不带 messageKey；取不到时中文兜底
 {
   const asked = []; const got = [];
-  createMenus({ removeAll: (cb) => cb(), create: (o) => got.push(o) }, (k) => { asked.push(k); return 'EN:' + k; });
+  await createMenus({ removeAll: (cb) => cb(), create: (o) => got.push(o) }, { message: (k) => { asked.push(k); return 'EN:' + k; } });
   assert.deepEqual(asked, ['menuPageExport', 'menuPageCopy', 'menuSelectionCopy', 'menuLinkExport']);
   assert.deepEqual(got.map((c) => c.title), asked.map((k) => 'EN:' + k));
   assert.ok(got.every((c) => !('messageKey' in c)), 'messageKey 不能传给 contextMenus.create');
-  const fb = []; createMenus({ removeAll: (cb) => cb(), create: (o) => fb.push(o) }, () => '');
-  assert.deepEqual(fb.map((c) => c.title), ['导出本页为 Markdown', '复制本页为 Markdown', '复制选中内容为 Markdown', '导出链接指向的知乎页面为 Markdown']);
+  const fb = []; await createMenus({ removeAll: (cb) => cb(), create: (o) => fb.push(o) }, { message: () => '' });
+  assert.deepEqual(fb.map((c) => c.title), ['导出本页为 Markdown', '复制本页为 Markdown', '复制选中内容为 Markdown', '导出链接中的知乎页面为 Markdown']);
   const loc = JSON.parse(fs.readFileSync(new URL('../_locales/zh_CN/messages.json', import.meta.url), 'utf8'));
   for (const it of MENU_ITEMS) assert.equal(loc[it.messageKey].message, it.title, it.id + ' 兜底与 zh_CN 一致');
+}
+
+// 菜单上写着快捷键；没设就不写
+{
+  for (const [shortcut, title] of [['Alt+Shift+K', '导出本页为 Markdown（Alt+Shift+K）'], ['', '导出本页为 Markdown']]) {
+    const got = [];
+    await createMenus({ removeAll: (cb) => cb(), create: (o) => got.push(o.title) }, { message: () => '', commands: { getAll: async () => [{ name: 'export-page', shortcut }] } });
+    assert.equal(got[0], title);
+    assert.equal(got[1], '复制本页为 Markdown');
+  }
 }
 
 assert.ok(isExportableLink('https://zhuanlan.zhihu.com/p/123'));
@@ -102,7 +112,7 @@ assert.equal(r.reason, 'unsupported');
   assert.equal(rt.timedOut, true); assert.equal(rt.id, 11); assert.equal(r1.timedOut, undefined);
 }
 
-// 审查建议 2：openAndWait 超时后不发导出指令，给出可见失败反馈（徽标「!」+ 提示文字）
+// 审查建议 2：openAndWait 超时后不发导出指令，给出可见失败反馈（徽标「×」+ 提示文字）
 {
   const sent2 = []; const fails = [];
   const api2 = {
@@ -121,8 +131,8 @@ assert.equal(r.reason, 'unsupported');
   // showLinkFailure：只用 chrome.action（徽标 + 标题），标签页已关闭时不抛错
   const calls = []; const action = { setBadgeBackgroundColor: async (o) => calls.push(['bg', o]), setBadgeText: async (o) => calls.push(['text', o]), setTitle: async (o) => calls.push(['title', o]) };
   await showLinkFailure(action, 66);
-  assert.deepEqual(calls.find(([k]) => k === 'text')[1], { tabId: 66, text: '!' });
-  assert.equal(calls.find(([k]) => k === 'title')[1].title, LINK_TIMEOUT_TITLE);
+  assert.deepEqual(calls.find(([k]) => k === 'text')[1], { tabId: 66, text: '×' });
+  assert.equal(calls.find(([k]) => k === 'title')[1].title, '页面加载超时，没有保存。刷新这个页面再导出');
   // 发版审计 N5：徽标文字颜色显式白色；旧版 Chrome 没有 setBadgeTextColor 时不报错（上面的 action 就没有）
   const tc = []; await showLinkFailure({ ...action, setBadgeTextColor: async (o) => tc.push(o) }, 68);
   assert.deepEqual(tc, [{ tabId: 68, color: '#ffffff' }]);
@@ -172,9 +182,6 @@ assert.equal(r.reason, 'unsupported');
   assert.equal(selectionToMarkdown(null), '');
 }
 
-const html = fs.readFileSync(new URL('../popup/popup.html', import.meta.url), 'utf8');
-// 页脚提示被包进 #footer-menu 以便按界面语言换文字；用户看到的仍是「· 右键菜单也能导出」
-assert.match(html, /· <span id="footer-menu">右键菜单也能导出<\/span>/);
 console.log('context menu tests passed');
 
 // 接线：background.js 把 notifyFailure 接到 chrome.action（showLinkFailure）

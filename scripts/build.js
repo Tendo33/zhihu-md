@@ -33,8 +33,6 @@ if (target === 'chrome') {
   entryPoints['offscreen/offscreen'] = 'offscreen/offscreen.js';
 }
 
-const contentCss = fs.readFileSync(path.join(root, 'content/content.css'), 'utf8');
-
 await esbuild.build({
   absWorkingDir: root,
   entryPoints,
@@ -42,9 +40,6 @@ await esbuild.build({
   format: 'iife',
   target: ['chrome109'],
   outdir: out,
-  define: {
-    __ZHIHU_MD_CONTENT_CSS__: JSON.stringify(contentCss),
-  },
   legalComments: 'none',
   minify: true, // R3 perf：内容脚本每个知乎页面都注入
 
@@ -57,17 +52,18 @@ function copyFile(rel) {
   fs.copyFileSync(path.join(root, rel), dest);
 }
 
-copyFile('popup/popup.css');
+copyFile('lib/popup.css');
+copyFile('lib/settings.css');
+copyFile('lib/ui.css');
 copyFile('popup/popup.html');
-copyFile('options/options.css');
 copyFile('options/options.html');
 copyFile('welcome/welcome.html');
 copyFile('preview/preview.html');
 copyFile('lib/preview.css');
+copyFile('lib/welcome.css');
 if (target === 'chrome') {
   copyFile('offscreen/offscreen.html');
 }
-copyFile('lib/ui-v3.css');
 // The source manifest references unbundled modules, so it is named
 // manifest.src.json to stop Chrome from loading the repo root by mistake.
 fs.copyFileSync(path.join(root, 'manifest.src.json'), path.join(out, 'manifest.json'));

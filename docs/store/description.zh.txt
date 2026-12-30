@@ -28,7 +28,7 @@
 
 同系列
 • arXiv to Markdown：arXiv 论文存为 Markdown，PDF 按标题命名。
-• Journal to Markdown：PMC、Nature、Frontiers 等期刊全文存为 Markdown。
+• Journal to Markdown：期刊论文全文存为 Markdown。
 
 需要 Chrome 121 或更高版本。
 

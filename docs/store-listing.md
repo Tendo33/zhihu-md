@@ -59,7 +59,7 @@
 
 同系列
 • arXiv to Markdown：arXiv 论文存为 Markdown，PDF 按标题命名。
-• Journal to Markdown：PMC、Nature、Frontiers 等期刊全文存为 Markdown。
+• Journal to Markdown：期刊论文全文存为 Markdown。
 
 需要 Chrome 121 或更高版本。
 
@@ -99,7 +99,7 @@ Privacy
 
 Also in the series
 • arXiv to Markdown — save arXiv papers as Markdown, PDFs named by title.
-• Journal to Markdown — save full-text articles from PMC, Nature, Frontiers and more as Markdown.
+• Journal to Markdown — save full-text journal articles as Markdown.
 
 Requires Chrome 121 or later.
 

@@ -108,15 +108,15 @@ Open source (MIT): github.com/Tendo33/zhihu-md
 
 ## 图片素材（中文，可直接上传）
 
-全部由真实扩展界面截取后合成，三款插件同一版式。生成方式：在浏览器里加载发布版界面，填入演示数据后截取弹窗和设置页；导出的 Markdown 来自真实导出结果（知乎页面为演示页，内容不来自真实用户）。
+全部由真实扩展界面截取后合成，三款插件同一版式。生成方式：在浏览器里加载发布版界面，填入演示数据后截取弹窗、网页按钮、预览页等界面；导出的 Markdown 来自真实导出结果（知乎页面为演示页，内容不来自真实用户）。
 
 | 文件 | 尺寸 | 内容 |
 | --- | --- | --- |
-| `docs/store/screenshot-1.png` | 1280×800 | 一键把知乎内容存进笔记库（演示页 + 弹窗） |
-| `docs/store/screenshot-2.png` | 1280×800 | 公式、代码、表格原样保留（导出的 Markdown） |
-| `docs/store/screenshot-3.png` | 1280×800 | 保存去处，选一次就好（设置页） |
-| `docs/store/screenshot-4.png` | 1280×800 | 浅色、深色都顺眼（深色模式） |
-| `docs/store/screenshot-5.png` | 1280×800 | 收藏夹、专栏批量导出，可暂停可续传（演示收藏夹 + 弹窗） |
+| `docs/store/screenshot-1.png` | 1280×800 | 点一下，好内容进笔记（弹窗） |
+| `docs/store/screenshot-2.png` | 1280×800 | 公式、代码、表格原样保留（网页和导出的 Markdown 对照） |
+| `docs/store/screenshot-3.png` | 1280×800 | 点一下悬浮球就能存（页面悬浮球） |
+| `docs/store/screenshot-4.png` | 1280×800 | 收藏夹随时暂停、随时继续（弹窗的两种状态） |
+| `docs/store/screenshot-5.png` | 1280×800 | 先看内容，只存要的章节（预览页，深色） |
 | `docs/store/promo-small-440x280.png` | 440×280 | 小型宣传图块（必填） |
 | `docs/store/promo-marquee-1400x560.png` | 1400×560 | 顶部宣传图块（可选） |
 | `docs/store/description.zh.txt` | — | 中文详细说明，粘贴到「说明」 |

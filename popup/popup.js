@@ -163,7 +163,7 @@ async function main() {
         return { ok: false, ...failure(error, 'copy') };
       }
     },
-    fromJob: (job, app) => outcome(job.state === 'done' ? job.result : job.state === 'paused' ? { code: 'paused', ...job.result } : { ...job.error, error: job.error.message }, app),
+    fromJob: (job, app) => outcome(job.state === 'done' ? { ...job.result, success: true } : job.state === 'paused' ? { code: 'paused', ...job.result } : { ...job.error, error: job.error.message }, app),
     progress(progress, app) {
       if (progress.stage !== 'items') return null; // 取完条目后的存图、写文件不能暂停
       if (progress.total) limit.value = progress.total; // 弹窗重开时显示这次选的条数，不是设置里的默认值

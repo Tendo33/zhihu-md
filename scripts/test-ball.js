@@ -140,6 +140,13 @@ await test('拖动：靠边吸住、记住位置，松手不算点击；抖一�
   assert.ok(!page.heard.has('pointermove'));
 });
 
+await test('鼠标按下不抢焦点：点完球再按空格是翻页，不是再存一次', async () => {
+  const page = await open();
+  assert.equal((await page.press(page.ui.ball, 'mousedown')).defaultPrevented, true);
+  assert.equal((await page.press(page.ui.root.querySelector('[data-act="copy"]'), 'mousedown')).defaultPrevented, true);
+  assert.equal((await page.press(page.card, 'mousedown')).defaultPrevented, false, '卡片上的文件名还能选中');
+});
+
 await test('隐藏：马上不见，能撤销；关掉以后快捷键仍然有反馈', async () => {
   const page = await open();
   await page.press(page.ui.root.querySelector('[data-act="hide"]'));
@@ -165,6 +172,41 @@ await test('反复进出页面只有一个球；没有正文的页面不放', as
   FloatingBall.init();
   assert.equal(page.document.querySelectorAll('to-md-button').length, 0);
   [PageDetector.isValidArticlePage, PageDetector.hasContent] = saved;
+});
+
+await test('导出中途换到不能导出的页面：球收起，结果照说；换回来不会再导一次', async () => {
+  let finish;
+  let saves = 0;
+  const page = await open({ save: () => { saves += 1; return new Promise((resolve) => { finish = resolve; }); } });
+  const saved = [PageDetector.isValidArticlePage, PageDetector.hasContent];
+  PageDetector.hasContent = () => true;
+  const go = async (valid) => { PageDetector.isValidArticlePage = () => valid; page.ui.leavePage(); FloatingBall.init(); await flush(); };
+  await page.press(page.ui.ball);
+  await go(false);
+  assert.equal(page.spot.hidden, true);
+  await go(true);
+  assert.equal(page.spot.hidden, false);
+  await page.press(page.ui.ball);
+  assert.equal(saves, 1);
+  await go(false);
+  finish({ success: true, filename: 'q.md', partial: { exported: 12, total: 20 } });
+  await flush();
+  assert.equal(page.tone(), 'warn');
+  assert.match(page.say(), /12\/20.*q\.md/);
+  assert.equal(page.spot.hidden, true);
+  FloatingBall.init(); // 新页面的正文还没出来，又查了一次
+  await flush();
+  assert.match(page.say(), /12\/20.*q\.md/, '结果不能跟着球一起消失');
+  [PageDetector.isValidArticlePage, PageDetector.hasContent] = saved;
+});
+
+await test('不能导出的页面上复制选中内容：只说结果，不冒出球', async () => {
+  const page = await open({ url: 'https://www.zhihu.com/settings/account' });
+  FloatingBall.remove();
+  await FloatingBall.copySelection({ toString: () => '', rangeCount: 0, isCollapsed: true });
+  const { root } = page.document.querySelector('to-md-button').pageButton;
+  assert.equal(root.querySelector('.spot').hidden, true);
+  assert.match(root.querySelector('.card').textContent, /没有选中内容/);
 });
 
 await test('Esc 收起结果；英文界面里没有中文', async () => {

@@ -49,7 +49,7 @@ export const FloatingBall = {
         save: (floatingBallPosition) => chrome.storage.local.set({ floatingBallPosition }),
       },
     });
-    this.ui.setHidden(!this.wanted);
+    this.ui.setHidden(!this.wanted || !PageDetector.isValidArticlePage()); // 别的页面只说结果，不放球
     return this.ui;
   },
 
@@ -149,7 +149,8 @@ export const FloatingBall = {
     clearTimeout(this._contentRetryTimer);
     // 错误页、JSON 和安全验证页没有正文：等一等，仍然没有就不放
     if (!PageDetector.isValidArticlePage() || !PageDetector.hasContent()) {
-      this.remove();
+      // 导出中途换了页面：只收起球，结果要说完，也不能再导一次
+      if (this.ui?.card.state) this.ui.setHidden(true); else this.remove();
       if (PageDetector.isValidArticlePage() && attempt < 10) this._contentRetryTimer = setTimeout(() => this.init(attempt + 1), 1000);
       return;
     }

@@ -1,5 +1,6 @@
 // 弹窗从打开到出结果的整条路：认页面、保存、复制、条数、暂停和继续、失败后的下一步、最近导出
 import assert from 'node:assert/strict';
+import { createJobRunner } from '../lib/export-jobs.js';
 import { CJK, flush, openPage, read, test, wait } from './lib/page.js';
 
 const html = read('popup/popup.html');
@@ -8,9 +9,8 @@ const COLLECTION = 'https://www.zhihu.com/collection/9';
 const page = (data) => ({ success: true, data: { title: '标题', author: '作者', ...data } });
 let n = 0;
 
-async function open({ info = page(), save = { success: true, filename: 'a.md', downloadId: 9 }, body = { success: true, data: { content: '# 正文', filename: 'a.md' } }, first, job, ...options } = {}) {
+async function open({ info = page(), save = { success: true, filename: 'a.md', downloadId: 9 }, body = { success: true, data: { content: '# 正文', filename: 'a.md' } }, first, ...options } = {}) {
   const asked = [];
-  let nextJob = job;
   const ui = openPage(html, {
     ...options,
     chrome: {
@@ -27,7 +27,7 @@ async function open({ info = page(), save = { success: true, filename: 'a.md', d
       runtime: {
         sendMessage: async (message) => {
           if (message.action === 'mcpGetStatus') return { success: true, status: { state: 'disabled' } };
-          if (message.action !== 'exportPage' && message.action !== 'pauseExport') return nextJob ? { success: true, job: nextJob } : {};
+          if (message.action !== 'exportPage' && message.action !== 'pauseExport') return {};
           asked.push(message);
           return typeof save === 'function' ? save(message) : save;
         },
@@ -36,7 +36,7 @@ async function open({ info = page(), save = { success: true, filename: 'a.md', d
   });
   await import(`../popup/popup.js?t${n++}`);
   await flush();
-  return { ...ui, asked, exports: () => asked.filter((m) => m.action === 'exportPage'), setJob: (value) => { nextJob = value; } };
+  return { ...ui, asked, exports: () => asked.filter((m) => m.action === 'exportPage') };
 }
 const label = (ui) => ui.$('save').querySelector('.label').textContent;
 const usable = (ui, id) => Boolean(ui.$(id)) && !ui.$(id).closest('[hidden]');
@@ -230,6 +230,33 @@ await test('失败：主按钮变成「重试」，重跑同一件事；成功�
   await ui.click('save');
   assert.match(ui.text('outcome'), /a\.md/);
   assert.equal(ui.text('problem'), null);
+});
+
+await test('导出完再打开弹窗：后台记下的结果没有 success 字段，仍然是已保存', async () => {
+  const after = async (url, result) => { // 和后台走同一段登记代码
+    const local = {};
+    const area = { get: async (key) => ({ [key]: local[key] }), set: async (values) => { Object.assign(local, values); } };
+    await createJobRunner({ area }).run(url, { action: 'export' }, async () => result);
+    return open({ url, local });
+  };
+  let ui = await after('https://zhuanlan.zhihu.com/p/1', { filename: 'a.md', downloadId: 3 });
+  assert.match(ui.text('outcome'), /已保存.*a\.md/);
+  assert.equal(ui.text('problem'), null);
+  ui = await after(COLLECTION, { filename: 'b.md', partial: { exported: 12, total: 20 } });
+  assert.match(ui.text('outcome'), /12.*20.*b\.md/);
+});
+
+await test('复制中点预览没有反应：弹窗一关，复制就断了', async () => {
+  let finish;
+  const ui = await open({ body: () => new Promise((resolve) => { finish = resolve; }) });
+  await ui.click('copy');
+  await ui.click('preview');
+  assert.deepEqual(ui.seen.created, []);
+  finish({ success: true, data: { content: '# 正文', filename: 'a.md' } });
+  await flush();
+  assert.deepEqual(ui.written, ['# 正文']);
+  await ui.click('preview');
+  assert.equal(ui.seen.created.length, 1);
 });
 
 await test('安全验证：说在知乎页面完成验证后重试', async () => {

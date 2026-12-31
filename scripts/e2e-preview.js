@@ -127,7 +127,7 @@ try {
   await ball('.card:not([data-tone="working"])').waitFor({ timeout: 20000 });
   assert.match(await ball('.card').textContent(), /问题和正文已复制|Question and text copied/);
   assert.deepEqual(await sw.evaluate(() => globalThis.opened), ['https://claude.ai/new']);
-  await sw.evaluate(() => { chrome.tabs.create = globalThis.realCreate; });
+  await sw.evaluate(async () => { chrome.tabs.create = globalThis.realCreate; await chrome.storage.local.set({ askSite: 'none' }); }); // 后面的弹窗也不要真的打开网站
   const [active] = await sw.evaluate((url) => chrome.tabs.query({ url }), POST(1));
   const popup = await ctx.newPage();
   await popup.addInitScript((current) => {

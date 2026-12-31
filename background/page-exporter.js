@@ -146,16 +146,18 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
   async function run(request, note, control) {
     const { title, target, url, tabId } = request;
     // 弹窗看登记的进度，悬浮球只能靠消息知道取到第几条、在等用户选位置
+    let rest = false;
     const progress = (state) => {
       note(state);
       const { stage } = state.progress || {};
       const action = { items: 'exportStep', saving: 'exportSaving' }[stage];
-      if (action) tabs.sendMessage(tabId, { action, progress: state.progress }).catch(() => {});
+      if (action) tabs.sendMessage(tabId, { action, progress: rest && stage === 'items' ? { ...state.progress, rest } : state.progress }).catch(() => {});
     };
     const to = target || await defaultTarget();
     if (to === 'folder' && (await folderStatus()).state !== 'ready') await saveToFolder([]); // 先报权限问题，不白取内容
     const settings = await new Promise((resolve) => { storage.sync.get(SETTINGS, resolve); });
     const saveImages = wantsImages(settings.downloadImages, { kind: to });
+    rest = saveImages; // 取完条目还要下图片：要多久这时还不知道
     const page = checkUrlType(url);
     const isList = Boolean(page?.isCollection || page?.isColumnList);
     const data = isList ? await readList(request, saveImages, settings, progress, control.signal) : await readPage(request, saveImages, settings, progress, control.signal);

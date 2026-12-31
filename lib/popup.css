@@ -119,6 +119,16 @@ body { min-height: 0; }
 .foot > .link[inert] { color: var(--ink); }
 .count[inert] .link { visibility: hidden; }
 
+/* how far it is, behind the words, like on the main button */
+.second .btn[aria-busy], .asks-rows .is-asked, .is-own .own { position: relative; isolation: isolate; }
+.is-counted.btn::before, .is-counted .is-asked::before, .is-counted.is-own .own::before {
+  content: ""; position: absolute; z-index: -1; inset: 0; background: light-dark(color-mix(in srgb, var(--brand) 20%, transparent), color-mix(in srgb, var(--brand) 50%, transparent)); transform-origin: 0 50%; scale: var(--done) 1;
+}
+.second .btn[aria-busy], .asks-rows .is-asked, .is-own .own { overflow: hidden; }
+.is-own .own { border-radius: var(--r); }
+.is-counted.is-own .own { background: var(--brand-soft); }
+.is-counted.is-own .own :is(.field, .btn) { background: none; }
+
 /* needed now and then */
 .ask:has(+ .rest[hidden]) { padding-bottom: 6px; }
 .rest { margin-top: 8px; padding-top: 4px; border-top: 1px solid var(--line); }
@@ -232,7 +242,7 @@ body { min-height: 0; }
 @media (prefers-reduced-motion: no-preference) {
   .save { transition: background-color var(--quick), color var(--quick), scale var(--quick); }
   .save:not([aria-disabled="true"]):active { scale: 0.99; }
-  .save .fill { transition: scale var(--move) var(--ease); }
+  .save .fill, .is-counted.btn::before, .is-counted .is-asked::before, .is-counted.is-own .own::before { transition: scale var(--move) var(--ease); }
   .save .fill.is-open { animation: seek 1.5s var(--ease) infinite alternate; }
   .outcome:not([hidden]) { animation: arrive var(--move) var(--ease); }
   .outcome.is-good > svg path { stroke-dasharray: 24; animation: draw 0.32s 0.06s var(--ease) backwards; }

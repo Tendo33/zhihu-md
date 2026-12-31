@@ -67,8 +67,8 @@ export const FloatingBall = {
     if (on) this.init(); else this.ui?.setHidden(true);
   },
 
-  working(title, cancel, progress) {
-    this.mount().show({ tone: 'working', title, cancel, progress });
+  working(title, cancel, progress, rest) {
+    this.mount().show({ tone: 'working', title, cancel, progress, rest });
   },
   canceled(what) {
     this.mount().show({ tone: 'info', title: saveText(uiLanguage())(what) });
@@ -93,7 +93,7 @@ export const FloatingBall = {
 
   /** 后台报来取到第几条；存图和等选位置时已经不是这句 */
   showReading(progress) {
-    if (this.exporting && progress) this.working(readingText(progress), this.cancelExport, share(progress));
+    if (this.exporting && progress) this.working(readingText(progress), this.cancelExport, share(progress), progress.rest);
   },
   cancelExport() { chrome.runtime.sendMessage({ action: CANCEL_EXPORT }).catch(() => {}); },
 

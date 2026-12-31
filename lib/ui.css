@@ -260,6 +260,7 @@ input[role="switch"]:checked::after { background: #fff; translate: 16px 0; }
 .ask-top { display: flex; align-items: center; gap: 8px; }
 .ask-top span { margin-left: auto; color: var(--ink-2); font-size: var(--t-s); }
 .ask-top h2 { font-size: 14px; font-weight: 600; }
+#ask-cancel { min-height: 28px; margin-left: auto; padding-block: 2px; }
 .ask-site { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 2px 8px 2px 10px; border-radius: var(--r-s); background: var(--fill); font-size: var(--t-s); font-weight: 500; }
 .ask-site svg { rotate: 90deg; color: var(--ink-2); }
 .ask-site[aria-expanded="true"] svg { rotate: -90deg; }

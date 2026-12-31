@@ -1,4 +1,5 @@
 /** 弹窗：知乎这边的事——认页面、向页面要正文、选条数、暂停和继续。界面和保存流程在共用的 popup-app.js */
+import { askToRead, isCanceled } from '../lib/cancel.js';
 import { createLogger } from '../lib/logger.js';
 import { applyThemePreference, estimateMarkdownStats, formatTokenCount } from '../lib/export-options.js';
 import { ExportFailure } from '../lib/failure-text.js';
@@ -168,11 +169,12 @@ async function main() {
     },
     async read(app) {
       try {
-        const res = await askPage(app.tab.id, { action: 'exportMarkdown', downloadImages: false, ...(!app.other && limit.value ? { options: { maxAnswerCount: limit.value } } : {}) });
+        const res = await askToRead((message) => askPage(app.tab.id, message), { action: 'exportMarkdown', downloadImages: false, ...(!app.other && limit.value ? { options: { maxAnswerCount: limit.value } } : {}) }, app.signal);
         if (!res?.success) throw new ExportFailure(res);
         const { content, filename, partial } = res.data;
         return { ok: true, markdown: content || '', filename, notes: partial ? [partialText(partial), partialHint(partial)] : [] };
       } catch (error) {
+        if (isCanceled(error)) throw error;
         Logger.warn('exportMarkdown failed:', error);
         return { ok: false, ...failure(error, 'copy') };
       }

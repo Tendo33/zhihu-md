@@ -342,7 +342,7 @@ const FEED_INCLUDE = 'data[*].content,excerpt,author,author.url_token,author.typ
  * Question pages render the first screen only. Scrolling the window does not
  * append the rest; the next page is paging.next on /api/v4/questions/{id}/feeds.
  */
-export async function pageQuestionFeeds({ questionId, targetCount, fetchImpl = fetch, onPage = () => {} }) {
+export async function pageQuestionFeeds({ questionId, targetCount, fetchImpl = fetch, onPage = () => {}, signal }) {
   const include = encodeURIComponent(FEED_INCLUDE);
   let url = `https://www.zhihu.com/api/v4/questions/${questionId}/feeds?limit=20&offset=0&order=default&platform=desktop&include=${include}`;
   const rows = [];
@@ -354,7 +354,7 @@ export async function pageQuestionFeeds({ questionId, targetCount, fetchImpl = f
   let failedPage = 0;
   let failedReason = '';
 
-  while (rows.length < targetCount && url && pages < 60) {
+  while (rows.length < targetCount && url && pages < 60 && !signal?.aborted) {
     if (!isZhihuHttpsUrl(url) || seenUrls.has(url)) break;
     seenUrls.add(url);
     pages += 1;

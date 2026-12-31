@@ -22,6 +22,7 @@ const row = (n) => ({ content: {
 } });
 
 let failSecondPage = false;
+let imagesHang = false;
 const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'e2e-preview-'));
 const ctx = await chromium.launchPersistentContext(prof, {
   headless: false, executablePath: process.env.CHROME_PATH || undefined, acceptDownloads: true, downloadsPath: fs.mkdtempSync(path.join(prof, 'dl-')),
@@ -41,6 +42,7 @@ try {
       if (second && failSecondPage) return route.fulfill({ status: 403, contentType: 'application/json', body: '{}' });
       return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: (second ? [3, 4] : [1, 2]).map(row), paging: { is_end: second, totals: 4, next: 'https://www.zhihu.com/api/v4/collections/123/items?offset=2&limit=20' } }) });
     }
+    if (url.hostname.endsWith('.zhimg.com') && imagesHang) return undefined;
     if (url.hostname.endsWith('.zhimg.com')) return route.fulfill({ contentType: 'image/png', headers: { 'Access-Control-Allow-Origin': '*' }, body: PNG });
     return route.abort();
   });
@@ -151,6 +153,26 @@ try {
   const together = await popup.evaluate(() => window.copiedText);
   assert.equal(together.match(/^===== .*$/gm).length, 2);
   assert.match(together, /第 1 篇的正文[\s\S]*=====[\s\S]*第 2 篇的正文/);
+
+  // 图片一直下不完：在页面上取消，马上停，不留下文件；接着再存一次照样能存
+  failSecondPage = false;
+  imagesHang = true;
+  const saved = async () => (await sw.evaluate(() => chrome.downloads.search({ state: 'complete' }))).length;
+  const savedBefore = await saved();
+  const card = (q) => page.locator(`#zhihu-md-ball-host ${q}`);
+  await page.bringToFront();
+  await card('.ball').click();
+  await page.waitForTimeout(3000);
+  await card('.card .cancel').click({ timeout: 5000 });
+  await card('.card:not([data-tone="working"])').waitFor({ timeout: 3000 });
+  assert.match(await card('.card').textContent(), /已取消，没有保存|Canceled, nothing was saved/);
+  imagesHang = false;
+  await page.waitForTimeout(1500);
+  assert.equal(await saved(), savedBefore);
+  await card('.card .close').click();
+  await card('.ball').click();
+  await card('.card:is([data-tone="good"], [data-tone="warn"])').waitFor({ timeout: 20000 });
+  assert.equal(await saved(), savedBefore + 1);
   console.log('e2e preview: PASS');
   code = 0;
 } catch (e) {

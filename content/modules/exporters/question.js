@@ -4,6 +4,7 @@
  */
 
 import { capAnswerCount } from '../../../lib/answer-limit.js';
+import { stopIfCanceled } from '../../../lib/cancel.js';
 import {
   DEFAULT_FILENAME_TEMPLATE,
   buildFrontMatter,
@@ -165,7 +166,7 @@ export const QuestionExporter = {
     }
   },
 
-  async exportMultipleAnswers(downloadImages = false, overrides = {}, onProgress = () => {}) {
+  async exportMultipleAnswers(downloadImages = false, overrides = {}, onProgress = () => {}, signal = undefined) {
     const pageType = PageDetector.detectPageType();
     if (pageType !== 'question') {
       return ArticleExporter.exportMarkdown(downloadImages, overrides);
@@ -195,11 +196,13 @@ export const QuestionExporter = {
           ? pageQuestionFeeds({
             questionId,
             targetCount: fetchTargetCount,
-            onPage: (done) => onProgress({ stage: 'items', done, total: declared ? Math.max(done, Math.min(declared, fetchTargetCount)) : 0 }),
+            signal,
+            onPage: (done) => !signal?.aborted && onProgress({ stage: 'items', done, total: declared ? Math.max(done, Math.min(declared, fetchTargetCount)) : 0 }),
           })
           : { rows: [], isEnd: true },
       ]);
 
+      stopIfCanceled(signal); // 用户取消了：没人等这份内容，不再往下取
       const turndownService = createTurndownService(downloadImages, imageDir);
       const domById = new Map();
       for (const item of document.querySelectorAll('.AnswerItem')) {
@@ -224,6 +227,7 @@ export const QuestionExporter = {
         const rows = feedState.rows;
         const batchSize = 8;
         for (let i = 0; i < rows.length && answers.length < targetCount; i += batchSize) {
+          stopIfCanceled(signal);
           const batch = rows.slice(i, i + batchSize);
           const sources = await Promise.all(batch.map(resolveFeedSource));
           let sliceStarted = performance.now();

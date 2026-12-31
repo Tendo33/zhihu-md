@@ -6,6 +6,7 @@
 import { createLogger } from '../lib/logger.js';
 import { recordRecent } from '../lib/recent-exports.js';
 import { createLedgerRecorder } from '../lib/sync-ledger.js';
+import { CANCEL_EXPORT } from '../lib/cancel.js';
 import { createJobRunner } from '../lib/export-jobs.js';
 import { createMenus, handleMenuClick, openAndWait, showLinkFailure } from './context-menu.js';
 import { createBlobDownloader, downloadViaApi, waitForDownload } from '../lib/blob-download.js';
@@ -79,6 +80,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     exporter.exportPage({ tabId: tab?.id ?? message.tabId, url: tab?.url || message.url, title: message.title, target, options: message.options })
       .then(sendResponse);
     return true;
+  } else if (message.action === CANCEL_EXPORT) {
+    // 页面只能停自己的，弹窗按地址说停哪一页
+    const canceled = fromTrustedSender && exporter.cancel(fromExtensionPage ? { url: message.url } : { tab: sender.tab?.id });
+    sendResponse({ success: fromTrustedSender, canceled });
+    return false;
   } else if (message.action === 'exportProgress') {
     if (fromTrustedSender) exporter.reportProgress(sender?.tab?.id, message.progress);
     return false;

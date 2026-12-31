@@ -4,6 +4,7 @@
  * 整个过程在后台跑，弹窗关掉不影响；进度和结果按页面地址登记（lib/export-jobs.js），重新打开弹窗能接着看。
  * 弹窗、悬浮球、快捷键和右键菜单都走这里。
  */
+import { askToRead } from '../lib/cancel.js';
 import { folderStatus, saveToFolder } from '../lib/folder-store.js';
 import { itemLimit } from '../lib/answer-limit.js';
 import { DEFAULT_EXPORT_OPTIONS } from '../lib/export-options.js';
@@ -45,10 +46,10 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
   }
 
   /** save = false：正文里的本地图片路径换回在线地址 */
-  async function localize(notes, imageDir, progress, save) {
+  async function localize(notes, imageDir, progress, save, signal) {
     const all = notes.flatMap((note) => note.images || []);
     const fetched = all.length && save
-      ? await downloadImages(all, { onProgress: (done, total) => progress({ progress: { stage: 'images', done, total } }) })
+      ? await downloadImages(all, { signal, onProgress: (done, total) => progress({ progress: { stage: 'images', done, total } }) })
       : all.map(() => ({ ok: false, kept: true }));
     let offset = 0;
     let failedImages = 0;
@@ -66,11 +67,13 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
   /**
    * @param {object} data 内容脚本给的导出结果：{ filename, content, images, imageDir, splitFiles, folderName, saveImages }；saveImages 为 false 时不下载 images，正文改用在线地址
    * @param {'folder'|'mcp'|'download'} target
+   * @param {{ signal?: AbortSignal, commit: () => void }} [control] 见 export-jobs.js 的 run()
    */
-  async function deliver(data, target, progress = () => {}) {
+  async function deliver(data, target, progress = () => {}, control = { commit() {} }) {
     const imageDir = normalizeImageDir(data.imageDir).dir;
     const split = data.splitFiles?.length > 0;
-    const { files, counts } = await localize(split ? data.splitFiles : [data], imageDir, progress, data.saveImages !== false);
+    const { files, counts } = await localize(split ? data.splitFiles : [data], imageDir, progress, data.saveImages !== false, control.signal);
+    control.commit(); // 取消过就到此为止；从这里起开始写，不能再取消
 
     if (target === 'folder') {
       const { folder, paths } = await saveToFolder(files.map((file) => ({ ...file, imageDir })), { subdir: split ? data.folderName : '' });
@@ -108,10 +111,10 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
   /** 页面脚本一次读完的导出（问题页）：标签页 → 登记进度的函数 */
   const reading = new Map();
 
-  async function readPage({ tabId, options }, saveImages, settings, progress) {
+  async function readPage({ tabId, options }, saveImages, settings, progress, signal) {
     if (progress) reading.set(tabId, progress);
     const { limit, ...rest } = options || {};
-    const response = await tabs.sendMessage(tabId, {
+    const response = await askToRead((message) => tabs.sendMessage(tabId, message), {
       action: 'exportMarkdown',
       downloadImages: saveImages,
       options: {
@@ -121,26 +124,26 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
         ...(limit ? { maxAnswerCount: itemLimit(limit) } : {}),
         ...rest,
       },
-    }).finally(() => { if (reading.get(tabId) === progress) reading.delete(tabId); });
+    }, signal).finally(() => { if (reading.get(tabId) === progress) reading.delete(tabId); });
     if (!response?.success) throw new ExportError(response?.reason, response?.error);
     return response.data;
   }
 
   /** 收藏夹、专栏、作者文章一页一页取，能暂停和续传；接口不能用时由页面脚本读页面上已有的 */
-  async function readList(request, saveImages, settings, progress) {
+  async function readList(request, saveImages, settings, progress, signal) {
     const { limit, finish } = request.options || {};
     const restart = request.options?.restart || !canResume(request.last);
     const count = itemLimit(limit ?? settings.maxAnswerCount);
     const got = await collection.collect(request, {
-      limit: count, incremental: settings.incrementalSync, imageDir: normalizeImageDir(settings.imageDir).dir, opts: settings, restart, finish,
+      limit: count, incremental: settings.incrementalSync, imageDir: normalizeImageDir(settings.imageDir).dir, opts: settings, restart, finish, signal,
     }, (state) => progress({ progress: state }));
     if (got.data) return { ...got.data, saveImages };
     if (got.paused) return got;
-    if (got.reason === 'no_list_api' || got.reason === 'list_api') return readPage({ ...request, options: { maxAnswerCount: count } }, false, settings);
+    if (got.reason === 'no_list_api' || got.reason === 'list_api') return readPage({ ...request, options: { maxAnswerCount: count } }, false, settings, undefined, signal);
     throw new ExportError(got.reason);
   }
 
-  async function run(request, progress) {
+  async function run(request, progress, control) {
     const { title, target, url, tabId } = request;
     const to = target || await defaultTarget();
     if (to === 'folder' && (await folderStatus()).state !== 'ready') await saveToFolder([]); // 先报权限问题，不白取内容
@@ -148,13 +151,13 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
     const saveImages = wantsImages(settings.downloadImages, { kind: to });
     const page = checkUrlType(url);
     const isList = Boolean(page?.isCollection || page?.isColumnList);
-    const data = isList ? await readList(request, saveImages, settings, progress) : await readPage(request, saveImages, settings, progress);
+    const data = isList ? await readList(request, saveImages, settings, progress, control.signal) : await readPage(request, saveImages, settings, progress, control.signal);
     if (data.paused) return data;
     const saved = await deliver(data, to, (state) => {
       progress(state);
       // 弹窗看登记的进度，悬浮球只能靠消息知道在等用户选位置
       if (state.progress?.stage === 'saving') tabs.sendMessage(tabId, { action: 'exportSaving' }).catch(() => {});
-    });
+    }, control);
     const { partial, truncated, incremental } = data;
     const result = { ...saved, partial, truncated, incremental };
     if (isList) await collection.clear(url);
@@ -171,11 +174,11 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
     const { url, title = '' } = request;
     const already = jobs.isRunning(url);
     const last = await jobs.read(url).catch(() => null);
-    const job = await jobs.run(url, { action: 'export', title }, (progress) => run({ ...request, last }, progress));
+    const job = await jobs.run(url, { action: 'export', title }, (progress, control) => run({ ...request, last }, progress, control), request.tabId);
     if (job.state === 'done') return { success: true, ...job.result };
     if (job.state === 'paused') return { success: false, code: 'paused', ...job.result };
     const { code, message, ...details } = job.error;
-    if (!already && code !== 'no_new_items' && !isSavePending(code)) onFinished({ title: title || url, ok: false });
+    if (!already && code !== 'no_new_items' && code !== 'canceled' && !isSavePending(code)) onFinished({ title: title || url, ok: false });
     return { success: false, code, error: message, ...details };
   }
 
@@ -222,5 +225,5 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
     }
   }
 
-  return { exportPage, reportProgress, readNote, saveNote, deliver };
+  return { exportPage, cancel: jobs.cancel, reportProgress, readNote, saveNote, deliver };
 }

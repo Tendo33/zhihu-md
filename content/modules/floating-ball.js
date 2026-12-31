@@ -10,6 +10,7 @@ import { QuestionExporter } from './exporters/question.js';
 import { PinExporter } from './exporters/pin.js';
 import { CollectionExporter } from './exporters/collection.js';
 import { PageDetector } from './detector.js';
+import { CANCEL_EXPORT, canceledError, isCanceled, orStopped } from '../../lib/cancel.js';
 import { copyText, copyTextLater } from '../../lib/clipboard.js';
 import { selectionToMarkdown } from './selection-md.js';
 import { t, tn } from '../../lib/content-i18n.js';
@@ -62,8 +63,11 @@ export const FloatingBall = {
     if (on) this.init(); else this.ui?.setHidden(true);
   },
 
-  working(title) {
-    this.mount().show({ tone: 'working', title });
+  working(title, cancel) {
+    this.mount().show({ tone: 'working', title, cancel });
+  },
+  canceled(what) {
+    this.mount().show({ tone: 'info', title: saveText(uiLanguage())(what) });
   },
   succeeded(title, text = '', more = '') {
     this.mount().show({ tone: 'good', title, text, more });
@@ -87,7 +91,7 @@ export const FloatingBall = {
   async save() {
     if (this.mount().busy) return;
     const page = PageDetector.detectPageType();
-    this.working(t(page === 'hot' ? 'ballExportingHot' : LONG_PAGES.includes(page) ? 'ballLoadingContent' : 'ballExporting'));
+    this.working(t(page === 'hot' ? 'ballExportingHot' : LONG_PAGES.includes(page) ? 'ballLoadingContent' : 'ballExporting'), () => { chrome.runtime.sendMessage({ action: CANCEL_EXPORT }).catch(() => {}); });
     this.exporting = true;
     try {
       const res = await chrome.runtime.sendMessage({ action: 'exportPage' });
@@ -102,17 +106,18 @@ export const FloatingBall = {
         this.succeeded(truncated ? tn('ballTruncated', truncated.exported) : t('ballExported'), filename, images);
       }
     } catch (error) {
-      this.failed(error, 'export', () => this.save());
+      if (error.reason === 'canceled') this.canceled('canceled');
+      else this.failed(error, 'export', () => this.save());
     } finally {
       this.exporting = false;
     }
   },
 
   /** 本页的 Markdown，按页面类型取；取不到就抛出原因 */
-  async readPage() {
+  async readPage(signal) {
     const page = PageDetector.detectPageType();
     let result;
-    if (page === 'question') result = await QuestionExporter.exportMultipleAnswers();
+    if (page === 'question') result = await QuestionExporter.exportMultipleAnswers(false, {}, () => {}, signal);
     else if (page === 'pin') result = await PinExporter.exportPin(false);
     else if (page === 'collection' || page === 'column-list') result = await CollectionExporter.exportCollection(page);
     else if (page === 'home' || page === 'follow') result = await FeedExporter.exportFeedItems(page);
@@ -125,9 +130,11 @@ export const FloatingBall = {
   /** 右键球、右键菜单：复制整页 */
   copyPage() {
     if (this.mount().busy) return undefined;
-    this.working(t('ballCopying'));
-    const pending = copyTextLater(async () => (await this.readPage()).content);
+    const stop = new AbortController();
+    this.working(t('ballCopying'), () => stop.abort(canceledError()));
+    const pending = copyTextLater(async () => (await orStopped(this.readPage(stop.signal), stop.signal)).content);
     return pending.then(() => this.succeeded(t('ballCopied')), (error) => {
+      if (isCanceled(error)) { this.canceled('canceledCopy'); return; }
       console.error('[Zhihu-MD] copy failed', error);
       this.failed(error, 'copy', () => this.copyPage());
     });
@@ -139,8 +146,8 @@ export const FloatingBall = {
       kind: () => askKind(PageDetector.detectPageType()),
       isEntry,
       busy: () => this.ui.busy,
-      read: async () => {
-        const { content, partial } = await this.readPage();
+      read: async ({ signal }) => {
+        const { content, partial } = await this.readPage(signal);
         return { markdown: content, lacking: partial ? [`${t('ballPartial', partial.exported, partial.total, partial.total - partial.exported)}${t('ballReasonSep')}${partialHint(partial)}`] : [] };
       },
       show: (state) => this.mount().show(state),

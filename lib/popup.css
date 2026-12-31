@@ -103,8 +103,8 @@ body { min-height: 0; }
 .second .btn[aria-busy] { gap: 6px; padding-inline: 4px; background: var(--brand-soft); box-shadow: none; color: var(--ink); white-space: nowrap; }
 .second .spinner { width: 13px; height: 13px; color: var(--brand-ink); }
 .second .good { gap: 5px; padding-inline: 4px; background: var(--good-soft); white-space: nowrap; }
-:is(.options, .count)[inert] { color: var(--ink-2); }
-:is(.options, .count)[inert] input { opacity: 0.55; }
+:is(.options, .count)[inert] { color: var(--ink-2); opacity: 0.6; }
+:is(.top, .foot)[inert] :is(button, .link), .list[inert] { opacity: 0.5; }
 .count[inert] .link { visibility: hidden; }
 
 /* needed now and then */

@@ -260,7 +260,7 @@ input[role="switch"]:checked::after { background: #fff; translate: 16px 0; }
 .ask-top { display: flex; align-items: center; gap: 8px; }
 .ask-top span { margin-left: auto; color: var(--ink-2); font-size: var(--t-s); }
 .ask-top h2 { font-size: 14px; font-weight: 600; }
-#ask-cancel { min-height: 28px; margin-left: auto; padding-block: 2px; }
+#ask-cancel { min-height: 28px; padding-block: 2px; }
 .ask-site { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 2px 8px 2px 10px; border-radius: var(--r-s); background: var(--fill); font-size: var(--t-s); font-weight: 500; }
 .ask-site svg { rotate: 90deg; color: var(--ink-2); }
 .ask-site[aria-expanded="true"] svg { rotate: -90deg; }
@@ -275,6 +275,9 @@ input[role="switch"]:checked::after { background: #fff; translate: 16px 0; }
 .own { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .own .field { flex: 1 1 180px; width: auto; min-width: 0; }
 .own .btn[hidden] { display: none; }
+.is-busy:not(.is-own) .own .field { opacity: 0.55; }
+.is-own .own .field { border-color: transparent; background: var(--brand-soft); }
+.is-own .ask-hint { color: var(--ink); }
 .is-busy :is(.asks button, .own .btn) { opacity: 0.55; cursor: default; }
 
 /* ---------- typing ---------- */

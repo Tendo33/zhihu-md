@@ -260,7 +260,10 @@ input[role="switch"]:checked::after { background: #fff; translate: 16px 0; }
 .ask-top { display: flex; align-items: center; gap: 8px; }
 .ask-top span { margin-left: auto; color: var(--ink-2); font-size: var(--t-s); }
 .ask-top h2 { font-size: 14px; font-weight: 600; }
-.ask-site { min-height: 28px; max-width: 150px; padding: 2px 6px; border: 1px solid transparent; border-radius: var(--r-s); background: var(--fill); font-size: var(--t-s); }
+.ask-site { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 2px 8px 2px 10px; border-radius: var(--r-s); background: var(--fill); font-size: var(--t-s); font-weight: 500; }
+.ask-site svg { rotate: 90deg; color: var(--ink-2); }
+.ask-site[aria-expanded="true"] svg { rotate: -90deg; }
+:is(.asks, .own)[hidden] { display: none; }
 .ask-site:hover { background: var(--fill-hover); }
 .ask-hint { margin: 4px 0 0; color: var(--ink-2); font-size: var(--t-s); line-height: 1.55; }
 .asks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }

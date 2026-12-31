@@ -7,6 +7,7 @@ import { createLogger } from '../lib/logger.js';
 import { recordRecent } from '../lib/recent-exports.js';
 import { createLedgerRecorder } from '../lib/sync-ledger.js';
 import { CANCEL_EXPORT } from '../lib/cancel.js';
+import { shareWithPages } from '../lib/unasked.js';
 import { createJobRunner } from '../lib/export-jobs.js';
 import { createMenus, handleMenuClick, openAndWait, showLinkFailure } from './context-menu.js';
 import { createBlobDownloader, downloadViaApi, waitForDownload } from '../lib/blob-download.js';
@@ -185,6 +186,7 @@ chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   if (chrome.contextMenus) createMenus(chrome.contextMenus);
   if (reason === 'install') chrome.tabs.create({ url: chrome.runtime.getURL('welcome/welcome.html') });
 });
+shareWithPages();
 chrome.runtime.onStartup?.addListener(async () => {
   await prepareLanguage();
   if (chrome.contextMenus) createMenus(chrome.contextMenus); // 快捷键可能改过

@@ -267,6 +267,7 @@ input[role="switch"]:checked::after { background: #fff; translate: 16px 0; }
 :is(.asks, .own)[hidden] { display: none; }
 .ask-site:hover { background: var(--fill-hover); }
 .ask-hint { margin: 4px 0 0; color: var(--ink-2); font-size: var(--t-s); line-height: 1.55; }
+.ask.is-resumed .ask-hint, .ask.is-resumed .is-asked:not([aria-disabled]) small { color: var(--ink); }
 .asks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .asks button { min-height: 34px; padding: 6px 14px; border-radius: 17px; background: var(--fill); line-height: 1.5; text-align: left; }
 .asks button:hover { background: var(--fill-hover); }

@@ -87,7 +87,7 @@ try {
   await question.waitForTimeout(500);
   const qTab = await sw.evaluate(async (url) => (await chrome.tabs.query({ url }))[0].id, QUESTION);
   await preview.goto(`chrome-extension://${new URL(sw.url()).host}/preview/preview.html?tab=${qTab}&url=${encodeURIComponent(QUESTION)}`);
-  await preview.waitForSelector('nav li input', { timeout: 20000 });
+  await preview.waitForSelector('#status.is-warn', { timeout: 20000 }); // 只有一条回答，没有可挑的目录
   assert.match(await status(), /要登录知乎才能看.*只读到 1\/9 条|when you are signed in.*Only 1 of 9/);
 
   await preview.setViewportSize({ width: 390, height: 844 });

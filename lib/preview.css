@@ -17,6 +17,8 @@ header .acts .btn { min-width: 76px; }
 #status svg { margin-top: 2px; }
 #status b { font-weight: 600; }
 #status span { display: block; color: var(--ink); font-size: var(--t-m); }
+#status .fixes { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 4px; }
+#status .fixes .link { color: var(--ink); text-decoration: underline; }
 #status :is(b, span) { overflow-wrap: anywhere; }
 #status.is-good { background: var(--good-soft); color: var(--good); }
 #status.is-info { background: var(--fill); }

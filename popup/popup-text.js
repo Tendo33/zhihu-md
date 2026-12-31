@@ -12,7 +12,7 @@ export function partialText({ exported, total }) {
   return msg('popPartialText', '已导出 $1/$2 条，$3 条未能加载', exported, total, total - exported);
 }
 
-export { partialHint } from '../lib/ball-text.js';
+export { partialFix, partialHint } from '../lib/ball-text.js';
 
 export function truncatedText({ exported, total = 0, limit, reason = 'limit' }) {
   if (total > exported) return msg('popTruncOf', '这次导出了前 $1 条，共 $2 条', exported, total);

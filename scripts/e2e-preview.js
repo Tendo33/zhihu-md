@@ -35,7 +35,7 @@ try {
     if (url.href === PAGE) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!doctype html><title>收藏 - 知乎</title><h1 class="CollectionDetailPageHeader-title">测试收藏</h1>' });
     if (url.href === QUESTION) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!doctype html><title>问题 - 知乎</title><h1 class="QuestionHeader-title">测试问题</h1><h4 class="List-headerText">9 个回答</h4><div class="AnswerItem" name="7"><span class="AuthorInfo-name">甲</span><div class="RichText ztext"><p>页面上的回答</p></div></div>' });
     const post = /^https:\/\/zhuanlan\.zhihu\.com\/p\/90(\d)$/.exec(url.href)?.[1];
-    if (post) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: `<!doctype html><title>专栏 ${post} - 知乎</title><article class="Post-Main"><h1 class="Post-Title">专栏 ${post}</h1><div class="AuthorInfo"><span class="AuthorInfo-name">作者 ${post}</span></div><div class="Post-RichTextContainer"><div class="RichText ztext Post-RichText"><p>第 ${post} 篇的正文</p></div></div></article>` });
+    if (post) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: `<!doctype html><title>专栏 ${post} - 知乎</title><article class="Post-Main"><h1 class="Post-Title">专栏 ${post}</h1><div class="AuthorInfo"><span class="AuthorInfo-name">作者 ${post}</span></div><div class="Post-RichTextContainer"><div class="RichText ztext Post-RichText"><p>第 ${post} 篇的正文</p><figure><img src="https://pic1.zhimg.com/v2-post${post}.jpg" width="600"></figure></div></div></article>` });
     if (url.pathname.startsWith('/api/v4/questions/9/feeds')) return route.fulfill({ status: 401, contentType: 'application/json', body: '{}' });
     if (url.pathname.startsWith('/api/v4/collections/123/items')) {
       const second = url.searchParams.get('offset') !== '0';
@@ -112,6 +112,10 @@ try {
   await preview.waitForSelector('#status.is-warn', { timeout: 20000 }); // 只有一条回答，没有可挑的目录
   assert.match(await status(), /要登录知乎才能看.*只读到 1\/9 条|when you are signed in.*Only 1 of 9/);
 
+  assert.equal(await preview.locator('#fix-link, #login').getAttribute('href'), 'https://www.zhihu.com/signin'); // 只看链接，不真的访问
+  await preview.click('#read-again'); // 还没登录：重新取一遍，照样说清缺多少
+  await preview.waitForSelector('#status.is-warn #read-again', { timeout: 20000 });
+
   await preview.setViewportSize({ width: 390, height: 844 });
   await preview.waitForTimeout(300);
   assert.ok(await preview.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '390px 宽时横向滚动');
@@ -159,19 +163,18 @@ try {
   imagesHang = true;
   const saved = async () => (await sw.evaluate(() => chrome.downloads.search({ state: 'complete' }))).length;
   const savedBefore = await saved();
-  const card = (q) => page.locator(`#zhihu-md-ball-host ${q}`);
-  await page.bringToFront();
-  await card('.ball').click();
-  await page.waitForTimeout(3000);
-  await card('.card .cancel').click({ timeout: 5000 });
-  await card('.card:not([data-tone="working"])').waitFor({ timeout: 3000 });
-  assert.match(await card('.card').textContent(), /已取消，没有保存|Canceled, nothing was saved/);
+  await post.bringToFront();
+  await ball('.ball').click();
+  await post.waitForTimeout(3000);
+  await ball('.card .cancel').click({ timeout: 5000 });
+  await ball('.card:not([data-tone="working"])').waitFor({ timeout: 3000 });
+  assert.match(await ball('.card').textContent(), /已取消，没有保存|Canceled, nothing was saved/);
   imagesHang = false;
-  await page.waitForTimeout(1500);
+  await post.waitForTimeout(1500);
   assert.equal(await saved(), savedBefore);
-  await card('.card .close').click();
-  await card('.ball').click();
-  await card('.card:is([data-tone="good"], [data-tone="warn"])').waitFor({ timeout: 20000 });
+  await ball('.card .close').click();
+  await ball('.ball').click();
+  await ball('.card:is([data-tone="good"], [data-tone="warn"])').waitFor({ timeout: 20000 });
   assert.equal(await saved(), savedBefore + 1);
   console.log('e2e preview: PASS');
   code = 0;

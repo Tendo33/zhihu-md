@@ -231,6 +231,8 @@
   "popPartialText": { "message": "已导出 $ARG1$/$ARG2$ 条，$ARG3$ 条未能加载", "description": "Popup: partial export summary. $1 = exported, $2 = total, $3 = not loaded.", "placeholders": { "arg1": { "content": "$1" }, "arg2": { "content": "$2" }, "arg3": { "content": "$3" } } },
   "partialNetwork": { "message": "中途连不上知乎。检查网络，恢复后再导出一次", "description": "Partial export: why some items are missing and what to do next." },
   "partialSecurity": { "message": "知乎限制了访问。在知乎页面完成验证，或等几分钟，再导出一次", "description": "Partial export: why some items are missing and what to do next." },
+  "partialSignIn": { "message": "去登录", "description": "Partial export: Shown when the rest of the page needs a Zhihu account: opens the sign-in page." },
+  "partialAgain": { "message": "重新取一遍", "description": "Partial export: Reads the page once more to get the missing items." },
   "partialLogin": { "message": "后面的内容要登录知乎才能看。登录后再导出一次", "description": "Partial export: why some items are missing and what to do next." },
   "partialUnavailable": { "message": "知乎中途出错，没有返回后面的内容。稍后再导出一次", "description": "Partial export: why some items are missing and what to do next." },
   "partialItems": { "message": "没取全的条目在文件里有标注。稍后再导出一次", "description": "Partial export: why some items are missing and what to do next." },

@@ -86,6 +86,8 @@ body { min-height: 0; }
 .outcome .file { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .outcome .extra { color: var(--ink-2); }
 .outcome .row { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 5px; }
+.outcome .row .btn { margin: 4px 0; background: var(--ink); color: var(--paper); }
+.outcome .row .btn:hover { opacity: 0.86; }
 .outcome.is-good { background: var(--good-soft); }
 .outcome.is-warn { background: var(--warn-soft); }
 .outcome.is-bad { background: var(--bad-soft); }

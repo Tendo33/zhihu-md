@@ -11,7 +11,7 @@ import { startPopup } from '../lib/popup-app.js';
 import { saveErrorText, saveText } from '../lib/save-panel.js';
 import { loadSyncSettings } from '../lib/settings.js';
 import { createLimitRow } from './limit-row.js';
-import { failure, imagesText, itemsProgressText, partialHint, partialText, pausedText, truncatedText } from './popup-text.js';
+import { failure, imagesText, itemsProgressText, partialFix, partialHint, partialText, pausedText, truncatedText } from './popup-text.js';
 
 const Logger = createLogger('[Zhihu-MD Popup]');
 const RETRY_DELAY_MS = 500;
@@ -76,7 +76,7 @@ function outcome(res, app) {
   pausing = false;
   if (res?.success) {
     const images = imagesText(res.failedImages, res.keptImages);
-    if (res.partial) return { ok: true, tone: 'warn', title: partialText(res.partial), filename: res.filename, downloadId: res.downloadId, notes: [partialHint(res.partial), images].filter(Boolean) };
+    if (res.partial) return { ok: true, tone: 'warn', title: partialText(res.partial), filename: res.filename, downloadId: res.downloadId, notes: [partialHint(res.partial), images].filter(Boolean), actions: [partialFix(res.partial).link].filter(Boolean) };
     return {
       ok: true, filename: res.filename, downloadId: res.downloadId, tone: res.failedImages || res.truncated ? 'warn' : 'good',
       notes: [
@@ -172,7 +172,7 @@ async function main() {
         const res = await askToRead((message) => askPage(app.tab.id, message), { action: 'exportMarkdown', downloadImages: false, ...(!app.other && limit.value ? { options: { maxAnswerCount: limit.value } } : {}) }, app.signal);
         if (!res?.success) throw new ExportFailure(res);
         const { content, filename, partial } = res.data;
-        return { ok: true, markdown: content || '', filename, notes: partial ? [partialText(partial), partialHint(partial)] : [] };
+        return { ok: true, markdown: content || '', filename, notes: partial ? [partialText(partial), partialHint(partial)] : [], fix: partial && partialFix(partial) };
       } catch (error) {
         if (isCanceled(error)) throw error;
         Logger.warn('exportMarkdown failed:', error);

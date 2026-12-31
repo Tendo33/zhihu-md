@@ -14,7 +14,7 @@ import { CANCEL_EXPORT, canceledError, isCanceled, orStopped } from '../../lib/c
 import { copyText, copyTextLater } from '../../lib/clipboard.js';
 import { selectionToMarkdown } from './selection-md.js';
 import { t, tn } from '../../lib/content-i18n.js';
-import { ballFailureText, ballImageText, partialHint } from '../../lib/ball-text.js';
+import { ballFailureText, ballImageText, partialFix, partialHint } from '../../lib/ball-text.js';
 import { uiLanguage } from '../../lib/locale.js';
 import { askKind, isEntry } from '../../lib/note-kind.js';
 import { createPageAsk } from '../../lib/page-ask.js';
@@ -101,7 +101,7 @@ export const FloatingBall = {
       if (partial) {
         const { exported, total } = partial;
         const { title, hint } = sentence(t('ballPartial', exported, total, total - exported));
-        this.ui.show({ tone: 'warn', title, text: `${hint}${t('ballReasonSep')}${partialHint(partial)}`, more: [filename, images].filter(Boolean).join(' · '), stay: true });
+        this.ui.show({ tone: 'warn', title, text: `${hint}${t('ballReasonSep')}${partialHint(partial)}`, more: [filename, images].filter(Boolean).join(' · '), stay: true, actions: [{ label: t('partialAgain'), main: true, run: () => { this.save(); } }] });
       } else {
         this.succeeded(truncated ? tn('ballTruncated', truncated.exported) : t('ballExported'), filename, images);
       }
@@ -148,7 +148,7 @@ export const FloatingBall = {
       busy: () => this.ui.busy,
       read: async ({ signal }) => {
         const { content, partial } = await this.readPage(signal);
-        return { markdown: content, lacking: partial ? [`${t('ballPartial', partial.exported, partial.total, partial.total - partial.exported)}${t('ballReasonSep')}${partialHint(partial)}`] : [] };
+        return { markdown: content, lacking: partial ? [`${t('ballPartial', partial.exported, partial.total, partial.total - partial.exported)}${t('ballReasonSep')}${partialHint(partial)}`] : [], fix: partial && partialFix(partial) };
       },
       show: (state) => this.mount().show(state),
       fail: (error, again) => {

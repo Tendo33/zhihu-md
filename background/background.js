@@ -107,7 +107,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       sendResponse({ success: false, error: 'Untrusted sender' });
       return false;
     }
-    openAiSiteFor(message.site, sender.tab).then(sendResponse);
+    openAiSiteFor(message.site, sender.tab, message.files).then(sendResponse);
     return true;
   } else if (message.action === 'pauseExport') {
     if (!fromTrustedSender) {

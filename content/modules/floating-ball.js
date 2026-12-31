@@ -13,7 +13,7 @@ import { PageDetector } from './detector.js';
 import { copyText, copyTextLater } from '../../lib/clipboard.js';
 import { selectionToMarkdown } from './selection-md.js';
 import { t, tn } from '../../lib/content-i18n.js';
-import { ballFailureText, ballImageText } from '../../lib/ball-text.js';
+import { ballFailureText, ballImageText, partialHint } from '../../lib/ball-text.js';
 import { uiLanguage } from '../../lib/locale.js';
 import { mountPageButton, pageText } from '../../lib/page-ui.js';
 import { isSavePending, saveText } from '../../lib/save-panel.js';
@@ -94,7 +94,7 @@ export const FloatingBall = {
       if (partial) {
         const { exported, total } = partial;
         const { title, hint } = sentence(t('ballPartial', exported, total, total - exported));
-        this.ui.show({ tone: 'warn', title, text: hint, more: [filename, images].filter(Boolean).join(' · '), stay: true });
+        this.ui.show({ tone: 'warn', title, text: `${hint}${t('ballReasonSep')}${partialHint(partial)}`, more: [filename, images].filter(Boolean).join(' · '), stay: true });
       } else {
         this.succeeded(truncated ? tn('ballTruncated', truncated.exported) : t('ballExported'), filename, images);
       }

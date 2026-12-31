@@ -3,6 +3,7 @@
  * Kept free of chrome.* so the fixtures can run in Node.
  */
 
+import { apiFailureReason } from '../../lib/failure-reason.js';
 import { fetchWithTimeout } from '../../lib/fetch-timeout.js';
 import { normalizeUrl } from './constants.js';
 
@@ -351,6 +352,7 @@ export async function pageQuestionFeeds({ questionId, targetCount, fetchImpl = f
   let isEnd = false;
   // 发版 QA ZR-02：接口失败（网络错误 / 非 2xx / 不是 JSON）时记下失败的页码，供导出器提示「部分失败」
   let failedPage = 0;
+  let failedReason = '';
 
   while (rows.length < targetCount && url && pages < 60) {
     if (!isZhihuHttpsUrl(url) || seenUrls.has(url)) break;
@@ -361,17 +363,15 @@ export async function pageQuestionFeeds({ questionId, targetCount, fetchImpl = f
       response = await fetchWithTimeout(url, { credentials: 'include' }, { fetchImpl, responseMs: API_RESPONSE_MS });
     } catch {
       failedPage = pages;
+      failedReason = 'network';
       break;
     }
-    if (!response?.ok || typeof response.json !== 'function') { failedPage = pages; break; }
-    let json;
-    try {
-      json = await response.json();
-    } catch {
+    const json = await response?.json?.().catch(() => null);
+    if (!response?.ok || !json || typeof json !== 'object' || json.error) {
       failedPage = pages;
+      failedReason = apiFailureReason(response?.status, json);
       break;
     }
-    if (!json || typeof json !== 'object') { failedPage = pages; break; }
     for (const row of json.data || []) {
       const target = row?.target;
       if (!target?.id) continue;
@@ -390,7 +390,7 @@ export async function pageQuestionFeeds({ questionId, targetCount, fetchImpl = f
     if (!isZhihuHttpsUrl(next)) break;
     url = next;
   }
-  return { rows, isEnd, failedPage };
+  return { rows, isEnd, failedPage, failedReason };
 }
 
 export async function fetchAnswerRecord(answerId, fetchImpl = fetch) {

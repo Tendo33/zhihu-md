@@ -199,9 +199,9 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
       const request = { tabId, url, options, last };
       let data = await readList(request, true, settings, report);
       if (data.paused) {
-        const { done, total, limit } = data;
+        const { done, total, limit, reason } = data;
         data = await readList({ ...request, options: { ...options, finish: true }, last: { state: 'paused' } }, true, settings, report);
-        data.partial = { exported: done - (data.partial ? data.partial.total - data.partial.exported : 0), total: Math.min(total || limit, limit) };
+        data.partial = { exported: done - (data.partial ? data.partial.total - data.partial.exported : 0), total: Math.min(total || limit, limit), reason };
       }
       if (!canResume(last)) await collection.clear(url); // 暂停中的导出还要靠这份进度续传
       return { success: true, data };

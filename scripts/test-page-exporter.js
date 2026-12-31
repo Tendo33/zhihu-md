@@ -91,7 +91,7 @@ for (const [target, extra, code] of [
   const url = 'https://www.zhihu.com/collection/1';
   const { exporter, log, local } = setup({ collection, stored: { splitCollectionExport: true } });
   const res = await exporter.readNote({ tabId: 1, url, options: { limit: 45 } });
-  assert.deepEqual([res.success, res.data.partial, res.data.images.length], [true, { exported: 20, total: 45 }, 1]);
+  assert.deepEqual([res.success, res.data.partial, res.data.images.length], [true, { exported: 20, total: 45, reason: 'network' }, 1]);
   assert.deepEqual(asked.map((o) => [o.limit, o.restart, Boolean(o.finish), o.opts.splitCollectionExport]), [[45, true, false, false], [45, false, true, false]]);
   assert.deepEqual([cleared, log.finished, log.blobs], [[url], [], []]);
 

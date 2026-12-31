@@ -89,10 +89,11 @@ await test('各种失败说原因；没有新内容、暂停和等选位置不�
 });
 
 await test('部分导出、到上限和图片没下全都说清楚', async () => {
-  let page = await open({ save: { success: true, filename: 'q.md', partial: { exported: 12, total: 20 }, failedImages: 1, keptImages: 2 } });
+  let page = await open({ save: { success: true, filename: 'q.md', partial: { exported: 12, total: 20, failedPage: 2, reason: 'network' }, failedImages: 1, keptImages: 2 } });
   await page.press(page.ui.ball);
   assert.equal(page.tone(), 'warn');
   assert.match(page.say(), /已导出 12\/20 条，8 条未能加载/);
+  assert.match(page.say(), /中途连不上知乎。检查网络/);
   assert.match(page.say(), /1 张图片未能下载，2 张不支持保存/);
   assert.doesNotMatch(page.live(), /失败/);
   page = await open({ save: { success: true, filename: 'q.md', truncated: { exported: 20 } } });

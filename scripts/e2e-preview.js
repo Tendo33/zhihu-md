@@ -12,6 +12,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = process.env.E2E_DIST || path.join(root, 'dist');
 const { chromium } = createRequire(path.join(process.env.E2E_PLAYWRIGHT_DIR || root, 'package.json'))('playwright');
 const PAGE = 'https://www.zhihu.com/collection/123';
+const QUESTION = 'https://www.zhihu.com/question/9';
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const row = (n) => ({ content: {
   id: n, type: 'article', title: `文章 ${n}`, url: `https://zhuanlan.zhihu.com/p/${n}`, author: { name: `作者 ${n}` },
@@ -30,6 +31,8 @@ try {
   await ctx.route(/^https?:/, (route) => {
     const url = new URL(route.request().url());
     if (url.href === PAGE) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!doctype html><title>收藏 - 知乎</title><h1 class="CollectionDetailPageHeader-title">测试收藏</h1>' });
+    if (url.href === QUESTION) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!doctype html><title>问题 - 知乎</title><h1 class="QuestionHeader-title">测试问题</h1><h4 class="List-headerText">9 个回答</h4><div class="AnswerItem" name="7"><span class="AuthorInfo-name">甲</span><div class="RichText ztext"><p>页面上的回答</p></div></div>' });
+    if (url.pathname.startsWith('/api/v4/questions/9/feeds')) return route.fulfill({ status: 401, contentType: 'application/json', body: '{}' });
     if (url.pathname.startsWith('/api/v4/collections/123/items')) {
       const second = url.searchParams.get('offset') !== '0';
       if (second && failSecondPage) return route.fulfill({ status: 403, contentType: 'application/json', body: '{}' });
@@ -76,7 +79,16 @@ try {
   failSecondPage = true;
   await open();
   assert.equal(await preview.locator('nav li').count(), 4);
-  assert.match(await status(), /只读到 2\/4 条|Only 2 of 4/);
+  assert.match(await status(), /知乎限制了访问.*只读到 2\/4 条|Zhihu is limiting requests.*Only 2 of 4/);
+
+  // 问题页的接口要登录：给出页面上已有的回答，并说清为什么不全
+  const question = await ctx.newPage();
+  await question.goto(QUESTION);
+  await question.waitForTimeout(500);
+  const qTab = await sw.evaluate(async (url) => (await chrome.tabs.query({ url }))[0].id, QUESTION);
+  await preview.goto(`chrome-extension://${new URL(sw.url()).host}/preview/preview.html?tab=${qTab}&url=${encodeURIComponent(QUESTION)}`);
+  await preview.waitForSelector('nav li input', { timeout: 20000 });
+  assert.match(await status(), /要登录知乎才能看.*只读到 1\/9 条|when you are signed in.*Only 1 of 9/);
 
   await preview.setViewportSize({ width: 390, height: 844 });
   await preview.waitForTimeout(300);

@@ -35,7 +35,7 @@ assert.equal(MIN_ANSWER_NOTE, zh.optCountMin.message);
 assert.equal(normalizeAnswerCount('1001').note, getMessageFrom('zh')('optCountOver', ['1000']));
 const say = await import('../popup/popup-text.js');
 const all = () => [
-  say.partialText({ exported: 3, total: 10 }), say.partialHint({ failedPage: 2 }), say.partialHint({}),
+  say.partialText({ exported: 3, total: 10 }), say.partialHint({ failedPage: 2 }), say.partialHint({}), ...['network', 'security_check', 'login_required', 'unavailable'].map((reason) => say.partialHint({ failedPage: 2, reason })),
   ...[{ exported: 20, limit: 20 }, { exported: 20, limit: 0 }, { exported: 30, limit: 0, reason: 'timeout' }, { exported: 5, reason: 'stopped' }, { exported: 5, total: 9 }].map(say.truncatedText),
   say.imagesText(1), say.imagesText(2, 3), say.imagesText(0, 5),
   ...['user', 'network', 'security_check', 'login_required', 'page_closed'].flatMap((reason) => say.pausedText({ done: 3, total: 9, reason })), say.pausedText({ done: 3 })[0],

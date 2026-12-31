@@ -1,10 +1,12 @@
 // 先看再存：弹窗里点「先看内容，挑章节」打开；内容由后台读取，和「导出 Markdown」走同一条路
 import { applyThemePreference, estimateMarkdownStats, formatTokenCount } from '../lib/export-options.js';
-import { ballFailureText } from '../lib/ball-text.js';
+import { ballFailureText, partialHint } from '../lib/ball-text.js';
+import { PARTIAL_KEY } from '../lib/partial-export.js';
 import { applyImageResults } from '../lib/image-pack.js';
 import { loadLocale, uiLanguage } from '../lib/locale.js';
 import { createNoteRenderer } from '../lib/note-render.js';
 import { msg } from '../lib/page-i18n.js';
+import { sentence } from '../lib/ui-dom.js';
 import { previewSource, previewText, renderPreview } from '../lib/preview-page.js';
 import { saveTarget, saveText, wantsImages } from '../lib/save-panel.js';
 import { loadSyncSettings } from '../lib/settings.js';
@@ -51,6 +53,7 @@ async function main() {
         title,
         scope: !partial && truncated?.total > truncated?.exported ? t('scope', { n: truncated.exported, total: truncated.total }) : '',
         warning: [
+          PARTIAL_KEY[partial?.reason] && `${sentence(partialHint(partial)).title}${lang === 'zh' ? '。' : '.'}`,
           partial && t('partial', { n: partial.exported, total: partial.total }),
           splitCollectionExport && /collection|column/.test(page.type) && msg('pvNoSplit', '预览里会存成一篇。要按篇拆分，请从弹窗导出。'),
         ].filter(Boolean).join(' '),

@@ -72,14 +72,14 @@ await test('没有下载编号就不给「打开」', async () => {
   assert.ok(!usable(ui, 'open'));
 });
 
-await test('部分导出：提醒语气，不说已保存；写清多少条、从哪页断的、图片怎样', async () => {
-  const ui = await open({ url: QUESTION, save: { success: true, filename: 'q.md', downloadId: 9, partial: { exported: 43, total: 100, failedPage: 3 }, failedImages: 1, keptImages: 2 } });
+await test('部分导出：提醒语气，不说已保存；写清多少条、为什么断、怎么补、图片怎样', async () => {
+  const ui = await open({ url: QUESTION, save: { success: true, filename: 'q.md', downloadId: 9, partial: { exported: 43, total: 100, failedPage: 3, reason: 'security_check' }, failedImages: 1, keptImages: 2 } });
   await ui.click('save');
   const text = ui.text('outcome');
   assert.ok(ui.$('outcome').className.includes('is-warn'));
   assert.equal(ui.$('outcome').getAttribute('role'), 'status');
   assert.match(text, /已导出 43\/100 条，57 条未能加载/);
-  assert.match(text, /第 3 页起加载失败，文件已保存，可稍后重新导出/);
+  assert.match(text, /知乎限制了访问。在知乎页面完成验证，或等几分钟，再导出一次/);
   assert.match(text, /1 张图片未能下载，2 张不支持保存，均已保留在线链接/);
   assert.ok(usable(ui, 'open'));
 });

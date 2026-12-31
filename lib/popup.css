@@ -87,8 +87,8 @@ body { min-height: 0; }
 .outcome .extra { color: var(--ink-2); }
 .outcome .steps { margin: 4px 0 5px; }
 .steps ol { display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 3px 0 0; padding: 0; counter-reset: step; list-style: none; font-weight: 500; }
-.steps li { display: flex; align-items: center; gap: 5px; counter-increment: step; }
-.steps li::before { content: counter(step); display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: var(--ink); color: var(--paper); font-size: 11px; font-weight: 600; line-height: 1; }
+.steps li { display: flex; gap: 4px; counter-increment: step; }
+.steps li::before { content: counter(step) "."; font-variant-numeric: tabular-nums; }
 .outcome .row { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 5px; }
 .outcome .row .btn { margin: 4px 0; background: var(--ink); color: var(--paper); }
 .outcome .row .btn:hover { opacity: 0.86; }
@@ -134,6 +134,7 @@ body { min-height: 0; }
 .rest { margin-top: 8px; padding-top: 4px; border-top: 1px solid var(--line); }
 .options { display: flex; flex-wrap: wrap; gap: 0 11px; }
 .options .check { min-height: 28px; }
+.options small { color: var(--ink-2); font: inherit; }
 .quiet { display: flex; flex-wrap: wrap; gap: 0 15px; }
 /* the small actions are in the last line: what they were in keeps their room while the popup is measured */
 .rest:empty::before { content: ""; display: block; height: 28px; }

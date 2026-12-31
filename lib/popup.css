@@ -100,11 +100,17 @@ body { min-height: 0; }
 
 .second { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
 .second .btn { min-height: 38px; padding-inline: 8px; }
+.second.is-aside { grid-template-columns: repeat(3, 1fr); }
+.is-aside .save { justify-content: center; background: var(--fill); color: var(--ink); min-height: 38px; padding: 6px 8px; border-radius: var(--r); font-size: inherit; font-weight: 500; text-align: center; }
+.is-aside .save:hover { background: var(--fill-hover); }
+.is-aside .save .words { flex: none; }
+.is-aside .save kbd { display: none; }
+#stage:has(.is-aside) #problem { margin-top: 0; }
 .second .btn[aria-busy] { gap: 6px; padding-inline: 4px; background: var(--brand-soft); box-shadow: none; color: var(--ink); white-space: nowrap; }
 .second .spinner { width: 13px; height: 13px; color: var(--brand-ink); }
 .second .good { gap: 5px; padding-inline: 4px; background: var(--good-soft); white-space: nowrap; }
 :is(.options, .count)[inert] { color: var(--ink-2); opacity: 0.6; }
-:is(.top, .foot)[inert] :is(button, .link), .list[inert] { opacity: 0.5; }
+:is(.top, .foot > *)[inert] :is(button, .link), .foot > .link[inert], .list[inert] { opacity: 0.5; }
 .count[inert] .link { visibility: hidden; }
 
 /* needed now and then */
@@ -113,6 +119,8 @@ body { min-height: 0; }
 .options { display: flex; flex-wrap: wrap; gap: 0 11px; }
 .options .check { min-height: 28px; }
 .quiet { display: flex; flex-wrap: wrap; gap: 0 15px; }
+/* the small actions are in the last line: what they were in keeps their room while the popup is measured */
+.rest:empty::before { content: ""; display: block; height: 28px; }
 .quiet .link { min-height: 28px; color: var(--ink); font-weight: 400; text-decoration: underline; text-decoration-color: var(--control-line); }
 
 /* a page the extension cannot save */
@@ -187,6 +195,25 @@ body { min-height: 0; }
 
 .foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 34px; padding: 3px 18px; border-top: 1px solid var(--line); color: var(--ink-2); font-size: var(--t-s); }
 .foot .link { flex: none; font-size: var(--t-s); }
+
+.foot .quiet { flex: 0 1 auto; flex-wrap: nowrap; min-width: 0; overflow: hidden; margin-right: auto; }
+.foot .quiet .link { white-space: nowrap; }
+.is-low #shortcut { display: none; }
+
+/* ---------- no room: see popup-fit.js ---------- */
+/* good news the result has just told again, then the facts */
+.is-lean .facts-line:not(:has(#waiting:not([hidden]))) { display: none; }
+.is-told:has(:is(#outcome, #problem):not([hidden])) #notice.is-good { display: none; }
+/* the result closer together, and what the page lacked as a headline only */
+.is-slim .note { padding-bottom: 8px; }
+.is-slim .outcome { padding-block: 9px 5px; }
+.is-slim #stage .outcome :is(p, .row) { margin-left: -28px; }
+.is-slim #stage .outcome .row { gap: 0 12px; margin-top: 3px; }
+.is-slim:has(:is(#outcome, #problem):not([hidden])) #notice :is(p, .row) { display: none; }
+/* the names on one line: hovering tells the rest; the address bar says which site this is */
+.is-cut .masthead { display: none; }
+.is-cut .note h2 { -webkit-line-clamp: 1; text-wrap: wrap; }
+.is-cut #outcome .file { -webkit-line-clamp: 1; }
 
 @media (prefers-reduced-motion: no-preference) {
   .save { transition: background-color var(--quick), color var(--quick), scale var(--quick); }

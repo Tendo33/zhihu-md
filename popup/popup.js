@@ -195,6 +195,17 @@ async function main() {
         }] : [],
       };
     },
+    /** 复制和提问时没有导出记录可看，直接听页面脚本报的条数 */
+    steps(app, tell) {
+      const { id } = app.tab;
+      const hear = (message, sender) => {
+        if (message?.action !== 'exportProgress' || sender?.tab?.id !== id || !message.progress?.done) return;
+        const label = itemsProgressText(message.progress);
+        tell({ label, short: label, say: msg('popExporting', '正在导出…'), value: message.progress.total ? message.progress.done / message.progress.total : null });
+      };
+      chrome.runtime.onMessage.addListener(hear);
+      return () => chrome.runtime.onMessage.removeListener(hear);
+    },
     previewParams: () => (limit.value ? { limit: limit.value } : {}),
   });
 }

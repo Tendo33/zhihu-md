@@ -338,6 +338,29 @@ for (const [ua, url] of [['Chrome/130', 'chrome://extensions/shortcuts'], ['Chro
   });
 }
 
+await test('复制和提问时写明取到了几条；别的标签页报的不算；下一次从头写起', async () => {
+  let hear; let done;
+  const slow = () => new Promise((r) => { done = () => r({ success: true, data: { content: '# 正文', filename: 'a.md' } }); });
+  const ui = await open({ url: QUESTION, body: slow });
+  const { onMessage } = globalThis.chrome.runtime;
+  assert.ok(onMessage);
+  hear = ui.seen.onMessage;
+  const tell = (count, tab = 1) => { hear({ action: 'exportProgress', progress: { stage: 'items', done: count, total: 30 } }, { tab: { id: tab } }); };
+  await ui.click('copy');
+  tell(7, 2);
+  assert.equal(ui.text('copy'), '正在复制…');
+  tell(12);
+  assert.equal(ui.text('copy'), '已取到 12/30 条');
+  done();
+  await flush();
+  assert.match(ui.text('copy'), /已复制/);
+  await ui.click(ui.document.querySelector('[data-ask]'));
+  assert.doesNotMatch(ui.document.querySelector('.ask-hint').textContent, /12/);
+  tell(20);
+  assert.equal(ui.document.querySelector('.ask-hint').textContent, '已取到 20/30 条，先别关弹窗');
+  done();
+});
+
 await test('英文界面里没有中文', async () => {
   const ui = await open({ lang: 'en', url: COLLECTION, info: page({ title: 'T', author: 'A' }), first: { success: true, total: 88, meta: {} }, save: { success: false, code: 'paused', done: 4, total: 30 } });
   assert.ok(!CJK.test(ui.document.body.textContent), ui.document.body.textContent);

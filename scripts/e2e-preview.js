@@ -121,11 +121,12 @@ try {
   await post.waitForTimeout(200);
   for (const key of ['Tab', 'Tab', 'Tab', 'Enter']) await post.keyboard.press(key);
   await ball('[data-ask="plain"]').waitFor({ state: 'visible', timeout: 5000 });
+  await sw.evaluate(() => chrome.storage.local.set({ askSite: 'claude' })); // 前面选过「只复制」，记住了；页面上已经画好的也要跟着换
   await sw.evaluate(() => { globalThis.realCreate = chrome.tabs.create; globalThis.opened = []; chrome.tabs.create = async (tab) => { globalThis.opened.push(tab.url); return {}; }; }); // 只记下要打开哪里，不真的访问
   await post.keyboard.press('Enter');
   await ball('.card:not([data-tone="working"])').waitFor({ timeout: 20000 });
   assert.match(await ball('.card').textContent(), /问题和正文已复制|Question and text copied/);
-  assert.match((await sw.evaluate(() => globalThis.opened)).join(), /^https:\/\/(chat\.deepseek|chatgpt)\.com\/$/);
+  assert.deepEqual(await sw.evaluate(() => globalThis.opened), ['https://claude.ai/new']);
   await sw.evaluate(() => { chrome.tabs.create = globalThis.realCreate; });
   const [active] = await sw.evaluate((url) => chrome.tabs.query({ url }), POST(1));
   const popup = await ctx.newPage();

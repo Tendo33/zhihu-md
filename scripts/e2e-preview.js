@@ -23,6 +23,7 @@ const row = (n) => ({ content: {
 
 let failSecondPage = false;
 let imagesHang = false;
+let feedsSlow = false;
 const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'e2e-preview-'));
 const ctx = await chromium.launchPersistentContext(prof, {
   headless: false, executablePath: process.env.CHROME_PATH || undefined, acceptDownloads: true, downloadsPath: fs.mkdtempSync(path.join(prof, 'dl-')),
@@ -36,7 +37,7 @@ try {
     if (url.href === QUESTION) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!doctype html><title>问题 - 知乎</title><h1 class="QuestionHeader-title">测试问题</h1><h4 class="List-headerText">9 个回答</h4><div class="AnswerItem" name="7"><span class="AuthorInfo-name">甲</span><div class="RichText ztext"><p>页面上的回答</p></div></div>' });
     const post = /^https:\/\/zhuanlan\.zhihu\.com\/p\/90(\d)$/.exec(url.href)?.[1];
     if (post) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: `<!doctype html><title>专栏 ${post} - 知乎</title><article class="Post-Main"><h1 class="Post-Title">专栏 ${post}</h1><div class="AuthorInfo"><span class="AuthorInfo-name">作者 ${post}</span></div><div class="Post-RichTextContainer"><div class="RichText ztext Post-RichText"><p>第 ${post} 篇的正文</p><figure><img src="https://pic1.zhimg.com/v2-post${post}.jpg" width="600"></figure></div></div></article>` });
-    if (url.pathname.startsWith('/api/v4/questions/9/feeds')) return route.fulfill({ status: 401, contentType: 'application/json', body: '{}' });
+    if (url.pathname.startsWith('/api/v4/questions/9/feeds')) { setTimeout(() => { route.fulfill({ status: 401, contentType: 'application/json', body: '{}' }).catch(() => {}); }, feedsSlow ? 3000 : 0); return undefined; }
     if (url.pathname.startsWith('/api/v4/collections/123/items')) {
       const second = url.searchParams.get('offset') !== '0';
       if (second && failSecondPage) return route.fulfill({ status: 403, contentType: 'application/json', body: '{}' });
@@ -126,6 +127,20 @@ try {
   await preview.setViewportSize({ width: 390, height: 844 });
   await preview.waitForTimeout(300);
   assert.ok(await preview.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '390px 宽时横向滚动');
+
+  // 在问题页上问之前就写明会读多少条；读的时候也说
+  const onQuestion = (q) => question.locator(`#zhihu-md-ball-host ${q}`);
+  await question.bringToFront();
+  await onQuestion('.ball').hover();
+  await onQuestion('[data-act="ask"]').click();
+  await onQuestion('#ask-scope').waitFor({ state: 'visible', timeout: 5000 });
+  assert.match(await onQuestion('#ask-scope').textContent(), /^(全部 9 条回答|all 9 answers)$/);
+  feedsSlow = true;
+  await onQuestion('.ball').click();
+  await onQuestion('.card b').filter({ hasText: /正在读全部 9 条回答|Reading all 9 answers/ }).waitFor({ timeout: 2800 });
+  await onQuestion('.card .cancel').click();
+  await onQuestion('.card:not([data-tone="working"])').waitFor({ timeout: 3000 });
+  feedsSlow = false;
 
   // 弹窗：两篇专栏一起问，合成一份、编好号
   await question.close();

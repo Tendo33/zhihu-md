@@ -143,8 +143,15 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
     throw new ExportError(got.reason);
   }
 
-  async function run(request, progress, control) {
+  async function run(request, note, control) {
     const { title, target, url, tabId } = request;
+    // 弹窗看登记的进度，悬浮球只能靠消息知道取到第几条、在等用户选位置
+    const progress = (state) => {
+      note(state);
+      const { stage } = state.progress || {};
+      const action = { items: 'exportStep', saving: 'exportSaving' }[stage];
+      if (action) tabs.sendMessage(tabId, { action, progress: state.progress }).catch(() => {});
+    };
     const to = target || await defaultTarget();
     if (to === 'folder' && (await folderStatus()).state !== 'ready') await saveToFolder([]); // 先报权限问题，不白取内容
     const settings = await new Promise((resolve) => { storage.sync.get(SETTINGS, resolve); });
@@ -153,11 +160,7 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
     const isList = Boolean(page?.isCollection || page?.isColumnList);
     const data = isList ? await readList(request, saveImages, settings, progress, control.signal) : await readPage(request, saveImages, settings, progress, control.signal);
     if (data.paused) return data;
-    const saved = await deliver(data, to, (state) => {
-      progress(state);
-      // 弹窗看登记的进度，悬浮球只能靠消息知道在等用户选位置
-      if (state.progress?.stage === 'saving') tabs.sendMessage(tabId, { action: 'exportSaving' }).catch(() => {});
-    }, control);
+    const saved = await deliver(data, to, progress, control);
     const { partial, truncated, incremental } = data;
     const result = { ...saved, partial, truncated, incremental };
     if (isList) await collection.clear(url);
@@ -183,8 +186,9 @@ export function createPageExporter({ jobs, tabs, storage, vault, downloadBlob, d
   }
 
   /** 页面脚本报来的进度；只有正在导出的标签页才登记 */
-  function reportProgress(tabId, { stage, done, total } = {}) {
-    reading.get(tabId)?.({ progress: { stage, done: Number(done) || 0, total: Number(total) || 0 } });
+  function reportProgress(tabId, { stage, answers, ...counts } = {}) {
+    const [done, total, limit, known, min] = ['done', 'total', 'limit', 'known', 'min'].map((key) => Number(counts[key]) || 0);
+    reading.get(tabId)?.({ progress: { stage, done, total, limit, known, min, answers: Boolean(answers) } });
   }
 
   /**

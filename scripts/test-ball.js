@@ -4,6 +4,7 @@ import { CJK, flush, openPage, read, test, wait } from './lib/page.js';
 
 const { FloatingBall } = await import('../content/modules/floating-ball.js');
 const { PageDetector } = await import('../content/modules/detector.js');
+const { QuestionExporter } = await import('../content/modules/exporters/question.js');
 const { ArticleExporter } = await import('../content/modules/exporters/article.js');
 
 async function open({ save = { success: true, filename: 'a.md' }, position, ...options } = {}) {
@@ -101,6 +102,39 @@ await test('问 AI：指一下就列出问题，点一个就复制好并打开�
     assert.equal(sent.length, 2); // 没复制成就不打开
     assert.equal(page.tone(), 'bad');
   } finally { ArticleExporter.exportMarkdown = original; }
+});
+
+await test('一页页读的页面：提问前写明读多少条，复制、保存时写明取到第几条', async () => {
+  let finish;
+  const page = await open({ save: () => new Promise((resolve) => { finish = resolve; }) });
+  const detect = PageDetector.detectPageType;
+  const { exportMultipleAnswers, getPageDeclaredAnswerCount } = QuestionExporter;
+  try {
+    PageDetector.detectPageType = () => 'question';
+    QuestionExporter.getPageDeclaredAnswerCount = () => 61;
+    let step; let read;
+    QuestionExporter.exportMultipleAnswers = (_images, _options, onProgress) => new Promise((resolve) => { step = onProgress; read = resolve; });
+    page.ui.root.querySelector('[data-act="ask"]').dispatchEvent(new page.window.Event('mouseenter')); await wait(150);
+    assert.equal(page.ui.root.getElementById('ask-scope').textContent, '前 20 条回答，共 61 条');
+    await page.press(page.ui.root.querySelector('[data-act="copy"]'));
+    step({ stage: 'items', done: 0, total: 20, limit: 20, known: 61, answers: true });
+    assert.match(page.say(), /正在读前 20 条回答/);
+    step({ stage: 'items', done: 10, total: 20, limit: 20, known: 61, answers: true });
+    assert.match(page.say(), /已取到 10\/20 条/);
+    assert.equal(page.card.querySelector('.meter').getAttribute('aria-valuenow'), '50');
+    assert.ok(page.card.querySelector('.cancel'));
+    read({ success: true, data: { content: '# 全' } });
+    await flush();
+    assert.equal(page.tone(), 'good');
+    FloatingBall.showReading({ stage: 'items', done: 5, total: 20 }); // 弹窗发起的导出不在球上显示
+    assert.equal(page.tone(), 'good');
+    await page.press(page.ui.ball);
+    FloatingBall.showReading({ stage: 'items', done: 15, total: 20 });
+    assert.match(page.say(), /已取到 15\/20 条/);
+    finish({ success: true, filename: 'q.md' });
+    await flush();
+    assert.equal(page.tone(), 'good');
+  } finally { PageDetector.detectPageType = detect; Object.assign(QuestionExporter, { exportMultipleAnswers, getPageDeclaredAnswerCount }); }
 });
 
 await test('后台的内部错误不给用户看；失败留着，能重试', async () => {

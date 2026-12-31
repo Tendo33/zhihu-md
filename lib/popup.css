@@ -38,7 +38,7 @@ body { min-height: 0; }
 #notice[inert] .row { visibility: hidden; }
 
 /* ---------- how much to take ---------- */
-.count { display: flex; align-items: center; gap: 7px; padding-bottom: 6px; }
+.count { display: flex; align-items: center; gap: 7px; padding-bottom: 6px; white-space: nowrap; }
 .count .field { width: 62px; min-height: 32px; padding: 3px 6px; text-align: center; }
 .count output { color: var(--ink-2); }
 .count .link { margin-left: auto; }

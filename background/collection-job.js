@@ -29,7 +29,7 @@ export function createCollectionJob({ tabs, store, localArea, sleep = (ms) => ne
    * @param {{ tabId: number, url: string }} page
    * @param {{ limit: number, incremental: boolean, imageDir: string, opts: object, restart?: boolean, finish?: boolean, signal?: AbortSignal }} options
    *   finish：不再往下取，把已取到的存下来；restart：丢掉上次的进度
-   * @param {(progress: { stage: 'items', done: number, total: number }) => void} progress
+   * @param {(progress: { stage: 'items', done: number, total: number, limit?: number, known?: number }) => void} progress
    * @returns {Promise<{ data: object } | { paused: true, reason: string, done: number, total: number, limit: number } | { reason: string }>}
    */
   async function collect({ tabId, url }, { limit, incremental, imageDir, opts, restart = false, finish = false, signal }, progress) {
@@ -51,7 +51,7 @@ export function createCollectionJob({ tabs, store, localArea, sleep = (ms) => ne
       for (; i < run.items.length && i < limit + unread; i += 1) if (run.items[i].unread && unread < MAX_UNREAD) unread += 1;
       return limit + unread;
     };
-    const report = () => progress({ stage: 'items', done: Math.min(run.items.length, limit), total: incremental ? 0 : count() });
+    const report = () => progress({ stage: 'items', done: Math.min(run.items.length, limit), total: incremental ? 0 : count(), ...(incremental ? {} : { limit, known: run.total }) });
     const stopped = (reason) => ({ paused: true, reason, done: run.items.length, total: run.total, limit });
     report();
 

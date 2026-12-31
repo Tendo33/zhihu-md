@@ -60,18 +60,18 @@ if (window.__zhihuMdInjected) {
       const overrides = message.options && typeof message.options === 'object' ? message.options : {};
       const pageType = PageDetector.detectPageType();
 
+      const report = (progress) => { chrome.runtime.sendMessage({ action: 'exportProgress', progress })?.catch?.(() => {}); };
+
       reading(message.read, async (signal) => {
         let result;
         if (pageType === 'question') {
-          result = await QuestionExporter.exportMultipleAnswers(downloadImages, overrides, (progress) => {
-            chrome.runtime.sendMessage({ action: 'exportProgress', progress })?.catch?.(() => {});
-          }, signal);
+          result = await QuestionExporter.exportMultipleAnswers(downloadImages, overrides, report, signal);
         } else if (pageType === 'pin') {
           result = await PinExporter.exportPin(downloadImages, overrides);
         } else if (pageType === 'collection' || pageType === 'column-list') {
-          result = await CollectionExporter.exportCollection(pageType, overrides);
+          result = await CollectionExporter.exportCollection(pageType, overrides, report);
         } else if (pageType === 'home' || pageType === 'follow') {
-          result = await FeedExporter.exportFeedItems(pageType);
+          result = await FeedExporter.exportFeedItems(pageType, report);
         } else if (pageType === 'hot') {
           result = await HotExporter.exportHotList();
         } else {
@@ -82,6 +82,9 @@ if (window.__zhihuMdInjected) {
       });
     } else if (message.action === STOP_READING) {
       stopReading(message.read);
+      sendResponse({ success: true });
+    } else if (message.action === 'exportStep') {
+      FloatingBall.showReading(message.progress);
       sendResponse({ success: true });
     } else if (message.action === 'exportSaving') {
       FloatingBall.showSaving();

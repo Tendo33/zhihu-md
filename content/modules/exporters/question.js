@@ -187,6 +187,12 @@ export const QuestionExporter = {
         ? Math.min(Math.max(targetCount * 3, 60), UNLIMITED_CAP)
         : targetCount;
 
+      // 有赞数门槛时要多看几倍才挑得够，只能说看过多少
+      const tell = (done) => !signal?.aborted && onProgress({
+        stage: 'items', done, answers: true, limit: targetCount, known: declared, min: minVoteCount,
+        total: declared && !minVoteCount ? Math.max(done, Math.min(declared, targetCount)) : 0,
+      });
+      tell(0);
       const [detailEl, feedState] = await Promise.all([
         this.expandQuestionDetail().then(async (detail) => {
           await this.expandVisibleAnswers();
@@ -197,7 +203,7 @@ export const QuestionExporter = {
             questionId,
             targetCount: fetchTargetCount,
             signal,
-            onPage: (done) => !signal?.aborted && onProgress({ stage: 'items', done, total: declared ? Math.max(done, Math.min(declared, fetchTargetCount)) : 0 }),
+            onPage: tell,
           })
           : { rows: [], isEnd: true },
       ]);

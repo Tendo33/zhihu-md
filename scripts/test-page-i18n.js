@@ -39,7 +39,8 @@ const all = () => [
   ...[{ exported: 20, limit: 20 }, { exported: 20, limit: 0 }, { exported: 30, limit: 0, reason: 'timeout' }, { exported: 5, reason: 'stopped' }, { exported: 5, total: 9 }].map(say.truncatedText),
   say.imagesText(1), say.imagesText(2, 3), say.imagesText(0, 5),
   ...['user', 'network', 'security_check', 'login_required', 'page_closed'].flatMap((reason) => say.pausedText({ done: 3, total: 9, reason })), say.pausedText({ done: 3 })[0],
-  say.itemsProgressText({ done: 3, total: 9 }), say.itemsProgressText({ done: 3 }),
+  say.readingText({ done: 3, total: 9 }), say.readingText({ done: 3 }), say.readingText({ done: 0, limit: 20, answers: true }), say.readingText({ done: 40, limit: 20, min: 100, answers: true }),
+  ...[{ limit: 20 }, { limit: 1 }, { limit: 20, total: 9 }, { limit: 20, total: 1 }, { limit: 20, min: 100 }].flatMap((x) => [say.scopeText(x), say.scopeText({ ...x, answers: true })]),
 ];
 delete globalThis.chrome;
 const fallback = all();
@@ -48,6 +49,8 @@ assert.deepEqual(all(), fallback);
 assert.equal(fallback[0], '已导出 3/10 条，7 条未能加载');
 globalThis.chrome = { i18n: { getMessage: getMessageFrom('en'), getUILanguage: () => 'en' } };
 for (const text of all()) assert.ok(text && !CJK.test(text), `英文界面含中文：${text}`);
+assert.equal(say.scopeText({ limit: 20, total: 9, answers: true }), 'all 9 answers');
+assert.equal(say.scopeText({ limit: 20, total: 61, answers: true }), 'first 20 answers');
 assert.equal(all()[0], "3/10 items exported, 7 couldn't load");
 assert.equal(say.imagesText(1), "1 image couldn't be downloaded; online link kept");
 assert.equal(say.imagesText(0, 3), "3 images kept as online links. The format or source can't be saved locally");

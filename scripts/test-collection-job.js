@@ -17,8 +17,10 @@ function setup({ size = 45, hook = () => null, known = [], onWait } = {}) {
   const area = { get: async (k) => (typeof k === 'string' ? { [k]: local[k] } : { ...k, ...local }), set: async (o) => Object.assign(local, o) };
   const asked = [];
   const waits = [];
+  const steps = [];
   const tabs = {
-    sendMessage: async (id, { url }) => {
+    sendMessage: async (id, { url, action }) => {
+      if (action === 'exportStep') return steps.push(url); // 告诉网页上的悬浮球取到第几条，不是要一页
       const offset = Number(url || 0);
       asked.push(offset);
       const bad = hook(offset, asked.length);
@@ -48,7 +50,10 @@ const titles = (data) => data.content.match(/^## .*/gm);
   const { data } = await job.collect(page, { ...opts, limit: 25 }, (p) => seen.push(p));
   assert.deepEqual(asked, [0, 20]);
   assert.deepEqual([data.count, data.truncated.exported, data.truncated.total, data.images.length], [25, 25, 45, 25]);
-  assert.deepEqual(seen.at(-1), { stage: 'items', done: 25, total: 25 });
+  assert.deepEqual(seen.at(-1), { stage: 'items', done: 25, total: 25, limit: 25, known: 45 });
+  seen.length = 0;
+  await setup().job.collect(page, { ...opts, incremental: true }, (p) => seen.push(p));
+  assert.ok(seen.every((p) => !p.limit && !p.total)); // 只导新增：不知道有几条新的，不说「前几条」
 }
 
 // 暂停后换一个后台进程继续：不重取已有的页，结果和一次取完相同

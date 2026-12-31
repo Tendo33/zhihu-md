@@ -368,6 +368,31 @@ await test('复制和提问时写明取到了几条；别的标签页报的不�
   done();
 });
 
+await test('提问那里写明问的是多少条：跟着条数走；全要时说全部；赞数门槛写在条数旁边；单篇不写', async () => {
+  const said = (ui) => { const x = ui.$('ask-scope'); return x.hidden ? '' : x.textContent; };
+  const ui = await open({ url: QUESTION, info: page({ answerCount: 61 }) });
+  assert.equal(said(ui), '前 20 条');
+  await ui.click('limit-all');
+  assert.equal(said(ui), '全部 61 条');
+  const liked = await open({ url: QUESTION, info: page({ answerCount: 61 }), sync: { minVoteCount: 100 } });
+  assert.equal(liked.text('limit-total'), '共 61 条 · 100 赞以上');
+  assert.equal(said(await open({ url: COLLECTION, first: { success: true, total: 88, meta: {} } })), '前 20 条');
+  assert.equal(said(await open({ url: 'https://www.zhihu.com/' })), '前 20 条');
+  assert.equal(said(await open({ url: 'https://zhuanlan.zhihu.com/p/3' })), '');
+});
+
+await test('还没取到一条时先说要读多少；导出过一次，条数框还是原来选的', async () => {
+  let done;
+  const ui = await open({ url: QUESTION, info: page({ answerCount: 61 }), body: () => new Promise((r) => { done = () => r({ success: true, data: { content: '# 正文', filename: 'a.md' } }); }) });
+  await ui.click(ui.document.querySelector('[data-ask]'));
+  ui.seen.onMessage({ action: 'exportProgress', progress: { stage: 'items', done: 0, total: 0, limit: 20, known: 61, min: 100, answers: true } }, { tab: { id: 1 } });
+  assert.match(ui.document.querySelector('.is-asked').textContent, /正在读前 20 条 100 赞以上的回答/);
+  assert.equal(ui.$('ask-scope').hidden, true);
+  ui.seen.onMessage({ action: 'exportProgress', progress: { stage: 'items', done: 40, total: 0, limit: 20, known: 61, min: 100, answers: true } }, { tab: { id: 1 } });
+  assert.match(ui.document.querySelector('.is-asked').textContent, /已看过 40 条，在挑 100 赞以上的/);
+  done();
+});
+
 await test('英文界面里没有中文', async () => {
   const ui = await open({ lang: 'en', url: COLLECTION, info: page({ title: 'T', author: 'A' }), first: { success: true, total: 88, meta: {} }, save: { success: false, code: 'paused', done: 4, total: 30 } });
   assert.ok(!CJK.test(ui.document.body.textContent), ui.document.body.textContent);

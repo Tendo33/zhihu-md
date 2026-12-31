@@ -133,7 +133,7 @@ for (const [target, extra, code] of [
     },
   });
   assert.equal((await exporter.exportPage({ tabId: 1, url: URL1, target: 'download' })).code, 'download_pending');
-  assert.deepEqual([states, log.asked.at(-1), log.finished], [[{ stage: 'saving' }], { action: 'exportSaving' }, []]);
+  assert.deepEqual([states, log.asked.at(-1), log.finished], [[{ stage: 'saving' }], { action: 'exportSaving', progress: { stage: 'saving' } }, []]);
 }
 // 下载一建立就交给账本等结果，不等保存窗口关掉
 {

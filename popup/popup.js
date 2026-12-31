@@ -1,4 +1,5 @@
 /** 弹窗：知乎这边的事——认页面、向页面要正文、选条数、暂停和继续。界面和保存流程在共用的 popup-app.js */
+import { itemLimit } from '../lib/answer-limit.js';
 import { askToRead, isCanceled } from '../lib/cancel.js';
 import { createLogger } from '../lib/logger.js';
 import { applyThemePreference, estimateMarkdownStats, formatTokenCount } from '../lib/export-options.js';
@@ -11,7 +12,7 @@ import { startPopup } from '../lib/popup-app.js';
 import { saveErrorText, saveText } from '../lib/save-panel.js';
 import { loadSyncSettings } from '../lib/settings.js';
 import { createLimitRow } from './limit-row.js';
-import { failure, imagesText, itemsProgressText, partialFix, partialHint, partialText, pausedText, truncatedText } from './popup-text.js';
+import { failure, imagesText, partialFix, partialHint, partialText, pausedText, readingText, scopeText, truncatedText } from './popup-text.js';
 
 const Logger = createLogger('[Zhihu-MD Popup]');
 const RETRY_DELAY_MS = 500;
@@ -32,6 +33,7 @@ const WITH_IMAGES = new Set(['column', 'answer', 'question', 'pin', 'collection'
 const WITH_COMMENTS = new Set(['column', 'answer', 'pin']);
 const LISTS = new Set(['collection', 'column-list']); // 能按篇拆分、只导新增、暂停
 const TOGETHER = new Set(['column', 'answer', 'question', 'pin']); // 能几篇一起问
+const FEEDS = new Set(['home', 'follow']); // 条数按设置里的来
 const COUNTED = new Set(['question', ...LISTS]);
 
 const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
@@ -50,6 +52,7 @@ async function askPage(tabId, message) {
 
 const limit = createLimitRow();
 let pausing = false;
+let scope = () => {};
 
 const settingToggle = (id, key, label, title, on, changed) => ({
   id, label, title, on, changed,
@@ -148,6 +151,7 @@ async function main() {
         if (!res?.success) throw new ExportFailure(res);
         const { title, author, answerCount } = res.data;
         if (COUNTED.has(type)) limit.open(type, answerCount, (message) => askPage(tab.id, message)).catch(() => {});
+        if (FEEDS.has(type)) loadSyncSettings({ maxAnswerCount: 20 }).then((x) => scope(scopeText({ limit: itemLimit(x.maxAnswerCount) }))).catch(() => {});
         return { kind: 'note', type, title: title || msg('popNoTitle', '（无标题）'), facts: [[author, msg(...LABELS[type])]], images: WITH_IMAGES.has(type), plain: PLAIN.has(type) };
       } catch (error) {
         Logger.warn('getArticleInfo failed:', error);
@@ -158,7 +162,7 @@ async function main() {
         return { kind: 'none', type, title, text: hint, code, refresh: true };
       }
     },
-    controls: () => limit.root,
+    controls: (app) => { limit.onChange(app.scope); scope = app.scope; return limit.root; },
     hasControls: ({ type }) => COUNTED.has(type),
     async save(target, options, app) {
       pausing = false;
@@ -182,9 +186,9 @@ async function main() {
     fromJob: (job, app) => outcome(job.state === 'done' ? { ...job.result, success: true } : job.state === 'paused' ? { code: 'paused', ...job.result } : { ...job.error, error: job.error.message }, app),
     progress(progress, app) {
       if (progress.stage !== 'items') return null; // 取完条目后的存图、写文件不能暂停
-      if (progress.total) limit.value = progress.total; // 弹窗重开时显示这次选的条数，不是设置里的默认值
+      if (progress.limit || progress.total) limit.value = progress.limit || progress.total; // 弹窗重开时显示这次选的条数，不是设置里的默认值
       return {
-        label: itemsProgressText(progress),
+        label: readingText(progress),
         value: progress.total ? progress.done / progress.total : null,
         say: msg('popExporting', '正在导出…'),
         actions: LISTS.has(app.type) ? [{
@@ -201,8 +205,8 @@ async function main() {
     steps(app, tell) {
       const { id } = app.tab;
       const hear = (message, sender) => {
-        if (message?.action !== 'exportProgress' || sender?.tab?.id !== id || !message.progress?.done) return;
-        const label = itemsProgressText(message.progress);
+        if (message?.action !== 'exportProgress' || sender?.tab?.id !== id || !message.progress) return;
+        const label = readingText(message.progress);
         tell({ label, short: label, say: msg('popExporting', '正在导出…'), value: message.progress.total ? message.progress.done / message.progress.total : null });
       };
       chrome.runtime.onMessage.addListener(hear);

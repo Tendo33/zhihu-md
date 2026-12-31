@@ -110,6 +110,7 @@ body { min-height: 0; }
 .is-aside .save .words { flex: none; }
 .is-aside .save kbd { display: none; }
 #stage:has(.is-aside) #problem { margin-top: 0; }
+.is-low:not(.is-slim) #stage:has(.is-aside) .options { margin-top: 5px; }
 .second .btn[aria-busy] { gap: 6px; padding-inline: 4px; background: var(--brand-soft); box-shadow: none; color: var(--ink); white-space: nowrap; }
 .second .spinner { width: 13px; height: 13px; color: var(--brand-ink); }
 .second .good { gap: 5px; padding-inline: 4px; background: var(--good-soft); white-space: nowrap; }
@@ -137,7 +138,7 @@ body { min-height: 0; }
 .options small { color: var(--ink-2); font: inherit; }
 .quiet { display: flex; flex-wrap: wrap; gap: 0 15px; }
 .quiet span { display: flex; align-items: center; gap: 8px; }
-.quiet small { color: var(--ink-2); font-size: var(--t-s); }
+.quiet small { color: var(--ink-2); font-size: var(--t-s); white-space: nowrap; }
 /* the small actions are in the last line: what they were in keeps their room while the popup is measured */
 .rest:empty::before { content: ""; display: block; height: 28px; }
 .quiet .link { min-height: 28px; color: var(--ink); font-weight: 400; text-decoration: underline; text-decoration-color: var(--control-line); }

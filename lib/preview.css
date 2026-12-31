@@ -19,6 +19,8 @@ header .acts .btn { min-width: 76px; }
 #status span { display: block; color: var(--ink); font-size: var(--t-m); }
 #status :is(b, span) { overflow-wrap: anywhere; }
 #status.is-good { background: var(--good-soft); color: var(--good); }
+#status.is-info { background: var(--fill); }
+#status.is-info b { font-weight: 400; }
 #status.is-warn { background: var(--warn-soft); color: var(--warn); }
 #status.is-bad { background: var(--bad-soft); color: var(--bad); }
 

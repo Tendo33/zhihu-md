@@ -364,7 +364,7 @@ await test('复制和提问时写明取到了几条；别的标签页报的不�
   await ui.click(ui.document.querySelector('[data-ask]'));
   assert.doesNotMatch(ui.document.querySelector('.ask-hint').textContent, /12/);
   tell(20);
-  assert.equal(ui.document.querySelector('.ask-hint').textContent, '已取到 20/30 条，先别关弹窗');
+  assert.equal(ui.document.querySelector('.ask-hint').textContent, '已取到 20/30 条。关掉弹窗会停下，问题会留着');
   done();
 });
 

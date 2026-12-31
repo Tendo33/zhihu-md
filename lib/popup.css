@@ -73,12 +73,12 @@ body { min-height: 0; }
 .save[aria-busy], .save[aria-busy]:hover { background: var(--brand-soft); color: var(--ink); }
 .save[aria-busy] .label { white-space: normal; }
 .save[aria-disabled="true"] { cursor: default; }
-.save[aria-disabled="true"]:not([aria-busy]) { background: var(--fill); color: var(--ink-2); }
+.save[aria-disabled="true"]:not([aria-busy]) { background: var(--fill); color: var(--ink); opacity: var(--off); }
 
-.where { display: flex; align-items: center; gap: 0 10px; min-height: 26px; margin: 3px 0 0; color: var(--ink-2); font-size: var(--t-s); }
+.where { display: flex; align-items: center; gap: 0 10px; min-height: 30px; margin: 3px 0 0; color: var(--ink-2); font-size: var(--t-s); }
 .where > span { min-width: 0; }
 .where :is(.link, .btn) { flex: none; margin-left: auto; }
-.where .btn { min-height: 26px; padding-block: 1px; } /* as tall as the line: nothing below moves when it appears */
+.where .btn { min-height: 30px; padding-inline: 14px; } /* as tall as the line: nothing below moves when it appears */
 
 .outcome { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; padding: 12px 14px 8px 12px; border: 1px solid transparent; border-radius: 12px; }
 .outcome > svg { margin-top: 2px; }
@@ -109,8 +109,10 @@ body { min-height: 0; }
 .second .btn[aria-busy] { gap: 6px; padding-inline: 4px; background: var(--brand-soft); box-shadow: none; color: var(--ink); white-space: nowrap; }
 .second .spinner { width: 13px; height: 13px; color: var(--brand-ink); }
 .second .good { gap: 5px; padding-inline: 4px; background: var(--good-soft); white-space: nowrap; }
-:is(.options, .count)[inert] { color: var(--ink-2); opacity: 0.6; }
-:is(.top, .foot > *)[inert] :is(button, .link), .foot > .link[inert], .list[inert] { opacity: 0.5; }
+:is(.options, .count, .where)[inert] { opacity: var(--off); }
+[inert] .field { border-color: transparent; background: var(--fill); }
+:is(.top, .foot > *)[inert] :is(button, .link), .foot > .link[inert], .list[inert] { opacity: var(--off); }
+.foot > .link[inert] { color: var(--ink); }
 .count[inert] .link { visibility: hidden; }
 
 /* needed now and then */
@@ -154,18 +156,22 @@ body { min-height: 0; }
 .is-tight .asks-rows :is(small, .spinner) { display: none; }
 .ask .asks-rows .is-asked, .ask.is-busy .asks-rows .is-asked { background: var(--brand-soft); opacity: 1; }
 .is-asked small { color: var(--ink); white-space: normal; }
-.ask[inert] { opacity: 0.5; }
+.ask[inert] { opacity: var(--off); }
 .ask:not(.is-tight) > #ask-sites { align-content: flex-start; min-height: 130px; } /* as tall as the questions it covers */
 .ask:not(.is-tight) > .ask-with { height: 133px; }
 .is-asked:not([aria-disabled]) small { color: var(--good); }
 .is-calm .is-asked:not([aria-disabled]) small { color: var(--ink-2); }
 .is-told:not(.is-tight) .ask-hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .ask .own { margin-top: 6px; }
+/* where the field was, as tall as it */
+.ask-after { display: flex; align-items: center; min-height: 36px; margin-top: 6px; font-size: var(--t-s); }
+.ask-after[hidden], .is-tight > .ask-after { display: none; }
+.ask:not(.is-tight):has(> .ask-after:not([hidden])) > .own { display: none; }
 .ask .field { font-size: 14px; }
 .ask-many { display: flex; align-items: center; gap: 10px; margin-top: 2px; }
 .ask-many .check { flex: 1; min-width: 0; }
 .ask-many .link { flex: none; font-size: var(--t-s); }
-.ask-many[inert] { opacity: 0.6; }
+.ask-many[inert] { opacity: var(--off); }
 .ask-many:not([hidden]) ~ .asks { margin-top: 3px; }
 .ask-with { height: 80px; margin-top: 3px; padding: 3px 10px; overflow-y: auto; border-radius: var(--r); background: var(--fill); }
 .ask-with .check { display: flex; }
@@ -196,6 +202,7 @@ body { min-height: 0; }
 .foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 34px; padding: 3px 18px; border-top: 1px solid var(--line); color: var(--ink-2); font-size: var(--t-s); }
 .foot .link { flex: none; font-size: var(--t-s); }
 
+.quiet .link[aria-disabled="true"] { text-decoration: none; }
 .foot .quiet { flex: 0 1 auto; flex-wrap: nowrap; min-width: 0; overflow: hidden; margin-right: auto; }
 .foot .quiet .link { white-space: nowrap; }
 .is-low #shortcut { display: none; }

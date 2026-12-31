@@ -35,6 +35,7 @@
   --control-line: #85858c;
   --fill: rgb(29 29 31 / 5.5%);
   --fill-hover: rgb(29 29 31 / 9.5%);
+  --off: 0.45; /* what cannot be used right now, all of it the same */
 
   --good: #17703d;
   --good-soft: #ecf6ef;
@@ -177,7 +178,7 @@ img, svg { display: block; flex: none; }
 .btn-main { background: var(--brand); color: #fff; }
 .btn-main:hover { background: var(--brand-hover); }
 .btn-small { min-height: 30px; padding: 3px 11px; border-radius: 8px; }
-.btn[disabled], .btn[aria-disabled="true"] { background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-2); cursor: default; } /* only an outline: nothing to press */
+.btn:is([disabled], [aria-disabled="true"]):not([aria-busy]) { background: var(--fill); color: var(--ink); opacity: var(--off); cursor: default; }
 
 /* an action that is only words */
 .link {
@@ -195,7 +196,7 @@ img, svg { display: block; flex: none; }
 .link:hover { text-decoration: underline; }
 .link-quiet { color: var(--ink-2); font-weight: 400; }
 .link-quiet:hover { color: var(--ink); }
-.link[disabled], .link[aria-disabled="true"] { color: var(--ink-2); opacity: 0.6; cursor: default; text-decoration: none; }
+.link[disabled], .link[aria-disabled="true"] { color: var(--ink); opacity: var(--off); cursor: default; text-decoration: none; }
 
 .icon-btn { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: var(--ink-2); }
 .icon-btn:hover { background: var(--fill); color: var(--ink); }
@@ -228,7 +229,7 @@ input[type="checkbox"]:not([role="switch"])::after {
 input[type="checkbox"]:not([role="switch"]):is(:checked, :indeterminate) { border-color: var(--brand); background: var(--brand); }
 input[type="checkbox"]:not([role="switch"]):checked::after { scale: 1; }
 input[type="checkbox"]:not([role="switch"]):indeterminate::after { width: 8px; height: 0; margin: 0; border-width: 0 0 2px; rotate: 0deg; scale: 1; }
-input[type="checkbox"]:disabled { opacity: 0.45; cursor: default; }
+input[type="checkbox"]:disabled { opacity: var(--off); cursor: default; }
 
 input[role="switch"] {
   appearance: none;
@@ -275,10 +276,10 @@ input[role="switch"]:checked::after { background: #fff; translate: 16px 0; }
 .own { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .own .field { flex: 1 1 180px; width: auto; min-width: 0; }
 .own .btn[hidden] { display: none; }
-.is-busy:not(.is-own) .own .field { opacity: 0.55; }
+.is-busy:not(.is-own) .own .field { border-color: transparent; background: var(--fill); opacity: var(--off); }
 .is-own .own .field { border-color: transparent; background: var(--brand-soft); }
 .is-own .ask-hint { color: var(--ink); }
-.is-busy :is(.asks button, .own .btn) { opacity: 0.55; cursor: default; }
+.is-busy .asks button { opacity: var(--off); cursor: default; }
 
 /* ---------- typing ---------- */
 .field {
@@ -292,7 +293,7 @@ input[role="switch"]:checked::after { background: #fff; translate: 16px 0; }
 }
 .field::placeholder { color: var(--ink-2); opacity: 0.85; }
 .field:focus-visible { outline-offset: -1px; border-color: transparent; }
-.field:disabled { opacity: 0.55; }
+.field:disabled { opacity: var(--off); }
 textarea.field { resize: vertical; }
 input[type="number"] { appearance: textfield; font-variant-numeric: tabular-nums; }
 input[type="number"]::-webkit-inner-spin-button { display: none; }

@@ -15,6 +15,8 @@ import { selectionToMarkdown } from './selection-md.js';
 import { t, tn } from '../../lib/content-i18n.js';
 import { ballFailureText, ballImageText, partialHint } from '../../lib/ball-text.js';
 import { uiLanguage } from '../../lib/locale.js';
+import { askKind, isEntry } from '../../lib/note-kind.js';
+import { createPageAsk } from '../../lib/page-ask.js';
 import { mountPageButton, pageText } from '../../lib/page-ui.js';
 import { isSavePending, saveText } from '../../lib/save-panel.js';
 import { sentence } from '../../lib/ui-dom.js';
@@ -42,6 +44,7 @@ export const FloatingBall = {
       lang,
       onSave: () => this.save(),
       onCopy: () => this.copyPage(),
+      ask: this.asker(),
       onHide: () => chrome.storage.sync.set({ showFloatingBall: false }),
       onShow: () => chrome.storage.sync.set({ showFloatingBall: true }),
       place: {
@@ -105,25 +108,46 @@ export const FloatingBall = {
     }
   },
 
+  /** 本页的 Markdown，按页面类型取；取不到就抛出原因 */
+  async readPage() {
+    const page = PageDetector.detectPageType();
+    let result;
+    if (page === 'question') result = await QuestionExporter.exportMultipleAnswers();
+    else if (page === 'pin') result = await PinExporter.exportPin(false);
+    else if (page === 'collection' || page === 'column-list') result = await CollectionExporter.exportCollection(page);
+    else if (page === 'home' || page === 'follow') result = await FeedExporter.exportFeedItems(page);
+    else if (page === 'hot') result = await HotExporter.exportHotList();
+    else result = await ArticleExporter.exportMarkdown(false);
+    if (!result?.success) throw Object.assign(new Error(result?.error || '复制失败'), { reason: result?.reason });
+    return result.data;
+  },
+
   /** 右键球、右键菜单：复制整页 */
   copyPage() {
     if (this.mount().busy) return undefined;
     this.working(t('ballCopying'));
-    const pending = copyTextLater(async () => {
-      const page = PageDetector.detectPageType();
-      let result;
-      if (page === 'question') result = await QuestionExporter.exportMultipleAnswers();
-      else if (page === 'pin') result = await PinExporter.exportPin(false);
-      else if (page === 'collection' || page === 'column-list') result = await CollectionExporter.exportCollection(page);
-      else if (page === 'home' || page === 'follow') result = await FeedExporter.exportFeedItems(page);
-      else if (page === 'hot') result = await HotExporter.exportHotList();
-      else result = await ArticleExporter.exportMarkdown(false);
-      if (!result?.success) throw Object.assign(new Error(result?.error || '复制失败'), { reason: result?.reason });
-      return result.data.content;
-    });
+    const pending = copyTextLater(async () => (await this.readPage()).content);
     return pending.then(() => this.succeeded(t('ballCopied')), (error) => {
       console.error('[Zhihu-MD] copy failed', error);
       this.failed(error, 'copy', () => this.copyPage());
+    });
+  },
+
+  /** 球旁边的「问 AI」：问题和正文一起复制，再打开选好的 AI 网站 */
+  asker() {
+    return createPageAsk({
+      kind: () => askKind(PageDetector.detectPageType()),
+      isEntry,
+      busy: () => this.ui.busy,
+      read: async () => {
+        const { content, partial } = await this.readPage();
+        return { markdown: content, lacking: partial ? [`${t('ballPartial', partial.exported, partial.total, partial.total - partial.exported)}${t('ballReasonSep')}${partialHint(partial)}`] : [] };
+      },
+      show: (state) => this.mount().show(state),
+      fail: (error, again) => {
+        console.error('[Zhihu-MD] ask failed', error);
+        this.failed(error, 'copy', () => { again(); });
+      },
     });
   },
 

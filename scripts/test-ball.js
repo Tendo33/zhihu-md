@@ -62,6 +62,47 @@ await test('右键复制整页，不弹浏览器菜单；悬停出来的按钮�
   ArticleExporter.exportMarkdown = original;
 });
 
+await test('问 AI：指一下就列出问题，点一个就复制好并打开网站；只取到一部分时先说缺什么', async () => {
+  const sent = [];
+  const page = await open({ save: async (m) => { sent.push(m); return { ok: true }; } });
+  const original = ArticleExporter.exportMarkdown;
+  const panel = page.ui.root.querySelector('.panel');
+  const pointAtAsk = async () => { page.ui.root.querySelector('[data-act="ask"]').dispatchEvent(new page.window.Event('mouseenter')); await wait(150); };
+  try {
+    ArticleExporter.exportMarkdown = async () => ({ success: true, data: { content: '# 标题\n\n全文在这里' } });
+    assert.equal(panel.hidden, true);
+    await pointAtAsk();
+    assert.equal(panel.hidden, false);
+    assert.deepEqual([...panel.querySelectorAll('[data-ask]')].map((b) => b.dataset.ask), ['plain', 'doubt']);
+    await page.press(panel.querySelector('[data-ask="doubt"]'));
+    assert.equal(panel.hidden, true);
+    assert.match(page.written.at(-1), /哪些说法可能是错的[\s\S]*全文在这里/);
+    assert.deepEqual(sent.map((m) => [m.action, m.site]), [['openAiSite', 'deepseek']]);
+    assert.equal(page.tone(), 'good');
+    assert.match(page.say(), /已复制.*DeepSeek/);
+
+    ArticleExporter.exportMarkdown = async () => ({ success: true, data: { content: '# 标题\n\n半篇', partial: { exported: 3, total: 9, reason: 'login_required' } } });
+    page.ui.hide();
+    await pointAtAsk();
+    await page.press(panel.querySelector('[data-ask="plain"]'));
+    assert.equal(page.tone(), 'warn');
+    assert.match(page.say(), /不完整.*3\/9/);
+    assert.equal(sent.length, 1); // 还没打开
+    await page.press(page.button('仍然打开 DeepSeek'));
+    assert.equal(sent.length, 2);
+
+    ArticleExporter.exportMarkdown = async () => ({ success: false, error: 'x', reason: 'not_loaded' });
+    page.ui.hide();
+    await pointAtAsk();
+    const quiet = console.error;
+    console.error = () => {};
+    await page.press(panel.querySelector('[data-ask="plain"]'));
+    console.error = quiet;
+    assert.equal(sent.length, 2); // 没复制成就不打开
+    assert.equal(page.tone(), 'bad');
+  } finally { ArticleExporter.exportMarkdown = original; }
+});
+
 await test('后台的内部错误不给用户看；失败留着，能重试', async () => {
   let reply = { success: false, code: 'failed', error: 'TypeError: 无法解析内容' };
   const page = await open({ save: () => reply });

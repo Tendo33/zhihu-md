@@ -106,7 +106,7 @@ npm run build
 
 <img src="docs/screenshots/page-entry.png" alt="页面右下角的悬浮球" width="820" />
 
-<sub><strong>页面悬浮球</strong> — 可拖拽、靠边停靠，左键直接下载、右键一键复制</sub>
+<sub><strong>页面悬浮球</strong> — 可拖拽、靠边停靠，左键直接下载、右键一键复制，指到「问 AI」就能提问</sub>
 
 <br />
 <br />

@@ -112,6 +112,18 @@ try {
   // 弹窗：两篇专栏一起问，合成一份、编好号
   await question.close();
   for (const n of [1, 2]) { const post = await ctx.newPage(); await post.goto(POST(n)); await post.waitForTimeout(800); }
+  // 不开弹窗，在页面上问：键盘走到「问 AI」，回车列出问题，再回车就复制好并打开网站
+  const post = ctx.pages().find((p) => p.url() === POST(2));
+  await post.bringToFront();
+  const ball = (q) => post.locator(`#zhihu-md-ball-host ${q}`);
+  await post.keyboard.press('Tab');
+  await ball('.ball').focus();
+  await post.waitForTimeout(200);
+  for (const key of ['Tab', 'Tab', 'Tab', 'Enter']) await post.keyboard.press(key);
+  await ball('[data-ask="plain"]').waitFor({ state: 'visible', timeout: 5000 });
+  const [site] = await Promise.all([ctx.waitForEvent('page', { timeout: 20000 }), post.keyboard.press('Enter')]);
+  await ball('.card[data-tone="good"]').waitFor({ timeout: 10000 });
+  await site.close();
   const [active] = await sw.evaluate((url) => chrome.tabs.query({ url }), POST(1));
   const popup = await ctx.newPage();
   await popup.addInitScript((current) => {

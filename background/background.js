@@ -10,6 +10,7 @@ import { createJobRunner } from '../lib/export-jobs.js';
 import { createMenus, handleMenuClick, openAndWait, showLinkFailure } from './context-menu.js';
 import { createBlobDownloader, downloadViaApi, waitForDownload } from '../lib/blob-download.js';
 import { isExtensionPageSender, isTrustedHostSender } from '../lib/sender-guards.js';
+import { OPEN_AI_SITE, openAiSiteFor } from '../lib/ai-sites.js';
 import { downloadImages } from './image-download.js';
 import { createMcpBridge } from './mcp-bridge.js';
 import { createPageExporter } from './page-exporter.js';
@@ -94,6 +95,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       return false;
     }
     exporter.saveNote(message.note, message.target).then(sendResponse);
+    return true;
+  } else if (message.action === OPEN_AI_SITE) {
+    if (!fromTrustedSender) {
+      sendResponse({ success: false, error: 'Untrusted sender' });
+      return false;
+    }
+    openAiSiteFor(message.site, sender.tab).then(sendResponse);
     return true;
   } else if (message.action === 'pauseExport') {
     if (!fromTrustedSender) {

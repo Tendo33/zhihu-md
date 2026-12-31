@@ -136,6 +136,8 @@ body { min-height: 0; }
 .options .check { min-height: 28px; }
 .options small { color: var(--ink-2); font: inherit; }
 .quiet { display: flex; flex-wrap: wrap; gap: 0 15px; }
+.quiet span { display: flex; align-items: center; gap: 8px; }
+.quiet small { color: var(--ink-2); font-size: var(--t-s); }
 /* the small actions are in the last line: what they were in keeps their room while the popup is measured */
 .rest:empty::before { content: ""; display: block; height: 28px; }
 .quiet .link { min-height: 28px; color: var(--ink); font-weight: 400; text-decoration: underline; text-decoration-color: var(--control-line); }
@@ -221,6 +223,7 @@ body { min-height: 0; }
 .foot .quiet { flex: 0 1 auto; flex-wrap: nowrap; min-width: 0; overflow: hidden; margin-right: auto; }
 .foot .quiet .link { white-space: nowrap; }
 .is-low #shortcut { display: none; }
+.is-terse .quiet small { display: none; }
 
 /* ---------- no room: see popup-fit.js ---------- */
 /* good news the result has just told again, then the facts */

@@ -256,6 +256,22 @@ input[role="switch"]::after {
 input[role="switch"]:checked { border-color: var(--brand); background: var(--brand); }
 input[role="switch"]:checked::after { background: #fff; translate: 16px 0; }
 
+/* ---------- a question for an AI ---------- */
+.ask-top { display: flex; align-items: center; gap: 8px; }
+.ask-top span { margin-left: auto; color: var(--ink-2); font-size: var(--t-s); }
+.ask-top h2 { font-size: 14px; font-weight: 600; }
+.ask-site { min-height: 28px; max-width: 150px; padding: 2px 6px; border: 1px solid transparent; border-radius: var(--r-s); background: var(--fill); font-size: var(--t-s); }
+.ask-site:hover { background: var(--fill-hover); }
+.ask-hint { margin: 4px 0 0; color: var(--ink-2); font-size: var(--t-s); line-height: 1.55; }
+.asks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.asks button { min-height: 34px; padding: 6px 14px; border-radius: 17px; background: var(--fill); line-height: 1.5; text-align: left; }
+.asks button:hover { background: var(--fill-hover); }
+.asks button[aria-pressed="true"] { background: var(--brand-soft); color: var(--brand-ink); font-weight: 600; }
+.own { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.own .field { flex: 1 1 180px; width: auto; min-width: 0; }
+.own .btn[hidden] { display: none; }
+.is-busy :is(.asks button, .own .btn) { opacity: 0.55; cursor: default; }
+
 /* ---------- typing ---------- */
 .field {
   width: 100%;
@@ -308,7 +324,7 @@ dialog.ask .row { display: flex; justify-content: flex-end; gap: 8px; margin-top
 
 /* ---------- motion: only to say that something changed ---------- */
 @media (prefers-reduced-motion: no-preference) {
-  .btn, .link, .icon-btn, .seg button, input[type="checkbox"] { transition: background-color var(--quick), color var(--quick), border-color var(--quick); }
+  .btn, .link, .icon-btn, .seg button, .asks button, input[type="checkbox"] { transition: background-color var(--quick), color var(--quick), border-color var(--quick); }
   input[role="switch"]::after { transition: translate var(--move) var(--ease), background-color var(--quick); }
   input[type="checkbox"]:not([role="switch"])::after { transition: scale var(--quick) var(--ease); }
   .btn:not([disabled], [aria-disabled="true"]):active { scale: 0.985; }

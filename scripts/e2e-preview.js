@@ -60,6 +60,8 @@ try {
   const each = preview.locator('.asks button').first();
   await each.click();
   assert.equal(await preview.locator('nav li input:checked').count(), 8);
+  assert.match(await preview.textContent('#copy'), /DeepSeek|ChatGPT/); // 默认会打开的网站写在按钮上
+  await preview.selectOption('#ask-site', 'none');
   assert.match(await preview.textContent('#copy'), /复制去问 AI|Copy for AI/);
   await preview.click('#copy');
   await preview.waitForSelector('#status.is-good', { timeout: 10000 });

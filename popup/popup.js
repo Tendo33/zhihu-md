@@ -4,6 +4,7 @@ import { applyThemePreference, estimateMarkdownStats, formatTokenCount } from '.
 import { ExportFailure } from '../lib/failure-text.js';
 import { uiLanguage } from '../lib/locale.js';
 import { checkUrlType } from '../lib/page-detector.js';
+import { askKind, isEntry } from '../lib/note-kind.js';
 import { msg } from '../lib/page-i18n.js';
 import { startPopup } from '../lib/popup-app.js';
 import { saveErrorText, saveText } from '../lib/save-panel.js';
@@ -124,6 +125,8 @@ async function main() {
         set: (on) => chrome.storage.sync.set({ frontMatterStyle: on ? 'obsidian' : 'standard' }),
       },
     ],
+    askKind: ({ type }) => askKind(type),
+    isEntry,
     async detect(tab) {
       limit.close();
       const found = tab?.url && checkUrlType(tab.url);
@@ -157,7 +160,8 @@ async function main() {
       try {
         const res = await askPage(app.tab.id, { action: 'exportMarkdown', downloadImages: false, ...(limit.value ? { options: { maxAnswerCount: limit.value } } : {}) });
         if (!res?.success) throw new ExportFailure(res);
-        return { ok: true, markdown: res.data.content || '', filename: res.data.filename };
+        const { content, filename, partial } = res.data;
+        return { ok: true, markdown: content || '', filename, notes: partial ? [partialText(partial), partialHint(partial)] : [] };
       } catch (error) {
         Logger.warn('exportMarkdown failed:', error);
         return { ok: false, ...failure(error, 'copy') };

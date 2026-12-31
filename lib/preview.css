@@ -26,15 +26,6 @@ header .acts .btn { min-width: 76px; }
 
 .aside { position: sticky; top: 65px; align-self: start; max-height: calc(100vh - 65px); padding: 36px 4px 32px; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .ask { margin-bottom: 24px; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
-.ask h2 { font-size: 14px; font-weight: 600; }
-.ask p { margin: 4px 0 12px; color: var(--ink-2); font-size: var(--t-m); line-height: 1.55; }
-.asks { display: flex; flex-wrap: wrap; gap: 8px; }
-.asks button { min-height: 34px; padding: 6px 14px; border-radius: 17px; background: var(--fill); font-size: 14px; line-height: 22px; text-align: left; transition: background var(--quick); }
-.asks button:hover { background: var(--fill-hover); }
-.asks button[aria-pressed="true"] { background: var(--brand-soft); color: var(--brand-ink); font-weight: 600; }
-.own { display: grid; gap: 8px; margin-top: 10px; }
-.own .field { width: 100%; }
-.own .btn { justify-self: start; }
 .ask .unsure { margin: 10px 0 0; color: var(--warn); }
 summary { min-height: 24px; list-style: none; font-size: 14px; font-weight: 600; }
 summary::-webkit-details-marker, nav summary svg { display: none; }

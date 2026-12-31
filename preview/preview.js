@@ -5,15 +5,13 @@ import { PARTIAL_KEY } from '../lib/partial-export.js';
 import { applyImageResults } from '../lib/image-pack.js';
 import { loadLocale, uiLanguage } from '../lib/locale.js';
 import { createNoteRenderer } from '../lib/note-render.js';
+import { askKind, isEntry } from '../lib/note-kind.js';
 import { msg } from '../lib/page-i18n.js';
 import { sentence } from '../lib/ui-dom.js';
 import { previewSource, previewText, renderPreview } from '../lib/preview-page.js';
 import { saveTarget, saveText, wantsImages } from '../lib/save-panel.js';
 import { loadSyncSettings } from '../lib/settings.js';
 import { savedKeys } from '../lib/sync-ledger.js';
-
-/** 多回答、收藏夹、专栏：每条内容自成一段，正文里的标题不会把它截断 */
-const isEntry = (body) => /^\s*(\*\*链接\*\*.*\n)?\*\*作者\*\*/.test(body);
 
 /** 少存了几条，文首写的条数也跟着改 */
 const recount = (text, entries) => text
@@ -48,17 +46,16 @@ async function main() {
       const { images = [], partial, truncated, title, filename } = page;
       const { splitCollectionExport } = await loadSyncSettings({ splitCollectionExport: false });
       const t = previewText(lang);
-      const isList = ['collection', 'column-list'].includes(page.type); // 'column' 是单篇专栏文章
       return {
         markdown: applyImageResults(page.content, images, images.map(() => ({ ok: false, kept: true })), page.imageDir).content,
         filename,
         title,
-        kind: isList ? 'list' : page.type === 'question' ? 'answers' : 'post',
+        kind: askKind(page.type),
         scope: !partial && truncated?.total > truncated?.exported ? t('scope', { n: truncated.exported, total: truncated.total }) : '',
         warning: [
           PARTIAL_KEY[partial?.reason] && `${sentence(partialHint(partial)).title}${lang === 'zh' ? '。' : '.'}`,
           partial && t('partial', { n: partial.exported, total: partial.total }),
-          splitCollectionExport && isList && msg('pvNoSplit', '预览里会存成一篇。要按篇拆分，请从弹窗导出。'),
+          splitCollectionExport && ['collection', 'column-list'].includes(page.type) && msg('pvNoSplit', '预览里会存成一篇。要按篇拆分，请从弹窗导出。'),
         ].filter(Boolean).join(' '),
       };
     },

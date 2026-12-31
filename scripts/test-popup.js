@@ -103,6 +103,23 @@ await test('到了条数上限：说导出了多少、怎样拿到更多，不�
   assert.equal(ui.text('problem'), null);
 });
 
+await test('问 AI：回答一条不少，问题在最前面；没取全时先说清楚，不直接跳走', async () => {
+  const content = '# 问题\n\n## 甲\n\n**作者**: 甲\n\n一\n\n## 乙\n\n**作者**: 乙\n\n二\n';
+  const created = [];
+  const chrome = { tabs: { create: async (tab) => { created.push(tab.url); } } };
+  const ask = (ui) => ui.click(ui.document.querySelector('[data-ask="views"]'));
+  let ui = await open({ url: QUESTION, chrome, body: { success: true, data: { content, filename: 'q.md' } } });
+  await ask(ui);
+  assert.match(ui.written.at(-1), /^这些回答的分歧在哪？.*\n\n---\n\n# 问题[\s\S]*一[\s\S]*二/);
+  assert.deepEqual(created, ['https://chat.deepseek.com/']);
+  ui = await open({ url: QUESTION, chrome, body: { success: true, data: { content, filename: 'q.md', partial: { exported: 2, total: 9, reason: 'security_check' } } } });
+  await ask(ui);
+  assert.equal(created.length, 1);
+  assert.match(ui.text('problem'), /已复制，但不完整.*2\/9 条/);
+  await ui.click('copy'); // 直接复制也一样要说
+  assert.match(ui.text('problem'), /2\/9 条/);
+});
+
 await test('复制：写进剪贴板，按钮上告诉多少 token', async () => {
   const ui = await open();
   await ui.click('copy');

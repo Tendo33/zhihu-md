@@ -76,6 +76,13 @@ try {
   await preview.locator('nav .tools button').last().click(); // 全不选
   await preview.locator('nav li input').nth(2).check(); // 文章 2，连同它的小节
   assert.match(await preview.textContent('#summary'), /已选 1\/4 条|1 of 4 items/); // 数的是条目，不是小标题
+  // 没勾的也能先看：点开不改动勾选，再点收起
+  const left = preview.locator('article section.is-off:not([hidden])').first();
+  await left.locator('.look').click();
+  assert.equal(await left.locator('.look').getAttribute('aria-expanded'), 'true');
+  assert.equal(await preview.locator('nav li input:checked').count(), 2);
+  await left.locator('.look').click();
+  assert.equal(await left.locator('.look').getAttribute('aria-expanded'), 'false');
   await each.click(); // 挑好了再选问题：挑的不变
   assert.equal(await preview.locator('nav li input:checked').count(), 2);
   await each.click();

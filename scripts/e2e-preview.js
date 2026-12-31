@@ -56,6 +56,15 @@ try {
 
   await open();
   assert.deepEqual(await preview.locator('nav li .go').allTextContents(), [1, 2, 3, 4].flatMap((n) => [`${n}. 文章 ${n}`, '小节']));
+  // 一组内容不替用户删减：问题加在最前面，四篇都在
+  const each = preview.locator('.asks button').first();
+  await each.click();
+  assert.equal(await preview.locator('nav li input:checked').count(), 8);
+  assert.match(await preview.textContent('#copy'), /复制去问 AI|Copy for AI/);
+  await preview.click('#copy');
+  await preview.waitForSelector('#status.is-good', { timeout: 10000 });
+  assert.match(await status(), /去 AI 里粘贴|Paste it into your AI chat/);
+  await each.click();
   await preview.locator('nav .tools button').last().click(); // 全不选
   await preview.locator('nav li input').nth(2).check(); // 文章 2，连同它的小节
   await preview.click('#download');

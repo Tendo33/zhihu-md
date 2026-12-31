@@ -30,6 +30,7 @@ async function main() {
     root: document.getElementById('preview'),
     lang,
     icon: '../icons/icon128.png',
+    kind: 'post',
     render: createNoteRenderer(),
     countTokens: (text) => estimateMarkdownStats(text).estimatedTokens,
     formatTokens: formatTokenCount,
@@ -47,15 +48,17 @@ async function main() {
       const { images = [], partial, truncated, title, filename } = page;
       const { splitCollectionExport } = await loadSyncSettings({ splitCollectionExport: false });
       const t = previewText(lang);
+      const isList = ['collection', 'column-list'].includes(page.type); // 'column' 是单篇专栏文章
       return {
         markdown: applyImageResults(page.content, images, images.map(() => ({ ok: false, kept: true })), page.imageDir).content,
         filename,
         title,
+        kind: isList ? 'list' : page.type === 'question' ? 'answers' : 'post',
         scope: !partial && truncated?.total > truncated?.exported ? t('scope', { n: truncated.exported, total: truncated.total }) : '',
         warning: [
           PARTIAL_KEY[partial?.reason] && `${sentence(partialHint(partial)).title}${lang === 'zh' ? '。' : '.'}`,
           partial && t('partial', { n: partial.exported, total: partial.total }),
-          splitCollectionExport && /collection|column/.test(page.type) && msg('pvNoSplit', '预览里会存成一篇。要按篇拆分，请从弹窗导出。'),
+          splitCollectionExport && isList && msg('pvNoSplit', '预览里会存成一篇。要按篇拆分，请从弹窗导出。'),
         ].filter(Boolean).join(' '),
       };
     },

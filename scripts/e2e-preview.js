@@ -13,6 +13,7 @@ const dist = process.env.E2E_DIST || path.join(root, 'dist');
 const { chromium } = createRequire(path.join(process.env.E2E_PLAYWRIGHT_DIR || root, 'package.json'))('playwright');
 const PAGE = 'https://www.zhihu.com/collection/123';
 const QUESTION = 'https://www.zhihu.com/question/9';
+const POST = (n) => `https://zhuanlan.zhihu.com/p/90${n}`;
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const row = (n) => ({ content: {
   id: n, type: 'article', title: `文章 ${n}`, url: `https://zhuanlan.zhihu.com/p/${n}`, author: { name: `作者 ${n}` },
@@ -32,6 +33,8 @@ try {
     const url = new URL(route.request().url());
     if (url.href === PAGE) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!doctype html><title>收藏 - 知乎</title><h1 class="CollectionDetailPageHeader-title">测试收藏</h1>' });
     if (url.href === QUESTION) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!doctype html><title>问题 - 知乎</title><h1 class="QuestionHeader-title">测试问题</h1><h4 class="List-headerText">9 个回答</h4><div class="AnswerItem" name="7"><span class="AuthorInfo-name">甲</span><div class="RichText ztext"><p>页面上的回答</p></div></div>' });
+    const post = /^https:\/\/zhuanlan\.zhihu\.com\/p\/90(\d)$/.exec(url.href)?.[1];
+    if (post) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: `<!doctype html><title>专栏 ${post} - 知乎</title><article class="Post-Main"><h1 class="Post-Title">专栏 ${post}</h1><div class="AuthorInfo"><span class="AuthorInfo-name">作者 ${post}</span></div><div class="Post-RichTextContainer"><div class="RichText ztext Post-RichText"><p>第 ${post} 篇的正文</p></div></div></article>` });
     if (url.pathname.startsWith('/api/v4/questions/9/feeds')) return route.fulfill({ status: 401, contentType: 'application/json', body: '{}' });
     if (url.pathname.startsWith('/api/v4/collections/123/items')) {
       const second = url.searchParams.get('offset') !== '0';
@@ -105,6 +108,28 @@ try {
   await preview.setViewportSize({ width: 390, height: 844 });
   await preview.waitForTimeout(300);
   assert.ok(await preview.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '390px 宽时横向滚动');
+
+  // 弹窗：两篇专栏一起问，合成一份、编好号
+  await question.close();
+  for (const n of [1, 2]) { const post = await ctx.newPage(); await post.goto(POST(n)); await post.waitForTimeout(800); }
+  const [active] = await sw.evaluate((url) => chrome.tabs.query({ url }), POST(1));
+  const popup = await ctx.newPage();
+  await popup.addInitScript((current) => {
+    const query = chrome.tabs.query.bind(chrome.tabs); // 弹窗在这里是普通标签页，当前页要指给它
+    chrome.tabs.query = async (q) => (q.active ? [current] : query(q));
+    window.close = () => {};
+    for (const name of ['write', 'writeText']) {
+      const write = navigator.clipboard[name].bind(navigator.clipboard);
+      navigator.clipboard[name] = async (what) => { window.copiedText = typeof what === 'string' ? what : await (await what[0].getType('text/plain')).text(); return write(what); };
+    }
+  }, active);
+  await popup.goto(`chrome-extension://${new URL(sw.url()).host}/popup/popup.html`);
+  await popup.check('#together', { timeout: 10000 });
+  await popup.click('[data-ask="common"]');
+  await popup.waitForFunction(() => window.copiedText, null, { timeout: 30000 });
+  const together = await popup.evaluate(() => window.copiedText);
+  assert.equal(together.match(/^===== .*$/gm).length, 2);
+  assert.match(together, /第 1 篇的正文[\s\S]*=====[\s\S]*第 2 篇的正文/);
   console.log('e2e preview: PASS');
   code = 0;
 } catch (e) {

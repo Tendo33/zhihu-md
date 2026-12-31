@@ -124,6 +124,14 @@ body { min-height: 0; }
 .ask .asks button { min-height: 32px; padding: 5px 12px; }
 .ask .own { margin-top: 8px; }
 .ask .field { font-size: 14px; }
+.ask-many { display: flex; align-items: center; gap: 10px; margin-top: 2px; }
+.ask-many .check { flex: 1; min-width: 0; }
+.ask-many .link { flex: none; font-size: var(--t-s); }
+.ask-many[inert] { opacity: 0.6; }
+.ask-many:not([hidden]) ~ .asks { margin-top: 3px; }
+.ask-with { height: 80px; margin-top: 3px; padding: 3px 10px; overflow-y: auto; border-radius: var(--r); background: var(--fill); }
+.ask-with .check { display: flex; }
+.ask-with span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---------- lists under the fold line ---------- */
 .list { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 6px; }

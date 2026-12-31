@@ -120,6 +120,28 @@ await test('问 AI：回答一条不少，问题在最前面；没取全时先�
   assert.match(ui.text('problem'), /2\/9 条/);
 });
 
+await test('连同打开的几篇一起问：写明作者，条数只管当前页，首页和收藏夹不算', async () => {
+  const all = ['question/1', 'question/1/answer/2', 'question/1/answer/3?x=1', 'collection/9', 'hot'].map((p, i) => ({ id: i + 1, url: `https://www.zhihu.com/${p}`, title: '(3 条消息) 怎么看？ - 知乎', status: 'complete' }));
+  const asked = [];
+  const ui = await open({ url: QUESTION, chrome: { tabs: {
+    query: async ({ active }) => (active ? all.slice(0, 1) : all), get: async (id) => all.find((x) => x.id === id),
+    sendMessage: async (id, message) => {
+      if (message.action === 'getArticleInfo') { if (id === 3) throw new Error('asleep'); return page({ title: '怎么看？', author: `作者${id}`, answerCount: 50 }); }
+      asked.push([id, message.options?.maxAnswerCount]);
+      return { success: true, data: { content: `# 怎么看？\n\n正文${id}`, filename: 'a.md' } };
+    },
+  } } });
+  assert.match(ui.text('ask'), /连同打开的另外 2 篇一起问/);
+  ui.$('together').checked = true;
+  ui.$('together').dispatchEvent(new ui.window.Event('change'));
+  await ui.click('ask-pick');
+  assert.equal(ui.text('ask-with'), '怎么看？ · 作者2怎么看？');
+  await ui.click(ui.document.querySelector('[data-ask="common"]'));
+  await flush();
+  assert.deepEqual(asked, [[1, 20], [2, undefined], [3, undefined]]);
+  assert.match(ui.written.at(-1), /第 2 篇，共 3 篇：怎么看？（作者2） =====\n\n# 怎么看？\n\n正文2/);
+});
+
 await test('复制：写进剪贴板，按钮上告诉多少 token', async () => {
   const ui = await open();
   await ui.click('copy');

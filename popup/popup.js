@@ -30,6 +30,7 @@ const PLAIN = new Set(['pin', 'hot']); // 没有章节可挑
 const WITH_IMAGES = new Set(['column', 'answer', 'question', 'pin', 'collection', 'column-list']);
 const WITH_COMMENTS = new Set(['column', 'answer', 'pin']);
 const LISTS = new Set(['collection', 'column-list']); // 能按篇拆分、只导新增、暂停
+const TOGETHER = new Set(['column', 'answer', 'question', 'pin']); // 能几篇一起问
 const COUNTED = new Set(['question', ...LISTS]);
 
 const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
@@ -127,6 +128,15 @@ async function main() {
     ],
     askKind: ({ type }) => askKind(type),
     isEntry,
+    /** 首页、热榜和收藏夹是一长串，不和别的合在一起；同一问题下的两个回答标题一样，要带上作者 */
+    async sibling(tab) {
+      const { isZhihu, pageType } = checkUrlType(tab?.url);
+      if (!isZhihu || !TOGETHER.has(pageType)) return null;
+      const info = await chrome.tabs.sendMessage(tab.id, { action: 'getArticleInfo' }).catch(() => null); // 还没醒的标签页先用它自己的标题
+      const { title, author } = (info?.success && info.data) || {};
+      const { pathname } = new URL(tab.url);
+      return { key: pathname.replace(/\/+$/, ''), title: title || String(tab.title || '').replace(/^\(\d[^)]*\)\s*/, '').replace(/ - 知乎$/, ''), by: pageType === 'question' ? '' : author };
+    },
     async detect(tab) {
       limit.close();
       const found = tab?.url && checkUrlType(tab.url);
@@ -158,7 +168,7 @@ async function main() {
     },
     async read(app) {
       try {
-        const res = await askPage(app.tab.id, { action: 'exportMarkdown', downloadImages: false, ...(limit.value ? { options: { maxAnswerCount: limit.value } } : {}) });
+        const res = await askPage(app.tab.id, { action: 'exportMarkdown', downloadImages: false, ...(!app.other && limit.value ? { options: { maxAnswerCount: limit.value } } : {}) });
         if (!res?.success) throw new ExportFailure(res);
         const { content, filename, partial } = res.data;
         return { ok: true, markdown: content || '', filename, notes: partial ? [partialText(partial), partialHint(partial)] : [] };

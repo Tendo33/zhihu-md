@@ -73,6 +73,11 @@ try {
   await each.click();
   await preview.locator('nav .tools button').last().click(); // 全不选
   await preview.locator('nav li input').nth(2).check(); // 文章 2，连同它的小节
+  assert.match(await preview.textContent('#summary'), /已选 1\/4 条|1 of 4 items/); // 数的是条目，不是小标题
+  await each.click(); // 挑好了再选问题：挑的不变
+  assert.equal(await preview.locator('nav li input:checked').count(), 2);
+  await each.click();
+  assert.equal(await preview.locator('nav li input:checked').count(), 2);
   await preview.click('#download');
   await preview.waitForSelector('#status:is(.is-good, .is-bad)', { timeout: 20000 });
   assert.match(await status(), /已保存|Saved/);

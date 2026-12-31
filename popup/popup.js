@@ -135,7 +135,7 @@ async function main() {
       const info = await chrome.tabs.sendMessage(tab.id, { action: 'getArticleInfo' }).catch(() => null); // 还没醒的标签页先用它自己的标题
       const { title, author } = (info?.success && info.data) || {};
       const { pathname } = new URL(tab.url);
-      return { key: pathname.replace(/\/+$/, ''), title: title || String(tab.title || '').replace(/^\(\d[^)]*\)\s*/, '').replace(/ - 知乎$/, ''), by: pageType === 'question' ? '' : author };
+      return { key: pathname.replace(/\/+$/, ''), title: title || String(tab.title || '').replace(/^\(\d[^)]*\)\s*/, '').replace(/ - 知乎$/, ''), by: pageType === 'question' ? '' : author, what: msg(...LABELS[pageType]) };
     },
     async detect(tab) {
       limit.close();

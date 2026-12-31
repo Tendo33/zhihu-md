@@ -22,6 +22,9 @@
 - 知乎上独占一行的公式，导出后也独占一行。以前同一段里连着几条时会挤在一行，Obsidian 里显示错乱。
 - 紧挨着的两个公式不再粘在一起。
 
+### Fixed
+- Preview page: choosing a question no longer ticks every answer or item again after you picked a few.
+
 ## [1.10.0] - 2026-12-30
 
 ### 变更
@@ -298,6 +301,8 @@
 - Display math, link-card titles, raw video elements, and lazy images follow the current article markup.
 
 ### Changed
+- On a question page the preview button says you pick answers, on a collection or column it says items, and the preview counts them that way: “3 of 20 answers” instead of “3 of 30 parts”.
+- Asking about several open tabs is said plainly: “Include 2 other tabs”, with a link that shows which ones before you tick anything. When there is only one, its title is shown.
 
 - Front matter quotes `title`, `url`, `author`, `created`, and `edited`.
 - Question downloads pack images when local image download is enabled. Copy still keeps remote image URLs.

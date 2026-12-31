@@ -120,6 +120,13 @@ await test('问 AI：回答一条不少，问题在最前面；没取全时先�
   assert.match(ui.text('problem'), /2\/9 条/);
 });
 
+await test('预览按钮按页面说话：问题挑回答，收藏夹挑条目，文章和单个回答挑章节', async () => {
+  for (const [url, label] of [[QUESTION, '先看内容，挑回答'], ['https://www.zhihu.com/collection/9', '先看内容，挑条目'], ['https://www.zhihu.com/question/1/answer/2', '先看内容，挑章节'], ['https://zhuanlan.zhihu.com/p/3', '先看内容，挑章节']]) {
+    const ui = await open({ url });
+    assert.equal(ui.text('preview'), label, url);
+  }
+});
+
 await test('连同打开的几篇一起问：写明作者，条数只管当前页，首页和收藏夹不算', async () => {
   const all = ['question/1', 'question/1/answer/2', 'question/1/answer/3?x=1', 'collection/9', 'hot'].map((p, i) => ({ id: i + 1, url: `https://www.zhihu.com/${p}`, title: '(3 条消息) 怎么看？ - 知乎', status: 'complete' }));
   const asked = [];
@@ -131,11 +138,11 @@ await test('连同打开的几篇一起问：写明作者，条数只管当前�
       return { success: true, data: { content: `# 怎么看？\n\n正文${id}`, filename: 'a.md' } };
     },
   } } });
-  assert.match(ui.text('ask'), /连同打开的另外 2 篇一起问/);
+  assert.match(ui.text('ask'), /带上另外 2 个标签页一起问看是哪些/);
   ui.$('together').checked = true;
   ui.$('together').dispatchEvent(new ui.window.Event('change'));
   await ui.click('ask-pick');
-  assert.equal(ui.text('ask-with'), '怎么看？ · 作者2怎么看？');
+  assert.equal(ui.text('ask-with'), '怎么看？作者2 · 回答怎么看？回答');
   await ui.click(ui.document.querySelector('[data-ask="common"]'));
   await flush();
   assert.deepEqual(asked, [[1, 20], [2, undefined], [3, undefined]]);

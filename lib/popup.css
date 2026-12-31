@@ -154,7 +154,8 @@ body { min-height: 0; }
 .ask-many:not([hidden]) ~ .asks { margin-top: 3px; }
 .ask-with { height: 80px; margin-top: 3px; padding: 3px 10px; overflow-y: auto; border-radius: var(--r); background: var(--fill); }
 .ask-with .check { display: flex; }
-.ask-with span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.ask-with, .ask-many) .check span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ask-with small { flex: none; max-width: 50%; overflow: hidden; margin-left: auto; color: var(--ink-2); font-size: var(--t-s); text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---------- lists under the fold line ---------- */
 .list { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 6px; }

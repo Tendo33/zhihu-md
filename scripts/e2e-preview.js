@@ -57,7 +57,7 @@ try {
   await open();
   assert.deepEqual(await preview.locator('nav li .go').allTextContents(), [1, 2, 3, 4].flatMap((n) => [`${n}. 文章 ${n}`, '小节']));
   // 一组内容不替用户删减：问题加在最前面，四篇都在
-  const each = preview.locator('.asks button').first();
+  const each = preview.locator('[data-ask]').first();
   await each.click();
   assert.equal(await preview.locator('nav li input:checked').count(), 8);
   assert.match(await preview.textContent('#copy'), /DeepSeek|ChatGPT/); // 默认会打开的网站写在按钮上

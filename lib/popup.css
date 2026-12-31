@@ -31,7 +31,11 @@ body { min-height: 0; }
 .facts .code { font-size: 11.5px; }
 .facts-line > span + span::before { content: "·"; margin: 0 5px; font-family: var(--font); }
 .facts-line { display: block; }
-.is-brief .facts { display: none; }
+.is-brief :is(.facts, #notice) { display: none; }
+#notice { margin-top: 10px; padding-block: 8px 5px; }
+#notice .row { margin-top: 0; }
+#notice .row:empty { display: none; }
+#notice[inert] .row { visibility: hidden; }
 
 /* ---------- how much to take ---------- */
 .count { display: flex; align-items: center; gap: 7px; padding-bottom: 6px; }

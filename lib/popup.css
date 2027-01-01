@@ -135,7 +135,7 @@ body { min-height: 0; }
 .rest { margin-top: 8px; padding-top: 4px; border-top: 1px solid var(--line); }
 .options { display: flex; flex-wrap: wrap; gap: 0 11px; }
 .options .check { min-height: 28px; }
-.options small { color: var(--ink-2); font: inherit; }
+.options small { color: var(--ink-2); font-size: var(--t-s); }
 .quiet { display: flex; flex-wrap: wrap; gap: 0 15px; }
 .quiet span { display: flex; align-items: center; gap: 8px; }
 .quiet small { color: var(--ink-2); font-size: var(--t-s); white-space: nowrap; }

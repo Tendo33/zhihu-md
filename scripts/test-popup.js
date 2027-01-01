@@ -81,6 +81,7 @@ await test('部分导出：提醒语气，不说已保存；写清多少条、�
   assert.match(text, /已导出 43\/100 条，57 条未能加载/);
   assert.match(text, /知乎限制了访问。在知乎页面完成验证，或等几分钟，再导出一次/);
   assert.match(text, /1 张图片未能下载，2 张不支持保存，均已保留在线链接/);
+  assert.equal(ui.text('again'), '重新取一遍再存');
   assert.ok(usable(ui, 'open'));
 });
 
@@ -93,6 +94,7 @@ await test('图片：没下全是提醒；只是格式不支持，仍算成功�
   await ui.click('save');
   assert.ok(ui.$('outcome').className.includes('is-good'));
   assert.match(ui.text('outcome'), /2 张图片保留为在线链接。图片格式或来源不支持保存到本地/);
+  assert.equal(ui.text('again'), '再存一份'); // 再取也还是存不了
 });
 
 await test('到了条数上限：说导出了多少、怎样拿到更多，不当成失败', async () => {

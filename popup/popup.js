@@ -79,9 +79,10 @@ function outcome(res, app) {
   pausing = false;
   if (res?.success) {
     const images = imagesText(res.failedImages, res.keptImages);
-    if (res.partial) return { ok: true, tone: 'warn', title: partialText(res.partial), filename: res.filename, downloadId: res.downloadId, notes: [partialHint(res.partial), images].filter(Boolean), actions: [partialFix(res.partial).link].filter(Boolean) };
+    if (res.partial) return { ok: true, tone: 'warn', lost: true, title: partialText(res.partial), filename: res.filename, downloadId: res.downloadId, notes: [partialHint(res.partial), images].filter(Boolean), actions: [partialFix(res.partial).link].filter(Boolean) };
     return {
       ok: true, filename: res.filename, downloadId: res.downloadId, tone: res.failedImages || res.truncated ? 'warn' : 'good',
+      lost: Boolean(res.failedImages || res.truncated?.reason === 'timeout'), // 到了条数上限的，再存也还是这么多
       notes: [
         images,
         res.truncated && truncatedText(res.truncated),

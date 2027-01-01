@@ -87,8 +87,15 @@ article section:has(+ section.is-off) > hr:last-child { visibility: hidden; marg
 article math[display="block"] { max-width: 100%; margin: 18px 0; overflow: auto hidden; }
 .wide { margin: 0 0 18px; overflow-x: auto; }
 article table { border-collapse: collapse; font: 14.5px/1.55 var(--font); overflow-wrap: normal; }
-article :is(td, th) { padding: 8px 16px 8px 0; border-bottom: 1px solid var(--line); text-align: left; }
-article th { border-bottom-color: var(--control-line); font-weight: 600; }
+article tr { border-bottom: 1px solid var(--line); }
+article tr.head { border-bottom-color: var(--control-line); }
+article tr.joined { border-bottom: 0; } /* inside a merged cell: a line would stop halfway */
+article :is(td, th) { padding: 8px 16px 8px 0; text-align: left; }
+article th { font-weight: 600; }
+article .merged :is(td, th) { vertical-align: top; }
+article .heading :is(td, th) { vertical-align: bottom; }
+article .joined:not(.heading) + tr > :is(td, th) { padding-top: 0; }
+article .over { background: linear-gradient(var(--control-line), var(--control-line)) 0 100% / calc(100% - 16px) 1px no-repeat; }
 
 .message { max-width: 460px; margin: 0 auto; padding: 22vh 24px 0; }
 .message .spinner { width: 22px; height: 22px; margin-bottom: 18px; color: var(--brand-ink); }

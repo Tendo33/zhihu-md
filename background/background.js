@@ -10,7 +10,7 @@ import { CANCEL_EXPORT } from '../lib/cancel.js';
 import { shareWithPages } from '../lib/unasked.js';
 import { createJobRunner } from '../lib/export-jobs.js';
 import { createMenus, handleMenuClick, openAndWait, showLinkFailure } from './context-menu.js';
-import { createBlobDownloader, downloadViaApi, waitForDownload } from '../lib/blob-download.js';
+import { createBlobDownloader, downloadViaApi, savedName, waitForDownload } from '../lib/blob-download.js';
 import { isExtensionPageSender, isTrustedHostSender } from '../lib/sender-guards.js';
 import { OPEN_AI_SITE, openAiSiteFor } from '../lib/ai-sites.js';
 import { downloadImages } from './image-download.js';
@@ -49,7 +49,7 @@ const exporter = createPageExporter({
     const downloadId = await downloader.downloadBlob(blob, safeName, () => downloadViaApi(blob, safeName), { waitForSave: false });
     onStarted(downloadId);
     await waitForDownload(downloadId, { onWaiting });
-    return { downloadId, filename: safeName };
+    return { downloadId, filename: await savedName(downloadId, safeName) };
   },
   downloadImages,
   onFinished({ title, ok, result, syncCommit }) {

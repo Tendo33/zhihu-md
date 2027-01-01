@@ -89,6 +89,10 @@ article li { display: list-item; min-height: 0; padding: 0; }
 article li > p { margin-bottom: 6px; }
 article img { max-width: 100%; height: auto; border-radius: 4px; background: #fff; }
 article sup { font-size: 0.72em; line-height: 0; }
+/* references: looked up by number, not read through */
+article .entry { margin: 0 0 8px; padding-left: 3em; font: 14.5px/1.55 var(--font); text-indent: -3em; }
+article:lang(zh) .entry { font-size: 14px; line-height: 1.65; }
+article .entry .no { display: inline-block; min-width: 3em; color: var(--ink-2); font-size: 1em; font-variant-numeric: tabular-nums; line-height: inherit; text-indent: 0; vertical-align: baseline; }
 article blockquote { margin: 0 0 16px; padding-left: 18px; border-left: 2px solid var(--control-line); color: var(--ink-2); }
 article pre { margin: 0 0 16px; padding: 16px 18px; overflow: auto; border-radius: var(--r); background: var(--fill); font: 13.5px/1.65 var(--mono); }
 article :not(pre) > code { padding: 1px 5px; border-radius: 4px; background: var(--fill); font: 0.84em var(--mono); }
@@ -120,7 +124,8 @@ article .merged :is(td, th) { vertical-align: top; }
 article .heading :is(td, th) { vertical-align: bottom; }
 article .joined:not(.heading) + tr > :is(td, th) { padding-top: 0; }
 article .over { background: linear-gradient(var(--control-line), var(--control-line)) 0 100% / calc(100% - 16px) 1px no-repeat; }
-article .short { white-space: nowrap; }
+article :is(.short, .value) { white-space: nowrap; }
+article .wide.breaks .value { white-space: normal; }
 
 .message { max-width: 460px; margin: 0 auto; padding: 22vh 24px 0; }
 .message .spinner { width: 22px; height: 22px; margin-bottom: 18px; color: var(--brand-ink); }

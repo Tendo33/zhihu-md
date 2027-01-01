@@ -96,6 +96,7 @@ article .merged :is(td, th) { vertical-align: top; }
 article .heading :is(td, th) { vertical-align: bottom; }
 article .joined:not(.heading) + tr > :is(td, th) { padding-top: 0; }
 article .over { background: linear-gradient(var(--control-line), var(--control-line)) 0 100% / calc(100% - 16px) 1px no-repeat; }
+article .short { white-space: nowrap; }
 
 .message { max-width: 460px; margin: 0 auto; padding: 22vh 24px 0; }
 .message .spinner { width: 22px; height: 22px; margin-bottom: 18px; color: var(--brand-ink); }

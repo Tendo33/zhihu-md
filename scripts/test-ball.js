@@ -4,6 +4,7 @@ import { CJK, flush, openPage, read, test, wait } from './lib/page.js';
 
 const { FloatingBall } = await import('../content/modules/floating-ball.js');
 const { PageDetector } = await import('../content/modules/detector.js');
+const { QuestionExporter } = await import('../content/modules/exporters/question.js');
 const { ArticleExporter } = await import('../content/modules/exporters/article.js');
 
 async function open({ save = { success: true, filename: 'a.md' }, position, ...options } = {}) {
@@ -62,6 +63,80 @@ await test('右键复制整页，不弹浏览器菜单；悬停出来的按钮�
   ArticleExporter.exportMarkdown = original;
 });
 
+await test('问 AI：指一下就列出问题，点一个就复制好并打开网站；只取到一部分时先说缺什么', async () => {
+  const sent = [];
+  const page = await open({ save: async (m) => { sent.push(m); return { ok: true }; } });
+  const original = ArticleExporter.exportMarkdown;
+  const panel = page.ui.root.querySelector('.panel');
+  const pointAtAsk = async () => { page.ui.root.querySelector('[data-act="ask"]').dispatchEvent(new page.window.Event('mouseenter')); await wait(150); };
+  try {
+    ArticleExporter.exportMarkdown = async () => ({ success: true, data: { content: '# 标题\n\n全文在这里' } });
+    assert.equal(panel.hidden, true);
+    await pointAtAsk();
+    assert.equal(panel.hidden, false);
+    assert.deepEqual([...panel.querySelectorAll('[data-ask]')].map((b) => b.dataset.ask), ['plain', 'doubt']);
+    await page.press(panel.querySelector('[data-ask="doubt"]'));
+    assert.equal(panel.hidden, true);
+    assert.match(page.written.at(-1), /哪些说法可能是错的[\s\S]*全文在这里/);
+    assert.deepEqual(sent.map((m) => [m.action, m.site]), [['openAiSite', 'deepseek']]);
+    assert.equal(page.tone(), 'good');
+    assert.match(page.say(), /已复制.*DeepSeek/);
+
+    ArticleExporter.exportMarkdown = async () => ({ success: true, data: { content: '# 标题\n\n半篇', partial: { exported: 3, total: 9, reason: 'login_required' } } });
+    page.ui.hide();
+    await pointAtAsk();
+    await page.press(panel.querySelector('[data-ask="plain"]'));
+    assert.equal(page.tone(), 'warn');
+    assert.match(page.say(), /不完整.*3\/9/);
+    assert.equal(sent.length, 1); // 还没打开
+    await page.press(page.button('仍然打开 DeepSeek'));
+    assert.equal(sent.length, 2);
+
+    ArticleExporter.exportMarkdown = async () => ({ success: false, error: 'x', reason: 'not_loaded' });
+    page.ui.hide();
+    await pointAtAsk();
+    const quiet = console.error;
+    console.error = () => {};
+    await page.press(panel.querySelector('[data-ask="plain"]'));
+    console.error = quiet;
+    assert.equal(sent.length, 2); // 没复制成就不打开
+    assert.equal(page.tone(), 'bad');
+  } finally { ArticleExporter.exportMarkdown = original; }
+});
+
+await test('一页页读的页面：提问前写明读多少条，复制、保存时写明取到第几条', async () => {
+  let finish;
+  const page = await open({ save: () => new Promise((resolve) => { finish = resolve; }) });
+  const detect = PageDetector.detectPageType;
+  const { exportMultipleAnswers, getPageDeclaredAnswerCount } = QuestionExporter;
+  try {
+    PageDetector.detectPageType = () => 'question';
+    QuestionExporter.getPageDeclaredAnswerCount = () => 61;
+    let step; let read;
+    QuestionExporter.exportMultipleAnswers = (_images, _options, onProgress) => new Promise((resolve) => { step = onProgress; read = resolve; });
+    page.ui.root.querySelector('[data-act="ask"]').dispatchEvent(new page.window.Event('mouseenter')); await wait(150);
+    assert.equal(page.ui.root.getElementById('ask-scope').textContent, '前 20 条回答，共 61 条');
+    await page.press(page.ui.root.querySelector('[data-act="copy"]'));
+    step({ stage: 'items', done: 0, total: 20, limit: 20, known: 61, answers: true });
+    assert.match(page.say(), /正在读前 20 条回答/);
+    step({ stage: 'items', done: 10, total: 20, limit: 20, known: 61, answers: true });
+    assert.match(page.say(), /已取到 10\/20 条/);
+    assert.equal(page.card.querySelector('.meter').getAttribute('aria-valuenow'), '50');
+    assert.ok(page.card.querySelector('.cancel'));
+    read({ success: true, data: { content: '# 全' } });
+    await flush();
+    assert.equal(page.tone(), 'good');
+    FloatingBall.showReading({ stage: 'items', done: 5, total: 20 }); // 弹窗发起的导出不在球上显示
+    assert.equal(page.tone(), 'good');
+    await page.press(page.ui.ball);
+    FloatingBall.showReading({ stage: 'items', done: 15, total: 20 });
+    assert.match(page.say(), /已取到 15\/20 条/);
+    finish({ success: true, filename: 'q.md' });
+    await flush();
+    assert.equal(page.tone(), 'good');
+  } finally { PageDetector.detectPageType = detect; Object.assign(QuestionExporter, { exportMultipleAnswers, getPageDeclaredAnswerCount }); }
+});
+
 await test('后台的内部错误不给用户看；失败留着，能重试', async () => {
   let reply = { success: false, code: 'failed', error: 'TypeError: 无法解析内容' };
   const page = await open({ save: () => reply });
@@ -89,10 +164,11 @@ await test('各种失败说原因；没有新内容、暂停和等选位置不�
 });
 
 await test('部分导出、到上限和图片没下全都说清楚', async () => {
-  let page = await open({ save: { success: true, filename: 'q.md', partial: { exported: 12, total: 20 }, failedImages: 1, keptImages: 2 } });
+  let page = await open({ save: { success: true, filename: 'q.md', partial: { exported: 12, total: 20, failedPage: 2, reason: 'network' }, failedImages: 1, keptImages: 2 } });
   await page.press(page.ui.ball);
   assert.equal(page.tone(), 'warn');
   assert.match(page.say(), /已导出 12\/20 条，8 条未能加载/);
+  assert.match(page.say(), /中途连不上知乎。检查网络/);
   assert.match(page.say(), /1 张图片未能下载，2 张不支持保存/);
   assert.doesNotMatch(page.live(), /失败/);
   page = await open({ save: { success: true, filename: 'q.md', truncated: { exported: 20 } } });

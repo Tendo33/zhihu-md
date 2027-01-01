@@ -391,11 +391,16 @@ assert.doesNotMatch(finished.data.content, /truncated/);
   };
   const part = await QuestionExporter.exportMultipleAnswers(false);
   assert.strictEqual(part.success, true);
-  assert.deepStrictEqual(part.data.partial, { exported: 3, total: 10, failedPage: 2 });
+  assert.deepStrictEqual(part.data.partial, { exported: 3, total: 10, failedPage: 2, reason: 'unavailable' });
   assert.match(part.data.content, /truncated: true/);
-  assert.match(part.data.content, /> 部分导出：已导出 3\/10 条，7 条未能加载。第 2 页起加载失败，文件已保存，可稍后重新导出。\n$/);
+  assert.match(part.data.content, /> 部分导出：已导出 3\/10 条，7 条未能加载。知乎中途出错，没有返回后面的内容。稍后再导出一次。\n$/);
   const p2 = await pageQuestionFeeds({ questionId: '9', targetCount: 5, fetchImpl: async () => { throw new Error('net'); } });
-  assert.strictEqual(p2.failedPage, 1);
+  assert.deepStrictEqual([p2.failedPage, p2.failedReason], [1, 'network']);
+  for (const [status, body, reason] of [[401, {}, 'login_required'], [403, null, 'security_check'], [429, {}, 'security_check'], [400, { error: { code: 40362 } }, 'security_check'], [200, { error: { code: 40362 } }, 'security_check'], [503, null, 'unavailable']]) {
+    const json = async () => { if (!body) throw new SyntaxError('not JSON'); return body; };
+    const got = await pageQuestionFeeds({ questionId: '9', targetCount: 5, fetchImpl: async () => ({ ok: status < 400, status, json }) });
+    assert.deepStrictEqual([got.failedPage, got.failedReason], [1, reason], String(status));
+  }
   assert.strictEqual(finished.data.partial, undefined, '完整导出没有 partial');
   assert.strictEqual(merged.data.partial, undefined, '接口失败但页面回答已凑够条数 → 不算部分失败');
   assert.strictEqual(fromDom.data.partial, undefined);

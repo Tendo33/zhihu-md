@@ -72,15 +72,16 @@ await test('没有下载编号就不给「打开」', async () => {
   assert.ok(!usable(ui, 'open'));
 });
 
-await test('部分导出：提醒语气，不说已保存；写清多少条、从哪页断的、图片怎样', async () => {
-  const ui = await open({ url: QUESTION, save: { success: true, filename: 'q.md', downloadId: 9, partial: { exported: 43, total: 100, failedPage: 3 }, failedImages: 1, keptImages: 2 } });
+await test('部分导出：提醒语气，不说已保存；写清多少条、为什么断、怎么补、图片怎样', async () => {
+  const ui = await open({ url: QUESTION, save: { success: true, filename: 'q.md', downloadId: 9, partial: { exported: 43, total: 100, failedPage: 3, reason: 'security_check' }, failedImages: 1, keptImages: 2 } });
   await ui.click('save');
   const text = ui.text('outcome');
   assert.ok(ui.$('outcome').className.includes('is-warn'));
   assert.equal(ui.$('outcome').getAttribute('role'), 'status');
   assert.match(text, /已导出 43\/100 条，57 条未能加载/);
-  assert.match(text, /第 3 页起加载失败，文件已保存，可稍后重新导出/);
+  assert.match(text, /知乎限制了访问。在知乎页面完成验证，或等几分钟，再导出一次/);
   assert.match(text, /1 张图片未能下载，2 张不支持保存，均已保留在线链接/);
+  assert.equal(ui.text('again'), '重新取内容，另存一份');
   assert.ok(usable(ui, 'open'));
 });
 
@@ -93,6 +94,7 @@ await test('图片：没下全是提醒；只是格式不支持，仍算成功�
   await ui.click('save');
   assert.ok(ui.$('outcome').className.includes('is-good'));
   assert.match(ui.text('outcome'), /2 张图片保留为在线链接。图片格式或来源不支持保存到本地/);
+  assert.equal(ui.text('again'), '再存一份（不覆盖）'); // 再取也还是存不了
 });
 
 await test('到了条数上限：说导出了多少、怎样拿到更多，不当成失败', async () => {
@@ -103,11 +105,57 @@ await test('到了条数上限：说导出了多少、怎样拿到更多，不�
   assert.equal(ui.text('problem'), null);
 });
 
+await test('问 AI：回答一条不少，问题在最前面；没取全时先说清楚，不直接跳走', async () => {
+  const content = '# 问题\n\n## 甲\n\n**作者**: 甲\n\n一\n\n## 乙\n\n**作者**: 乙\n\n二\n';
+  const created = [];
+  const chrome = { tabs: { create: async (tab) => { created.push(tab.url); } } };
+  const ask = (ui) => ui.click(ui.document.querySelector('[data-ask="views"]'));
+  let ui = await open({ url: QUESTION, chrome, body: { success: true, data: { content, filename: 'q.md' } } });
+  await ask(ui);
+  assert.match(ui.written.at(-1), /^这些回答的分歧在哪？.*\n\n---\n\n# 问题[\s\S]*一[\s\S]*二/);
+  assert.deepEqual(created, ['https://chat.deepseek.com/']);
+  ui = await open({ url: QUESTION, chrome, body: { success: true, data: { content, filename: 'q.md', partial: { exported: 2, total: 9, reason: 'security_check' } } } });
+  await ask(ui);
+  assert.equal(created.length, 1);
+  assert.match(ui.text('problem'), /已复制，但不完整.*2\/9 条/);
+  await ui.click('copy'); // 直接复制也一样要说
+  assert.match(ui.text('problem'), /2\/9 条/);
+});
+
+await test('预览按钮按页面说话：问题挑回答，收藏夹挑条目，文章和单个回答挑章节', async () => {
+  for (const [url, label] of [[QUESTION, '先看内容，挑回答'], ['https://www.zhihu.com/collection/9', '先看内容，挑条目'], ['https://www.zhihu.com/question/1/answer/2', '先看内容，挑章节'], ['https://zhuanlan.zhihu.com/p/3', '先看内容，挑章节']]) {
+    const ui = await open({ url });
+    assert.equal(ui.text('preview'), label, url);
+  }
+});
+
+await test('连同打开的几篇一起问：写明作者，条数只管当前页，首页和收藏夹不算', async () => {
+  const all = ['question/1', 'question/1/answer/2', 'question/1/answer/3?x=1', 'collection/9', 'hot'].map((p, i) => ({ id: i + 1, url: `https://www.zhihu.com/${p}`, title: '(3 条消息) 怎么看？ - 知乎', status: 'complete' }));
+  const asked = [];
+  const ui = await open({ url: QUESTION, chrome: { tabs: {
+    query: async ({ active }) => (active ? all.slice(0, 1) : all), get: async (id) => all.find((x) => x.id === id),
+    sendMessage: async (id, message) => {
+      if (message.action === 'getArticleInfo') { if (id === 3) throw new Error('asleep'); return page({ title: '怎么看？', author: `作者${id}`, answerCount: 50 }); }
+      asked.push([id, message.options?.maxAnswerCount]);
+      return { success: true, data: { content: `# 怎么看？\n\n正文${id}`, filename: 'a.md' } };
+    },
+  } } });
+  assert.match(ui.text('ask'), /带上另外 2 个标签页一起问看是哪些/);
+  ui.$('together').checked = true;
+  ui.$('together').dispatchEvent(new ui.window.Event('change'));
+  await ui.click('ask-pick');
+  assert.equal(ui.text('ask-with'), '怎么看？作者2 · 回答怎么看？回答');
+  await ui.click(ui.document.querySelector('[data-ask="common"]'));
+  await flush();
+  assert.deepEqual(asked, [[1, 20], [2, undefined], [3, undefined]]);
+  assert.match(ui.written.at(-1), /第 2 篇，共 3 篇：怎么看？（作者2） =====\n\n# 怎么看？\n\n正文2/);
+});
+
 await test('复制：写进剪贴板，按钮上告诉多少 token', async () => {
   const ui = await open();
   await ui.click('copy');
   assert.deepEqual(ui.written, ['# 正文']);
-  assert.match(ui.text('copy'), /已复制.*token/);
+  assert.match(ui.text('copy'), /已复制 · 约 [\d.]+ (万)?字/);
 });
 
 await test('剪贴板被拒：再点只重写剪贴板，不重新取正文', async () => {
@@ -265,6 +313,14 @@ await test('安全验证：说在知乎页面完成验证后重试', async () =>
   assert.match(ui.text('problem'), /完成验证后点「重试」/);
 });
 
+await test('知乎上没有这个页面：去首页搜索，不给刷新', async () => {
+  const ui = await open({ info: () => ({ success: false, code: 'not_found', error: '知乎上没有这个页面：可能已被删除，或网址不对' }) });
+  assert.match(ui.text('note'), /知乎上没有这个页面/);
+  assert.equal(ui.$('home').getAttribute('href'), 'https://www.zhihu.com/');
+  assert.ok(!ui.$('refresh'));
+  assert.ok(ui.$('shortcut').hidden);
+});
+
 await test('安装前就开着的页面：给刷新按钮，加载完自动恢复', async () => {
   let stale = true;
   const ui = await open({ info: () => { if (stale) throw new Error('Receiving end does not exist'); return page(); } });
@@ -298,6 +354,54 @@ for (const [ua, url] of [['Chrome/130', 'chrome://extensions/shortcuts'], ['Chro
     assert.deepEqual(ui.seen.created, [url]);
   });
 }
+
+await test('复制和提问时写明取到了几条；别的标签页报的不算；下一次从头写起', async () => {
+  let hear; let done;
+  const slow = () => new Promise((r) => { done = () => r({ success: true, data: { content: '# 正文', filename: 'a.md' } }); });
+  const ui = await open({ url: QUESTION, body: slow });
+  const { onMessage } = globalThis.chrome.runtime;
+  assert.ok(onMessage);
+  hear = ui.seen.onMessage;
+  const tell = (count, tab = 1) => { hear({ action: 'exportProgress', progress: { stage: 'items', done: count, total: 30 } }, { tab: { id: tab } }); };
+  await ui.click('copy');
+  tell(7, 2);
+  assert.equal(ui.text('copy'), '正在复制…');
+  tell(12);
+  assert.equal(ui.text('copy'), '已取到 12/30 条');
+  done();
+  await flush();
+  assert.match(ui.text('copy'), /已复制/);
+  await ui.click(ui.document.querySelector('[data-ask]'));
+  assert.doesNotMatch(ui.document.querySelector('.ask-hint').textContent, /12/);
+  tell(20);
+  assert.equal(ui.document.querySelector('.ask-hint').textContent, '已取到 20/30 条。关掉这个小窗会停下，问题会留着');
+  done();
+});
+
+await test('提问那里写明问的是多少条：跟着条数走；全要时说全部；赞数门槛写在条数旁边；单篇不写', async () => {
+  const said = (ui) => { const x = ui.$('ask-scope'); return x.hidden ? '' : x.textContent; };
+  const ui = await open({ url: QUESTION, info: page({ answerCount: 61 }) });
+  assert.equal(said(ui), '前 20 条');
+  await ui.click('limit-all');
+  assert.equal(said(ui), '全部 61 条');
+  const liked = await open({ url: QUESTION, info: page({ answerCount: 61 }), sync: { minVoteCount: 100 } });
+  assert.equal(liked.text('limit-total'), '共 61 条 · 100 赞以上');
+  assert.equal(said(await open({ url: COLLECTION, first: { success: true, total: 88, meta: {} } })), '前 20 条');
+  assert.equal(said(await open({ url: 'https://www.zhihu.com/' })), '前 20 条');
+  assert.equal(said(await open({ url: 'https://zhuanlan.zhihu.com/p/3' })), '');
+});
+
+await test('还没取到一条时先说要读多少；导出过一次，条数框还是原来选的', async () => {
+  let done;
+  const ui = await open({ url: QUESTION, info: page({ answerCount: 61 }), body: () => new Promise((r) => { done = () => r({ success: true, data: { content: '# 正文', filename: 'a.md' } }); }) });
+  await ui.click(ui.document.querySelector('[data-ask]'));
+  ui.seen.onMessage({ action: 'exportProgress', progress: { stage: 'items', done: 0, total: 0, limit: 20, known: 61, min: 100, answers: true } }, { tab: { id: 1 } });
+  assert.match(ui.document.querySelector('.is-asked').textContent, /正在读前 20 条 100 赞以上的回答/);
+  assert.equal(ui.$('ask-scope').hidden, true);
+  ui.seen.onMessage({ action: 'exportProgress', progress: { stage: 'items', done: 40, total: 0, limit: 20, known: 61, min: 100, answers: true } }, { tab: { id: 1 } });
+  assert.match(ui.document.querySelector('.is-asked').textContent, /已看过 40 条，在挑 100 赞以上的/);
+  done();
+});
 
 await test('英文界面里没有中文', async () => {
   const ui = await open({ lang: 'en', url: COLLECTION, info: page({ title: 'T', author: 'A' }), first: { success: true, total: 88, meta: {} }, save: { success: false, code: 'paused', done: 4, total: 30 } });

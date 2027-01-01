@@ -12,10 +12,7 @@ export function partialText({ exported, total }) {
   return msg('popPartialText', '已导出 $1/$2 条，$3 条未能加载', exported, total, total - exported);
 }
 
-export function partialHint({ failedPage }) {
-  if (!failedPage) return msg('popPartialHintRetry', '文件已保存，可稍后重新导出');
-  return msg('popPartialHint', '第 $1 页起加载失败，文件已保存，可稍后重新导出', failedPage);
-}
+export { partialFix, partialHint, readingText, scopeText } from '../lib/ball-text.js';
 
 export function truncatedText({ exported, total = 0, limit, reason = 'limit' }) {
   if (total > exported) return msg('popTruncOf', '这次导出了前 $1 条，共 $2 条', exported, total);
@@ -51,7 +48,3 @@ export function pausedText({ done, total, reason }) {
   const title = total ? msg('popPausedTitle', '已暂停，取到 $1/$2 条', done, total) : msg('popPausedTitleOpen', '已暂停，取到 $1 条', done);
   return [title, msg(...(PAUSE_HINT[reason] || PAUSE_HINT.user))];
 }
-
-export const itemsProgressText = ({ done, total }) => (total
-  ? msg('popItemsProgress', '已取到 $1/$2 条', done, total)
-  : msg('popItemsProgressOpen', '已取到 $1 条', done));

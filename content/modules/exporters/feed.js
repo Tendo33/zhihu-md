@@ -97,13 +97,14 @@ export const FeedExporter = {
    * @param {string} pageType 
    * @returns {Promise<Object>}
    */
-  async exportFeedItems(pageType) {
+  async exportFeedItems(pageType, onProgress = () => {}) {
     try {
       const settings = await loadExportSettings();
       const maxItemCount = capAnswerCount(settings.maxAnswerCount); // 旧值或同步来的大数字也截到 1000
 
       // 批量上限 1000（Simon 定）：0 表示「上限内不限」，信息流按 1000 条滚动加载
       const targetCount = maxItemCount === 0 ? MAX_ANSWER_LIMIT : maxItemCount;
+      onProgress({ stage: 'items', done: 0, total: 0, limit: targetCount });
       const scroll = await this.scrollToLoadFeedItems(targetCount);
       const stopReason = scroll && typeof scroll === 'object' ? scroll.reason : undefined;
 
@@ -151,6 +152,7 @@ export const FeedExporter = {
         if (item) {
           processedItems.push(item);
         }
+        onProgress({ stage: 'items', done: i + 1, total: itemsToProcess.length, limit: targetCount });
       }
 
       if (processedItems.length === 0) {

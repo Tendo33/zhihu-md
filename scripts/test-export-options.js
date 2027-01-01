@@ -5,7 +5,6 @@ import {
   applyThemePreference,
   buildFrontMatter,
   estimateMarkdownStats,
-  formatTokenCount,
   normalizeCommentCount,
   normalizeFilenameTemplate,
   normalizeFrontMatterStyle,
@@ -101,8 +100,6 @@ assert.equal(normalizeThemePreference('invalid'), 'auto');
   assert.ok(stats.words >= 10);
   assert.ok(stats.estimatedTokens >= 10);
   assert.ok(stats.readingMinutes >= 1);
-  assert.equal(formatTokenCount(4200), '~4.2k tokens');
-  assert.equal(formatTokenCount(15000), '~15k tokens');
 }
 
 console.log('export-options tests passed');

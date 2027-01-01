@@ -9,7 +9,7 @@ import { fetchWithTimeout } from '../../../lib/fetch-timeout.js';
 import { normalizeImageDir } from '../../../lib/image-pack.js';
 import { createLogger } from '../../../lib/logger.js';
 import { loadExportSettings } from '../../../lib/settings.js';
-import { FAILURE_MESSAGES, failureResult } from '../../../lib/failure-reason.js';
+import { FAILURE_MESSAGES, apiFailureReason, failureResult } from '../../../lib/failure-reason.js';
 import { MAX_KEYS_PER_SOURCE, filterNewItems, ledgerSource, readLedgerEntry } from '../../../lib/sync-ledger.js';
 import { parseHtmlInert } from '../../../lib/safe-dom.js';
 import { normalizeUrl } from '../constants.js';
@@ -37,7 +37,7 @@ const MAX_INCREMENTAL_PAGES = MAX_KEYS_PER_SOURCE / 10;
  * Parse API rows for a collection, a column or an author's articles (see pageUrl).
  * Exported for pure Node unit testing.
  */
-export async function fetchCollectionOrColumnItems({ kind, id, targetCount, fetchImpl = fetch, isKnown = null }) {
+export async function fetchCollectionOrColumnItems({ kind, id, targetCount, fetchImpl = fetch, isKnown = null, onPage = () => {} }) {
   if (!id) return { items: [], isEnd: true, failedPage: 0, skipped: 0 };
   let url = pageUrl(kind, id);
   const items = [];
@@ -46,8 +46,10 @@ export async function fetchCollectionOrColumnItems({ kind, id, targetCount, fetc
   let pages = 0;
   let isEnd = false;
   let failedPage = 0;
+  let failedReason = '';
   // 「只导新增」：已导出过的条目边翻页边跳过、不占条数上限，否则新条目一多就会被截掉且永远补不回来
   let skipped = 0;
+  let total = 0;
 
   const maxPages = isKnown ? MAX_INCREMENTAL_PAGES : MAX_PAGES;
   while (items.length < targetCount && url && pages < maxPages) {
@@ -59,23 +61,16 @@ export async function fetchCollectionOrColumnItems({ kind, id, targetCount, fetc
       res = await fetchWithTimeout(url, { credentials: 'include' }, { fetchImpl, responseMs: API_RESPONSE_MS });
     } catch {
       failedPage = pages;
+      failedReason = 'network';
       break;
     }
-    if (!res?.ok || typeof res.json !== 'function') {
+    const json = await res?.json?.().catch(() => null);
+    if (!res?.ok || !Array.isArray(json?.data) || needsLogin(json)) {
       failedPage = pages;
+      failedReason = apiFailureReason(res?.status, json);
       break;
     }
-    let json;
-    try {
-      json = await res.json();
-    } catch {
-      failedPage = pages;
-      break;
-    }
-    if (!json || !Array.isArray(json.data) || needsLogin(json)) {
-      failedPage = pages;
-      break;
-    }
+    total = Number(json.paging?.totals) || total;
     let leftInPage = false;
     for (const [rowIndex, row] of json.data.entries()) {
       const item = readRow(row);
@@ -92,6 +87,7 @@ export async function fetchCollectionOrColumnItems({ kind, id, targetCount, fetc
         break;
       }
     }
+    onPage(items.length, total);
     if (json.paging?.is_end || !json.paging?.next) {
       // 这一页因为到了条数上限没取完，就还不算到底
       isEnd = !leftInPage;
@@ -100,7 +96,7 @@ export async function fetchCollectionOrColumnItems({ kind, id, targetCount, fetc
     url = json.paging.next;
   }
 
-  return { items, isEnd, failedPage, skipped };
+  return { items, isEnd, failedPage, failedReason, skipped, total };
 }
 
 /** 没登录时只给第一页，后面的页状态正常但内容是空的，不能当作到底 */
@@ -272,8 +268,8 @@ export const CollectionExporter = {
     }
     const json = await res.json().catch(() => null);
     if (!res.ok || !Array.isArray(json?.data)) {
-      if (res.status === 401) return { success: false, reason: 'login_required' };
-      if (res.status === 403 || res.status === 429 || String(json?.error?.code) === '40362') return { success: false, reason: 'security_check' };
+      const reason = apiFailureReason(res.status, json);
+      if (reason !== 'unavailable') return { success: false, reason };
       return { success: false, reason: res.status >= 500 ? 'network' : 'list_api' };
     }
     if (needsLogin(json)) return { success: false, reason: 'login_required' };
@@ -305,7 +301,7 @@ export const CollectionExporter = {
     };
   },
 
-  async exportCollection(pageType, overrides = {}) {
+  async exportCollection(pageType, overrides = {}, onProgress = () => {}) {
     try {
       const opts = await this.getSettings(overrides);
       const rawLimit = capAnswerCount(opts.maxAnswerCount);
@@ -328,17 +324,20 @@ export const CollectionExporter = {
         known = new Set(Array.isArray(entry?.keys) ? entry.keys : []);
       }
 
+      const tell = (done, all = 0) => onProgress({ stage: 'items', done, total: all && !known ? Math.max(done, Math.min(all, targetCount)) : 0, ...(known ? {} : { limit: targetCount, known: all }) });
       if (list) {
+        tell(0);
         const apiResult = await fetchCollectionOrColumnItems({
           ...list,
           targetCount,
           isKnown: known ? (key) => known.has(key) : null,
+          onPage: tell,
         });
         items = apiResult.items;
         skippedKnown = apiResult.skipped || 0;
         scannedToEnd = apiResult.isEnd;
         if (apiResult.failedPage > 0 && items.length > 0) {
-          partial = { exported: items.length, total: targetCount, failedPage: apiResult.failedPage };
+          partial = { exported: items.length, total: apiResult.total > items.length ? Math.min(apiResult.total, targetCount) : targetCount, failedPage: apiResult.failedPage, reason: apiResult.failedReason };
         } else if (!apiResult.isEnd && items.length >= targetCount) {
           truncated = { exported: items.length, reason: 'limit', limit: rawLimit || UNLIMITED_CAP };
         }

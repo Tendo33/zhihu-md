@@ -70,7 +70,7 @@ export function openPage(html, { url = 'https://zhuanlan.zhihu.com/p/1', lang = 
     },
     runtime: {
       id: 'x', lastError: null, getManifest: () => ({ version: '1.0' }), getURL: (p) => `chrome-extension://x/${p}`, openOptionsPage: () => { seen.optionsOpened += 1; },
-      sendMessage: async () => ({}), onMessage: { addListener() {}, removeListener() {} }, ...runtime,
+      sendMessage: async () => ({}), onMessage: { addListener(f) { seen.onMessage = f; }, removeListener() {} }, ...runtime,
     },
     storage: {
       sync: storageArea(sync, 'sync', listeners), local: storageArea(local, 'local', listeners), session: storageArea({}, 'session', listeners),

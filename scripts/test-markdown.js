@@ -44,8 +44,8 @@ withImages.turndown(parseHTML('<!doctype html><html><body><img src="https://pic.
 assert.strictEqual(withImages.imageCollector.images.length, 1);
 assert.match(withImages.imageCollector.images[0].filename, /\.jpg$/);
 
-// 结尾的控制空格不能把收尾的 $ 转义掉；结尾的 \\ 换行保留
-for (const [tex, expected] of [['a\\ ', '$a$'], ['a\\\\', '$a\\\\$'], ['a\\ \\ ', '$a$']]) {
+// 结尾的控制空格不能把收尾的 $ 转义掉
+for (const [tex, expected] of [['a\\ ', '$a$'], ['a\\ \\ ', '$a$']]) {
   const { document } = parseHTML(`<!doctype html><html><body><p>式 <span class="ztext-math" data-tex="${tex}">a</span> 为</p></body></html>`);
   assert.equal(createTurndownService(false).turndown(document.body).trim(), `式 ${expected} 为`);
 }
@@ -59,6 +59,16 @@ for (const [tex, expected] of [['a\\ ', '$a$'], ['a\\\\', '$a\\\\$'], ['a\\ \\ '
   assert.equal(withTex('a%5C%5C%5C+'), '式 $a\\\\$ 为', '换行加控制空格，不是「独占一行」的标记');
   assert.match(withTex('a%5C%5C'), /\$\$a\$\$/);
   assert.match(withTex('%5C+'), /^式\s+为$/, '空公式整个去掉');
+}
+
+// 末尾的两个反斜杠是「独占一行」：页面把它显示成独立公式（29 条全是 mode=display）
+{
+  const span = (tex, eeimg = 1) => `<span class="ztext-math" data-eeimg="${eeimg}" data-tex="${tex}"><span>x</span></span>`;
+  const convert = (body) => createTurndownService(false).turndown(parseHTML(`<!doctype html><html><body>${body}</body></html>`).document.body).trim();
+  assert.equal(convert(`<p>${span('a \\\\')}${span('b \\\\')}</p>`), '$$a$$\n\n$$b$$');
+  assert.equal(convert(`<p>有 ${span('c', 2)} 时</p>`).replace(/\s+/g, ' '), '有 $$c$$ 时');
+  assert.equal(convert(`<p>有 ${span('a')}${span('b')} 时</p>`), '有 $a$ $b$ 时', '紧挨着的行内公式要隔开');
+  assert.match(convert(`<table><tr><th>名</th></tr><tr><td>式 ${span('a \\\\')} 和</td></tr></table>`), /式 \$a\$ 和/, '表格里仍是行内');
 }
 
 console.log('markdown fixture assertions passed');

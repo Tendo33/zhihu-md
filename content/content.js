@@ -3,6 +3,7 @@
  */
 
 import { createLogger } from '../lib/logger.js';
+import { STOP_READING, reading, stopReading } from '../lib/cancel.js';
 import { createInitScheduler } from '../lib/init-scheduler.js';
 import { ArticleExporter } from './modules/exporters/article.js';
 import { QuestionExporter } from './modules/exporters/question.js';
@@ -59,18 +60,18 @@ if (window.__zhihuMdInjected) {
       const overrides = message.options && typeof message.options === 'object' ? message.options : {};
       const pageType = PageDetector.detectPageType();
 
-      (async () => {
+      const report = (progress) => { chrome.runtime.sendMessage({ action: 'exportProgress', progress })?.catch?.(() => {}); };
+
+      reading(message.read, async (signal) => {
         let result;
         if (pageType === 'question') {
-          result = await QuestionExporter.exportMultipleAnswers(downloadImages, overrides, (progress) => {
-            chrome.runtime.sendMessage({ action: 'exportProgress', progress })?.catch?.(() => {});
-          });
+          result = await QuestionExporter.exportMultipleAnswers(downloadImages, overrides, report, signal);
         } else if (pageType === 'pin') {
           result = await PinExporter.exportPin(downloadImages, overrides);
         } else if (pageType === 'collection' || pageType === 'column-list') {
-          result = await CollectionExporter.exportCollection(pageType, overrides);
+          result = await CollectionExporter.exportCollection(pageType, overrides, report);
         } else if (pageType === 'home' || pageType === 'follow') {
-          result = await FeedExporter.exportFeedItems(pageType);
+          result = await FeedExporter.exportFeedItems(pageType, report);
         } else if (pageType === 'hot') {
           result = await HotExporter.exportHotList();
         } else {
@@ -78,7 +79,13 @@ if (window.__zhihuMdInjected) {
         }
         Logger.info('返回导出结果:', result.success ? '成功' : '失败');
         sendResponse(result);
-      })();
+      });
+    } else if (message.action === STOP_READING) {
+      stopReading(message.read);
+      sendResponse({ success: true });
+    } else if (message.action === 'exportStep') {
+      FloatingBall.showReading(message.progress);
+      sendResponse({ success: true });
     } else if (message.action === 'exportSaving') {
       FloatingBall.showSaving();
       sendResponse({ success: true });

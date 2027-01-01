@@ -56,7 +56,7 @@ assert.equal(cut.success, true);
 assert.deepEqual(cut.data.partial, { exported: 1, total: 3 });
 assert.match(cut.data.content, /被截断的开头\n\n> 这个回答只取到了开头，\[查看全文\]\(https:\/\/www\.zhihu\.com\/question\/1\/answer\/2\)。/);
 assert.equal(cut.data.content.match(/只取到了开头/g).length, 2);
-assert.match(cut.data.content, /部分导出：已导出 1\/3 条，2 条未能加载。文件已保存，可稍后重新导出。/);
+assert.match(cut.data.content, /部分导出：已导出 1\/3 条，2 条未能加载。没取全的条目在文件里有标注。稍后再导出一次。/);
 
 // 全文取到了就不提示
 globalThis.fetch = async (url) => (String(url).includes('/feeds') ? feed(rows) : { ok: true, json: async () => ({ content: '<p>取到的全文</p>' }) });

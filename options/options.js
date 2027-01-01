@@ -77,7 +77,7 @@ startSettings({
           { id: 'maxComments', kind: 'number', min: 1, max: 100, unit: msg('optUnitItems', '条'), label: msg('optMaxCommentsLabel', '最多评论条数'), desc: msg('optMaxCommentsDesc', '1–100，默认 20。'), parse: (raw) => ({ value: normalizeCommentCount(raw) }), when: (values) => values.includeComments },
         ] },
         { title: msg('optListsTitle', '问题、收藏夹和专栏'), rows: [
-          { id: 'maxAnswerCount', kind: 'number', min: 0, max: MAX_ANSWER_LIMIT, unit: msg('optUnitItems', '条'), label: msg('optMaxCountLabel', '最多导出条数'), desc: msg('optMaxCountDesc', '弹窗里可以临时改。填 0 表示尽量全部导出，最多 1000 条；没导完时文件里会写明。'), parse: count },
+          { id: 'maxAnswerCount', kind: 'number', min: 0, max: MAX_ANSWER_LIMIT, unit: msg('optUnitItems', '条'), label: msg('optMaxCountLabel', '最多导出条数'), desc: msg('optMaxCountDesc', '点扩展图标后可以临时改。填 0 表示尽量全部导出，最多 1000 条；没导完时文件里会写明。'), parse: count },
           { id: 'minVoteCount', kind: 'number', min: 0, max: 1000000, unit: msg('optUnitVotes', '赞'), label: msg('optMinVoteLabel', '回答至少有多少赞'), desc: msg('optMinVoteDesc', '导出整个问题时跳过赞同更少的回答；填 0 就都要。'), parse: (raw) => ({ value: normalizeMinVoteCount(raw) }) },
           { id: 'splitCollectionExport', kind: 'switch', label: msg('optSplitCollectionLabel', '收藏夹、专栏按篇拆分'), desc: msg('optSplitCollectionDesc', '每篇一个 .md，另附目录 INDEX.md。下载时打成 ZIP，存进笔记文件夹时放在同名子文件夹里。') },
         ] },

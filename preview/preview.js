@@ -1,17 +1,17 @@
 // 先看再存：弹窗里点「先看内容，挑章节」打开；内容由后台读取，和「导出 Markdown」走同一条路
-import { applyThemePreference, estimateMarkdownStats, formatTokenCount } from '../lib/export-options.js';
-import { ballFailureText } from '../lib/ball-text.js';
+import { applyThemePreference, estimateMarkdownStats } from '../lib/export-options.js';
+import { ballFailureText, partialFix, partialHint } from '../lib/ball-text.js';
+import { PARTIAL_KEY } from '../lib/partial-export.js';
 import { applyImageResults } from '../lib/image-pack.js';
 import { loadLocale, uiLanguage } from '../lib/locale.js';
 import { createNoteRenderer } from '../lib/note-render.js';
+import { askKind, isEntry } from '../lib/note-kind.js';
 import { msg } from '../lib/page-i18n.js';
+import { sentence } from '../lib/ui-dom.js';
 import { previewSource, previewText, renderPreview } from '../lib/preview-page.js';
 import { saveTarget, saveText, wantsImages } from '../lib/save-panel.js';
 import { loadSyncSettings } from '../lib/settings.js';
 import { savedKeys } from '../lib/sync-ledger.js';
-
-/** 多回答、收藏夹、专栏：每条内容自成一段，正文里的标题不会把它截断 */
-const isEntry = (body) => /^\s*(\*\*链接\*\*.*\n)?\*\*作者\*\*/.test(body);
 
 /** 少存了几条，文首写的条数也跟着改 */
 const recount = (text, entries) => text
@@ -28,9 +28,9 @@ async function main() {
     root: document.getElementById('preview'),
     lang,
     icon: '../icons/icon128.png',
+    kind: 'post',
     render: createNoteRenderer(),
-    countTokens: (text) => estimateMarkdownStats(text).estimatedTokens,
-    formatTokens: formatTokenCount,
+    countWords: (text) => estimateMarkdownStats(text).words,
     isEntry,
     recount,
     async load(progress) {
@@ -49,10 +49,13 @@ async function main() {
         markdown: applyImageResults(page.content, images, images.map(() => ({ ok: false, kept: true })), page.imageDir).content,
         filename,
         title,
+        kind: askKind(page.type),
+        fix: partial && partialFix(partial),
         scope: !partial && truncated?.total > truncated?.exported ? t('scope', { n: truncated.exported, total: truncated.total }) : '',
         warning: [
+          PARTIAL_KEY[partial?.reason] && `${sentence(partialHint(partial)).title}${lang === 'zh' ? '。' : '.'}`,
           partial && t('partial', { n: partial.exported, total: partial.total }),
-          splitCollectionExport && /collection|column/.test(page.type) && msg('pvNoSplit', '预览里会存成一篇。要按篇拆分，请从弹窗导出。'),
+          splitCollectionExport && ['collection', 'column-list'].includes(page.type) && msg('pvNoSplit', '预览里会存成一篇。要按篇拆分，请从弹窗导出。'),
         ].filter(Boolean).join(' '),
       };
     },

@@ -1,15 +1,18 @@
 /** 弹窗：知乎这边的事——认页面、向页面要正文、选条数、暂停和继续。界面和保存流程在共用的 popup-app.js */
+import { itemLimit } from '../lib/answer-limit.js';
+import { askToRead, isCanceled } from '../lib/cancel.js';
 import { createLogger } from '../lib/logger.js';
-import { applyThemePreference, estimateMarkdownStats, formatTokenCount } from '../lib/export-options.js';
+import { applyThemePreference, estimateMarkdownStats } from '../lib/export-options.js';
 import { ExportFailure } from '../lib/failure-text.js';
 import { uiLanguage } from '../lib/locale.js';
 import { checkUrlType } from '../lib/page-detector.js';
+import { askKind, isEntry } from '../lib/note-kind.js';
 import { msg } from '../lib/page-i18n.js';
 import { startPopup } from '../lib/popup-app.js';
 import { saveErrorText, saveText } from '../lib/save-panel.js';
 import { loadSyncSettings } from '../lib/settings.js';
 import { createLimitRow } from './limit-row.js';
-import { failure, imagesText, itemsProgressText, partialHint, partialText, pausedText, truncatedText } from './popup-text.js';
+import { failure, imagesText, partialFix, partialHint, partialText, pausedText, readingText, scopeText, truncatedText } from './popup-text.js';
 
 const Logger = createLogger('[Zhihu-MD Popup]');
 const RETRY_DELAY_MS = 500;
@@ -29,6 +32,8 @@ const PLAIN = new Set(['pin', 'hot']); // 没有章节可挑
 const WITH_IMAGES = new Set(['column', 'answer', 'question', 'pin', 'collection', 'column-list']);
 const WITH_COMMENTS = new Set(['column', 'answer', 'pin']);
 const LISTS = new Set(['collection', 'column-list']); // 能按篇拆分、只导新增、暂停
+const TOGETHER = new Set(['column', 'answer', 'question', 'pin']); // 能几篇一起问
+const FEEDS = new Set(['home', 'follow']); // 条数按设置里的来
 const COUNTED = new Set(['question', ...LISTS]);
 
 const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
@@ -47,6 +52,7 @@ async function askPage(tabId, message) {
 
 const limit = createLimitRow();
 let pausing = false;
+let scope = () => {};
 
 const settingToggle = (id, key, label, title, on, changed) => ({
   id, label, title, on, changed,
@@ -73,9 +79,10 @@ function outcome(res, app) {
   pausing = false;
   if (res?.success) {
     const images = imagesText(res.failedImages, res.keptImages);
-    if (res.partial) return { ok: true, tone: 'warn', title: partialText(res.partial), filename: res.filename, downloadId: res.downloadId, notes: [partialHint(res.partial), images].filter(Boolean) };
+    if (res.partial) return { ok: true, tone: 'warn', lost: true, title: partialText(res.partial), filename: res.filename, downloadId: res.downloadId, notes: [partialHint(res.partial), images].filter(Boolean), actions: [partialFix(res.partial).link].filter(Boolean) };
     return {
       ok: true, filename: res.filename, downloadId: res.downloadId, tone: res.failedImages || res.truncated ? 'warn' : 'good',
+      lost: Boolean(res.failedImages || res.truncated?.reason === 'timeout'), // 到了条数上限的，再存也还是这么多
       notes: [
         images,
         res.truncated && truncatedText(res.truncated),
@@ -109,7 +116,7 @@ async function main() {
       const { obsidianVault, obsidianFolder } = await loadSyncSettings({ obsidianVault: '', obsidianFolder: '' });
       return { vault: obsidianVault, folder: obsidianFolder };
     },
-    size: (markdown) => formatTokenCount(estimateMarkdownStats(markdown).estimatedTokens),
+    words: (markdown) => estimateMarkdownStats(markdown).words,
     images: {
       get: async () => (await loadSyncSettings({ downloadImages: null })).downloadImages,
       set: (on) => chrome.storage.sync.set({ downloadImages: on }),
@@ -124,6 +131,17 @@ async function main() {
         set: (on) => chrome.storage.sync.set({ frontMatterStyle: on ? 'obsidian' : 'standard' }),
       },
     ],
+    askKind: ({ type }) => askKind(type),
+    isEntry,
+    /** 首页、热榜和收藏夹是一长串，不和别的合在一起；同一问题下的两个回答标题一样，要带上作者 */
+    async sibling(tab) {
+      const { isZhihu, pageType } = checkUrlType(tab?.url);
+      if (!isZhihu || !TOGETHER.has(pageType)) return null;
+      const info = await chrome.tabs.sendMessage(tab.id, { action: 'getArticleInfo' }).catch(() => null); // 还没醒的标签页先用它自己的标题
+      const { title, author } = (info?.success && info.data) || {};
+      const { pathname } = new URL(tab.url);
+      return { key: pathname.replace(/\/+$/, ''), title: title || String(tab.title || '').replace(/^\(\d[^)]*\)\s*/, '').replace(/ - 知乎$/, ''), by: pageType === 'question' ? '' : author, what: msg(...LABELS[pageType]) };
+    },
     async detect(tab) {
       limit.close();
       const found = tab?.url && checkUrlType(tab.url);
@@ -134,6 +152,7 @@ async function main() {
         if (!res?.success) throw new ExportFailure(res);
         const { title, author, answerCount } = res.data;
         if (COUNTED.has(type)) limit.open(type, answerCount, (message) => askPage(tab.id, message)).catch(() => {});
+        if (FEEDS.has(type)) loadSyncSettings({ maxAnswerCount: 20 }).then((x) => scope(scopeText({ limit: itemLimit(x.maxAnswerCount) }))).catch(() => {});
         return { kind: 'note', type, title: title || msg('popNoTitle', '（无标题）'), facts: [[author, msg(...LABELS[type])]], images: WITH_IMAGES.has(type), plain: PLAIN.has(type) };
       } catch (error) {
         Logger.warn('getArticleInfo failed:', error);
@@ -141,10 +160,10 @@ async function main() {
         // 页面还在加载：不给刷新按钮，加载完自己重新认
         if (now.status === 'loading') return { kind: 'none', type, title: msg('popLoadingInfo', '页面还在加载，加载完即可导出'), wait: true };
         const { code, title, hint } = failure(error);
-        return { kind: 'none', type, title, text: hint, code, refresh: true };
+        return { kind: 'none', type, title, text: hint, ...(code === 'not_found' ? { actions: [{ id: 'home', label: msg('popMissingHome', '去知乎首页搜索'), href: 'https://www.zhihu.com/' }] } : { code, refresh: true }) }; // 删掉的页面，刷新也不会有
       }
     },
-    controls: () => limit.root,
+    controls: (app) => { limit.onChange(app.scope); scope = app.scope; return limit.root; },
     hasControls: ({ type }) => COUNTED.has(type),
     async save(target, options, app) {
       pausing = false;
@@ -155,10 +174,12 @@ async function main() {
     },
     async read(app) {
       try {
-        const res = await askPage(app.tab.id, { action: 'exportMarkdown', downloadImages: false, ...(limit.value ? { options: { maxAnswerCount: limit.value } } : {}) });
+        const res = await askToRead((message) => askPage(app.tab.id, message), { action: 'exportMarkdown', downloadImages: false, ...(!app.other && limit.value ? { options: { maxAnswerCount: limit.value } } : {}) }, app.signal);
         if (!res?.success) throw new ExportFailure(res);
-        return { ok: true, markdown: res.data.content || '', filename: res.data.filename };
+        const { content, filename, partial } = res.data;
+        return { ok: true, markdown: content || '', filename, notes: partial ? [partialText(partial), partialHint(partial)] : [], fix: partial && partialFix(partial) };
       } catch (error) {
+        if (isCanceled(error)) throw error;
         Logger.warn('exportMarkdown failed:', error);
         return { ok: false, ...failure(error, 'copy') };
       }
@@ -166,9 +187,9 @@ async function main() {
     fromJob: (job, app) => outcome(job.state === 'done' ? { ...job.result, success: true } : job.state === 'paused' ? { code: 'paused', ...job.result } : { ...job.error, error: job.error.message }, app),
     progress(progress, app) {
       if (progress.stage !== 'items') return null; // 取完条目后的存图、写文件不能暂停
-      if (progress.total) limit.value = progress.total; // 弹窗重开时显示这次选的条数，不是设置里的默认值
+      if (progress.limit || progress.total) limit.value = progress.limit || progress.total; // 弹窗重开时显示这次选的条数，不是设置里的默认值
       return {
-        label: itemsProgressText(progress),
+        label: readingText(progress),
         value: progress.total ? progress.done / progress.total : null,
         say: msg('popExporting', '正在导出…'),
         actions: LISTS.has(app.type) ? [{
@@ -180,6 +201,17 @@ async function main() {
           },
         }] : [],
       };
+    },
+    /** 复制和提问时没有导出记录可看，直接听页面脚本报的条数 */
+    steps(app, tell) {
+      const { id } = app.tab;
+      const hear = (message, sender) => {
+        if (message?.action !== 'exportProgress' || sender?.tab?.id !== id || !message.progress) return;
+        const label = readingText(message.progress);
+        tell({ label, short: label, say: msg('popExporting', '正在导出…'), value: message.progress.total ? message.progress.done / message.progress.total : null });
+      };
+      chrome.runtime.onMessage.addListener(hear);
+      return () => chrome.runtime.onMessage.removeListener(hear);
     },
     previewParams: () => (limit.value ? { limit: limit.value } : {}),
   });

@@ -4,6 +4,7 @@
  */
 
 import { capAnswerCount } from '../../../lib/answer-limit.js';
+import { stopIfCanceled } from '../../../lib/cancel.js';
 import {
   DEFAULT_FILENAME_TEMPLATE,
   buildFrontMatter,
@@ -165,7 +166,7 @@ export const QuestionExporter = {
     }
   },
 
-  async exportMultipleAnswers(downloadImages = false, overrides = {}, onProgress = () => {}) {
+  async exportMultipleAnswers(downloadImages = false, overrides = {}, onProgress = () => {}, signal = undefined) {
     const pageType = PageDetector.detectPageType();
     if (pageType !== 'question') {
       return ArticleExporter.exportMarkdown(downloadImages, overrides);
@@ -186,6 +187,12 @@ export const QuestionExporter = {
         ? Math.min(Math.max(targetCount * 3, 60), UNLIMITED_CAP)
         : targetCount;
 
+      // 有赞数门槛时要多看几倍才挑得够，只能说看过多少
+      const tell = (done) => !signal?.aborted && onProgress({
+        stage: 'items', done, answers: true, limit: targetCount, known: declared, min: minVoteCount,
+        total: declared && !minVoteCount ? Math.max(done, Math.min(declared, targetCount)) : 0,
+      });
+      tell(0);
       const [detailEl, feedState] = await Promise.all([
         this.expandQuestionDetail().then(async (detail) => {
           await this.expandVisibleAnswers();
@@ -195,11 +202,13 @@ export const QuestionExporter = {
           ? pageQuestionFeeds({
             questionId,
             targetCount: fetchTargetCount,
-            onPage: (done) => onProgress({ stage: 'items', done, total: declared ? Math.max(done, Math.min(declared, fetchTargetCount)) : 0 }),
+            signal,
+            onPage: tell,
           })
           : { rows: [], isEnd: true },
       ]);
 
+      stopIfCanceled(signal); // 用户取消了：没人等这份内容，不再往下取
       const turndownService = createTurndownService(downloadImages, imageDir);
       const domById = new Map();
       for (const item of document.querySelectorAll('.AnswerItem')) {
@@ -224,6 +233,7 @@ export const QuestionExporter = {
         const rows = feedState.rows;
         const batchSize = 8;
         for (let i = 0; i < rows.length && answers.length < targetCount; i += batchSize) {
+          stopIfCanceled(signal);
           const batch = rows.slice(i, i + batchSize);
           const sources = await Promise.all(batch.map(resolveFeedSource));
           let sliceStarted = performance.now();
@@ -263,7 +273,7 @@ export const QuestionExporter = {
       const truncated = Boolean(questionId) && !feedState.isEnd && answers.length > 0;
       // 发版 QA ZR-02：分页接口中途失败且没凑够条数 → 部分失败，正文末尾写明，UI 不显示成功
       const pagesMissing = truncated && feedState.failedPage > 0 && answers.length < targetCount
-        ? { exported: answers.length, total: declared > answers.length ? Math.min(declared, targetCount) : targetCount, failedPage: feedState.failedPage }
+        ? { exported: answers.length, total: declared > answers.length ? Math.min(declared, targetCount) : targetCount, failedPage: feedState.failedPage, reason: feedState.failedReason }
         : null;
 
       if (answers.length === 0) {

@@ -6,10 +6,13 @@
 import { createLogger } from '../lib/logger.js';
 import { recordRecent } from '../lib/recent-exports.js';
 import { createLedgerRecorder } from '../lib/sync-ledger.js';
+import { CANCEL_EXPORT } from '../lib/cancel.js';
+import { shareWithPages } from '../lib/unasked.js';
 import { createJobRunner } from '../lib/export-jobs.js';
 import { createMenus, handleMenuClick, openAndWait, showLinkFailure } from './context-menu.js';
-import { createBlobDownloader, downloadViaApi, waitForDownload } from '../lib/blob-download.js';
+import { createBlobDownloader, downloadViaApi, savedName, waitForDownload } from '../lib/blob-download.js';
 import { isExtensionPageSender, isTrustedHostSender } from '../lib/sender-guards.js';
+import { OPEN_AI_SITE, openAiSiteFor } from '../lib/ai-sites.js';
 import { downloadImages } from './image-download.js';
 import { createMcpBridge } from './mcp-bridge.js';
 import { createPageExporter } from './page-exporter.js';
@@ -46,7 +49,7 @@ const exporter = createPageExporter({
     const downloadId = await downloader.downloadBlob(blob, safeName, () => downloadViaApi(blob, safeName), { waitForSave: false });
     onStarted(downloadId);
     await waitForDownload(downloadId, { onWaiting });
-    return { downloadId, filename: safeName };
+    return { downloadId, filename: await savedName(downloadId, safeName) };
   },
   downloadImages,
   onFinished({ title, ok, result, syncCommit }) {
@@ -78,6 +81,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     exporter.exportPage({ tabId: tab?.id ?? message.tabId, url: tab?.url || message.url, title: message.title, target, options: message.options })
       .then(sendResponse);
     return true;
+  } else if (message.action === CANCEL_EXPORT) {
+    // 页面只能停自己的，弹窗按地址说停哪一页
+    const canceled = fromTrustedSender && exporter.cancel(fromExtensionPage ? { url: message.url } : { tab: sender.tab?.id });
+    sendResponse({ success: fromTrustedSender, canceled });
+    return false;
   } else if (message.action === 'exportProgress') {
     if (fromTrustedSender) exporter.reportProgress(sender?.tab?.id, message.progress);
     return false;
@@ -94,6 +102,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       return false;
     }
     exporter.saveNote(message.note, message.target).then(sendResponse);
+    return true;
+  } else if (message.action === OPEN_AI_SITE) {
+    if (!fromTrustedSender) {
+      sendResponse({ success: false, error: 'Untrusted sender' });
+      return false;
+    }
+    openAiSiteFor(message.site, sender.tab, message.files).then(sendResponse);
     return true;
   } else if (message.action === 'pauseExport') {
     if (!fromTrustedSender) {
@@ -171,6 +186,7 @@ chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   if (chrome.contextMenus) createMenus(chrome.contextMenus);
   if (reason === 'install') chrome.tabs.create({ url: chrome.runtime.getURL('welcome/welcome.html') });
 });
+shareWithPages();
 chrome.runtime.onStartup?.addListener(async () => {
   await prepareLanguage();
   if (chrome.contextMenus) createMenus(chrome.contextMenus); // 快捷键可能改过

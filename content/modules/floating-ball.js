@@ -10,19 +10,26 @@ import { QuestionExporter } from './exporters/question.js';
 import { PinExporter } from './exporters/pin.js';
 import { CollectionExporter } from './exporters/collection.js';
 import { PageDetector } from './detector.js';
+import { itemLimit } from '../../lib/answer-limit.js';
+import { CANCEL_EXPORT, canceledError, isCanceled, orStopped } from '../../lib/cancel.js';
 import { copyText, copyTextLater } from '../../lib/clipboard.js';
 import { selectionToMarkdown } from './selection-md.js';
 import { t, tn } from '../../lib/content-i18n.js';
-import { ballFailureText, ballImageText } from '../../lib/ball-text.js';
+import { ballFailureText, ballImageText, partialFix, partialHint, readingText, scopeText } from '../../lib/ball-text.js';
 import { uiLanguage } from '../../lib/locale.js';
+import { askKind, isEntry } from '../../lib/note-kind.js';
+import { createPageAsk } from '../../lib/page-ask.js';
 import { mountPageButton, pageText } from '../../lib/page-ui.js';
 import { isSavePending, saveText } from '../../lib/save-panel.js';
+import { loadSyncSettings } from '../../lib/settings.js';
 import { sentence } from '../../lib/ui-dom.js';
 
 export const BALL_HOST_ID = 'zhihu-md-ball-host';
 /** 要一页页往下取的页面：等得久，先说在加载内容 */
 const LONG_PAGES = ['question', 'home', 'follow', 'collection', 'column-list'];
 /** 没存成但不是故障：没有新内容、用户自己停的、还在等选位置 */
+/** 取到了多少，知道总数时是 0 到 1 */
+const share = ({ done, total }) => (total ? Math.min(1, done / total) : undefined);
 const CALM = ['no_new_items', 'paused', 'download_pending'];
 
 export const FloatingBall = {
@@ -42,6 +49,7 @@ export const FloatingBall = {
       lang,
       onSave: () => this.save(),
       onCopy: () => this.copyPage(),
+      ask: this.asker(),
       onHide: () => chrome.storage.sync.set({ showFloatingBall: false }),
       onShow: () => chrome.storage.sync.set({ showFloatingBall: true }),
       place: {
@@ -59,8 +67,11 @@ export const FloatingBall = {
     if (on) this.init(); else this.ui?.setHidden(true);
   },
 
-  working(title) {
-    this.mount().show({ tone: 'working', title });
+  working(title, cancel, progress, rest) {
+    this.mount().show({ tone: 'working', title, cancel, progress, rest });
+  },
+  canceled(what) {
+    this.mount().show({ tone: 'info', title: saveText(uiLanguage())(what) });
   },
   succeeded(title, text = '', more = '') {
     this.mount().show({ tone: 'good', title, text, more });
@@ -80,11 +91,17 @@ export const FloatingBall = {
     if (this.exporting) this.working(saveText(uiLanguage())('saving_progress'));
   },
 
+  /** 后台报来取到第几条；存图和等选位置时已经不是这句 */
+  showReading(progress) {
+    if (this.exporting && progress) this.working(readingText(progress), this.cancelExport, share(progress), progress.rest);
+  },
+  cancelExport() { chrome.runtime.sendMessage({ action: CANCEL_EXPORT }).catch(() => {}); },
+
   /** 点球、快捷键：后台回头向本页取内容再保存；设了笔记文件夹就存进去，否则下载 */
   async save() {
     if (this.mount().busy) return;
     const page = PageDetector.detectPageType();
-    this.working(t(page === 'hot' ? 'ballExportingHot' : LONG_PAGES.includes(page) ? 'ballLoadingContent' : 'ballExporting'));
+    this.working(t(page === 'hot' ? 'ballExportingHot' : LONG_PAGES.includes(page) ? 'ballLoadingContent' : 'ballExporting'), this.cancelExport);
     this.exporting = true;
     try {
       const res = await chrome.runtime.sendMessage({ action: 'exportPage' });
@@ -94,36 +111,75 @@ export const FloatingBall = {
       if (partial) {
         const { exported, total } = partial;
         const { title, hint } = sentence(t('ballPartial', exported, total, total - exported));
-        this.ui.show({ tone: 'warn', title, text: hint, more: [filename, images].filter(Boolean).join(' · '), stay: true });
+        this.ui.show({ tone: 'warn', title, text: `${hint}${t('ballReasonSep')}${partialHint(partial)}`, more: [filename, images].filter(Boolean).join(' · '), stay: true, actions: [{ label: t('partialAgain'), main: true, run: () => { this.save(); } }] });
       } else {
         this.succeeded(truncated ? tn('ballTruncated', truncated.exported) : t('ballExported'), filename, images);
       }
     } catch (error) {
-      this.failed(error, 'export', () => this.save());
+      if (error.reason === 'canceled') this.canceled('canceled');
+      else this.failed(error, 'export', () => this.save());
     } finally {
       this.exporting = false;
     }
   },
 
+  /** 本页的 Markdown，按页面类型取；取不到就抛出原因 */
+  async readPage(signal, onProgress = () => {}) {
+    const page = PageDetector.detectPageType();
+    let result;
+    if (page === 'question') result = await QuestionExporter.exportMultipleAnswers(false, {}, onProgress, signal);
+    else if (page === 'pin') result = await PinExporter.exportPin(false);
+    else if (page === 'collection' || page === 'column-list') result = await CollectionExporter.exportCollection(page, {}, onProgress);
+    else if (page === 'home' || page === 'follow') result = await FeedExporter.exportFeedItems(page, onProgress);
+    else if (page === 'hot') result = await HotExporter.exportHotList();
+    else result = await ArticleExporter.exportMarkdown(false);
+    if (!result?.success) throw Object.assign(new Error(result?.error || '复制失败'), { reason: result?.reason });
+    return result.data;
+  },
+
   /** 右键球、右键菜单：复制整页 */
   copyPage() {
     if (this.mount().busy) return undefined;
-    this.working(t('ballCopying'));
-    const pending = copyTextLater(async () => {
-      const page = PageDetector.detectPageType();
-      let result;
-      if (page === 'question') result = await QuestionExporter.exportMultipleAnswers();
-      else if (page === 'pin') result = await PinExporter.exportPin(false);
-      else if (page === 'collection' || page === 'column-list') result = await CollectionExporter.exportCollection(page);
-      else if (page === 'home' || page === 'follow') result = await FeedExporter.exportFeedItems(page);
-      else if (page === 'hot') result = await HotExporter.exportHotList();
-      else result = await ArticleExporter.exportMarkdown(false);
-      if (!result?.success) throw Object.assign(new Error(result?.error || '复制失败'), { reason: result?.reason });
-      return result.data.content;
-    });
+    const stop = new AbortController();
+    const cancel = () => stop.abort(canceledError());
+    this.working(t('ballCopying'), cancel);
+    const step = (progress) => { if (!stop.signal.aborted) this.working(readingText(progress), cancel, share(progress)); };
+    const pending = copyTextLater(async () => (await orStopped(this.readPage(stop.signal, step), stop.signal)).content);
     return pending.then(() => this.succeeded(t('ballCopied')), (error) => {
+      if (isCanceled(error)) { this.canceled('canceledCopy'); return; }
       console.error('[Zhihu-MD] copy failed', error);
       this.failed(error, 'copy', () => this.copyPage());
+    });
+  },
+
+  /** 一页很长时，问的是其中多少条；单篇的不用说 */
+  async scope() {
+    const page = PageDetector.detectPageType();
+    if (!LONG_PAGES.includes(page)) return '';
+    const { maxAnswerCount, minVoteCount } = await loadSyncSettings({ maxAnswerCount: 20, minVoteCount: 0 });
+    const answers = page === 'question';
+    const limit = itemLimit(maxAnswerCount);
+    const total = answers ? QuestionExporter.getPageDeclaredAnswerCount() : 0;
+    const text = scopeText({ limit, answers, total, min: answers ? Number(minVoteCount) || 0 : 0 });
+    return total > limit ? t('scopeOf', text, total) : text;
+  },
+
+  /** 球旁边的「问 AI」：问题和正文一起复制，再打开选好的 AI 网站 */
+  asker() {
+    return createPageAsk({
+      kind: () => askKind(PageDetector.detectPageType()),
+      isEntry,
+      busy: () => this.ui.busy,
+      scope: () => this.scope(),
+      read: async ({ signal, tell }) => {
+        const { content, partial } = await this.readPage(signal, (progress) => tell(readingText(progress), share(progress)));
+        return { markdown: content, lacking: partial ? [`${t('ballPartial', partial.exported, partial.total, partial.total - partial.exported)}${t('ballReasonSep')}${partialHint(partial)}`] : [], fix: partial && partialFix(partial) };
+      },
+      show: (state) => this.mount().show(state),
+      fail: (error, again) => {
+        console.error('[Zhihu-MD] ask failed', error);
+        this.failed(error, 'copy', () => { again(); });
+      },
     });
   },
 

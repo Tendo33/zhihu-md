@@ -27,12 +27,12 @@ export function createCollectionJob({ tabs, store, localArea, sleep = (ms) => ne
 
   /**
    * @param {{ tabId: number, url: string }} page
-   * @param {{ limit: number, incremental: boolean, imageDir: string, opts: object, restart?: boolean, finish?: boolean }} options
+   * @param {{ limit: number, incremental: boolean, imageDir: string, opts: object, restart?: boolean, finish?: boolean, signal?: AbortSignal }} options
    *   finish：不再往下取，把已取到的存下来；restart：丢掉上次的进度
-   * @param {(progress: { stage: 'items', done: number, total: number }) => void} progress
+   * @param {(progress: { stage: 'items', done: number, total: number, limit?: number, known?: number }) => void} progress
    * @returns {Promise<{ data: object } | { paused: true, reason: string, done: number, total: number, limit: number } | { reason: string }>}
    */
-  async function collect({ tabId, url }, { limit, incremental, imageDir, opts, restart = false, finish = false }, progress) {
+  async function collect({ tabId, url }, { limit, incremental, imageDir, opts, restart = false, finish = false, signal }, progress) {
     const key = pageKey(url);
     pauseAsked.delete(key);
     let run = restart ? null : await store.get(key).catch(() => null);
@@ -51,12 +51,12 @@ export function createCollectionJob({ tabs, store, localArea, sleep = (ms) => ne
       for (; i < run.items.length && i < limit + unread; i += 1) if (run.items[i].unread && unread < MAX_UNREAD) unread += 1;
       return limit + unread;
     };
-    const report = () => progress({ stage: 'items', done: Math.min(run.items.length, limit), total: incremental ? 0 : count() });
+    const report = () => progress({ stage: 'items', done: Math.min(run.items.length, limit), total: incremental ? 0 : count(), ...(incremental ? {} : { limit, known: run.total }) });
     const stopped = (reason) => ({ paused: true, reason, done: run.items.length, total: run.total, limit });
     report();
 
     while (!finish && !run.end && run.items.length < cutoff() && run.pages < MAX_PAGES) {
-      if (pauseAsked.delete(key)) return stopped('user');
+      if (pauseAsked.delete(key) || signal?.aborted) return stopped('user');
       if (run.pages) await sleep(PAGE_GAP_MS);
       const page = await askPage(tabId, { url: run.next, imageDir });
       if (!page.success) {

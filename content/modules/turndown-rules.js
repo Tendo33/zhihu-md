@@ -94,12 +94,7 @@ export function createTurndownService(downloadImages = false, imageDir = DEFAULT
     },
     replacement: function(content, node) {
       // $ 紧挨空白时 Obsidian 不当成公式；内容全是空白就不输出 $$
-      const tex = trimTex(node.getAttribute('data-tex') || '') || trimTex(content);
-      if (!tex) return '';
-      if (isDisplayMath(node)) {
-        return `\n\n$$${tex}$$\n\n`;
-      }
-      return `$${tex}$`;
+      return formulaMarkdown(node, trimTex(node.getAttribute('data-tex') || '') || trimTex(content), node.getAttribute('data-eeimg') === '2');
     }
   });
 
@@ -139,14 +134,7 @@ export function createTurndownService(downloadImages = false, imageDir = DEFAULT
   // 接口返回的正文里公式是图片，页面渲染后才换成 .ztext-math：还原成 LaTeX（后加的规则先匹配）
   turndownService.addRule('zhihuEquationImage', {
     filter: (node) => node.nodeName === 'IMG' && Boolean(equationTex(node)),
-    replacement: (content, node) => {
-      const source = equationTex(node);
-      const marked = /(?<!\\)(?:\\\\)+$/.test(source); // 知乎编辑器用末尾的两个反斜杠标记「独占一行」；奇数个的最后一个是控制空格
-      const tex = trimTex(marked ? source.slice(0, -2) : source);
-      if (!tex) return '';
-      const display = node.getAttribute('eeimg') === '2' || marked || isDisplayMath(node);
-      return display ? `\n\n$$${tex}$$\n\n` : `$${tex}$`;
-    }
+    replacement: (content, node) => formulaMarkdown(node, equationTex(node), node.getAttribute('eeimg') === '2')
   });
 
   // Rule: Code blocks with language detection
@@ -448,6 +436,22 @@ function emphasize(marker, content, node) {
 function equationTex(node) {
   const query = (node.getAttribute('src') || '').split('zhihu.com/equation?')[1];
   return query ? (new URLSearchParams(query).get('tex') || '').trim() : '';
+}
+
+/**
+ * 知乎编辑器用末尾的两个反斜杠标记「独占一行」，页面也按独立公式显示；奇数个的最后一个是控制空格。
+ * 表格和标题里放不下独立公式，这个标记只去掉，仍写成行内。
+ */
+function formulaMarkdown(node, source, asDisplay = false) {
+  const marked = /(?<!\\)(?:\\\\)+$/.test(source);
+  const tex = trimTex(marked ? source.slice(0, -2) : source);
+  if (!tex) return '';
+  const roomy = !node.closest('td, th, h1, h2, h3, h4, h5, h6');
+  if (isDisplayMath(node) || (roomy && (asDisplay || marked))) return `\n\n$$${tex}$$\n\n`;
+  // 紧挨着的两个行内公式要隔开：$a$$b$ 中间的 $$ 会被当成独立公式的开头
+  const next = node.nextSibling;
+  const touching = next?.nodeType === 1 && (next.hasAttribute('data-tex') || (next.nodeName === 'IMG' && Boolean(equationTex(next))));
+  return `$${tex}$${touching ? ' ' : ''}`;
 }
 
 function isDisplayMath(node) {

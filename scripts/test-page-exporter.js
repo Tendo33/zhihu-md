@@ -71,6 +71,20 @@ for (const [target, extra, code] of [
   assert.equal(local.exportJobs[URL1].state, 'failed');
 }
 
+// 取消：马上结束，页面也跟着停；晚到的内容不保存、不记账、不记成失败
+{
+  let arrive;
+  const { exporter, log, local } = setup({ page: new Promise((resolve) => { arrive = () => resolve(split); }) });
+  const going = exporter.exportPage({ tabId: 1, url: URL1, target: 'download' });
+  while (!log.asked.length) await new Promise((resolve) => { setTimeout(resolve, 0); });
+  assert.deepEqual([exporter.cancel({ tab: 2 }), exporter.cancel({ url: URL1 })], [false, true]);
+  assert.equal((await going).code, 'canceled');
+  arrive();
+  await new Promise((resolve) => { setTimeout(resolve, 10); });
+  assert.deepEqual([log.blobs, log.finished, local.exportJobs[URL1].error.code], [[], [], 'canceled']);
+  assert.deepEqual([log.asked[1].action, log.asked[1].read], ['stopReading', log.asked[0].read]);
+}
+
 // 没有新增不是失败，不留下失败记录
 {
   const { exporter, log } = setup({ page: { success: false, reason: 'no_new_items', error: 'x' } });
@@ -91,7 +105,7 @@ for (const [target, extra, code] of [
   const url = 'https://www.zhihu.com/collection/1';
   const { exporter, log, local } = setup({ collection, stored: { splitCollectionExport: true } });
   const res = await exporter.readNote({ tabId: 1, url, options: { limit: 45 } });
-  assert.deepEqual([res.success, res.data.partial, res.data.images.length], [true, { exported: 20, total: 45 }, 1]);
+  assert.deepEqual([res.success, res.data.partial, res.data.images.length], [true, { exported: 20, total: 45, reason: 'network' }, 1]);
   assert.deepEqual(asked.map((o) => [o.limit, o.restart, Boolean(o.finish), o.opts.splitCollectionExport]), [[45, true, false, false], [45, false, true, false]]);
   assert.deepEqual([cleared, log.finished, log.blobs], [[url], [], []]);
 
@@ -119,7 +133,7 @@ for (const [target, extra, code] of [
     },
   });
   assert.equal((await exporter.exportPage({ tabId: 1, url: URL1, target: 'download' })).code, 'download_pending');
-  assert.deepEqual([states, log.asked.at(-1), log.finished], [[{ stage: 'saving' }], { action: 'exportSaving' }, []]);
+  assert.deepEqual([states, log.asked.at(-1), log.finished], [[{ stage: 'saving' }], { action: 'exportSaving', progress: { stage: 'saving' } }, []]);
 }
 // 下载一建立就交给账本等结果，不等保存窗口关掉
 {

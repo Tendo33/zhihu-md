@@ -168,6 +168,10 @@
     "message": "Sign in to Zhihu to see this content, then export again",
     "description": "Floating ball failure reason: sign-in required."
   },
+  "failNotFound": {
+    "message": "Zhihu has no such page: it may have been deleted, or the address is wrong",
+    "description": "Floating ball failure reason: the page does not exist or was deleted."
+  },
   "failNeedsRefresh": {
     "message": "This page was open before the extension was installed or updated. Refresh it once to export.",
     "description": "Reason shown when the page has no content script because it was opened before the extension was installed or updated."

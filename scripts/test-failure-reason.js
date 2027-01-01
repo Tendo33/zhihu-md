@@ -17,6 +17,7 @@ const cases = [
   ['登录页 URL', doc('<div></div>'), 'https://www.zhihu.com/signin?next=%2Fhot', 'login_required'],
   ['骨架页未加载完', doc('<div id="root"><div class="Skeleton"></div></div>'), 'https://www.zhihu.com/question/1/answer/2', 'not_loaded'],
   ['正文提到安全验证/登录（不是错误页）', doc('<div class="Post-RichText"><p>系统检测到您的网络异常时会弹出安全验证；登录后查看更多。</p></div>'), 'https://zhuanlan.zhihu.com/p/1', 'not_loaded'],
+  ['删掉或写错的网址', doc('<div id="root"></div>', '你似乎来到了没有知识存在的荒原 - 知乎'), 'https://zhuanlan.zhihu.com/p/1', 'not_found'],
   ['空白页', doc(''), '', 'not_loaded'],
   ['40362 限流 JSON（Chrome 用 <pre> 显示）', doc('<pre>{"error":{"code":40362,"message":"您当前请求存在异常，暂时限制本次访问。如有疑问，您可以通过手机摇一摇或登录后私信知乎小管家反馈。8131ad5f"}}</pre>'), 'https://zhuanlan.zhihu.com/p/19763358', 'security_check'],
   ['40362 限流 JSON（裸文本，无正文容器）', doc('{"error":{"code":40362,"message":"x"}}'), 'https://www.zhihu.com/question/19550225', 'security_check'],

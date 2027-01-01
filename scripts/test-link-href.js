@@ -24,6 +24,9 @@ assert.equal(normalizeZhihuHref(QA), 'https://example.com/a_%28b%29%20c?q=1&r=%3
 assert.equal(normalizeZhihuHref(redirect('https://example.com/x y')), 'https://example.com/x%20y');
 assert.equal(normalizeZhihuHref(redirect('http://example.com/?q=<b>"')), 'http://example.com/?q=%3Cb%3E%22');
 assert.equal(normalizeZhihuHref(redirect('https://example.com/?a=1&b=[2]')), 'https://example.com/?a=1&b=[2]');
+// 知乎写进网址里的斜体标签（取自真实页面）：去掉后才打得开
+assert.equal(normalizeZhihuHref(redirect('https://doc<i>s.py</i>torch.org/docs/clip_grad_norm_.html')), 'https://docs.pytorch.org/docs/clip_grad_norm_.html');
+assert.equal(normalizeZhihuHref(redirect('https://<i>docs</i>.pytorch.org/x?q=<i>a</i>')), 'https://docs.pytorch.org/x?q=%3Ci%3Ea%3C/i%3E');
 // 非 http(s) 跳转目标：退回原跳转地址（本身是 https）
 for (const bad of ['javascript:alert(1)', 'data:text/html,<b>x</b>', 'file:///etc/passwd', 'not a url']) {
   const r = redirect(bad);

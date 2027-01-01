@@ -56,6 +56,11 @@ li:is(:hover, :focus-within) .only { opacity: 1; }
   li { grid-auto-flow: column; }
   li .only { align-self: stretch; color: var(--ink-2); font-weight: 400; opacity: 1; }
 }
+/* many short statements behind one row */
+.group .go { display: flex; align-items: center; gap: 6px; }
+.group svg { flex: none; color: var(--ink-2); transition: rotate var(--move) var(--ease); }
+.group [aria-expanded="true"] svg { rotate: 90deg; }
+.group:is(:hover, :focus-within) small { visibility: visible !important; } /* no “Only” to make room for */
 li.is-off .go:not([aria-current]) { color: var(--ink-2); font-weight: 400; }
 
 article { min-width: 0; padding: 52px 0 40vh; font: 18px/1.7 var(--serif); overflow-wrap: anywhere; }

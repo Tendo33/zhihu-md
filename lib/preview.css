@@ -104,6 +104,7 @@ article th { border-bottom-color: var(--control-line); font-weight: 600; }
   header { padding: 12px 20px; }
   header .acts { position: fixed; inset: auto 0 0; z-index: 2; padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--paper); }
   header .acts .btn { flex: 1 1 0; min-width: 0; min-height: 44px; padding-inline: 8px; }
+  header .acts #copy.btn-main { flex-grow: 2; }
   .columns { display: block; padding: 0 20px 80px; }
   .aside { position: static; max-height: none; padding: 24px 0 0; }
   .ask { margin-bottom: 8px; padding-bottom: 20px; }

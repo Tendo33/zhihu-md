@@ -46,6 +46,16 @@ li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items
 .go:hover { color: var(--brand-ink); }
 .go[aria-current] { color: var(--brand-ink); font-weight: 600; }
 li small { color: var(--ink-2); font-size: var(--t-s); font-variant-numeric: tabular-nums; }
+li .only { justify-content: flex-end; opacity: 0; text-align: right; }
+@media (hover: hover) {
+  li :is(small, .only) { grid-area: 1 / 3; justify-self: end; } /* where the length stood */
+  li:is(:hover, :focus-within) small { visibility: hidden; } /* not opacity: it would lie over the button and take its clicks */
+}
+li:is(:hover, :focus-within) .only { opacity: 1; }
+@media (hover: none) {
+  li { grid-auto-flow: column; }
+  li .only { align-self: stretch; color: var(--ink-2); font-weight: 400; opacity: 1; }
+}
 li.is-off .go:not([aria-current]) { color: var(--ink-2); font-weight: 400; }
 
 article { min-width: 0; padding: 52px 0 40vh; font: 18px/1.7 var(--serif); overflow-wrap: anywhere; }

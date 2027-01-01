@@ -2,7 +2,7 @@
 import { itemLimit } from '../lib/answer-limit.js';
 import { askToRead, isCanceled } from '../lib/cancel.js';
 import { createLogger } from '../lib/logger.js';
-import { applyThemePreference, estimateMarkdownStats, formatTokenCount } from '../lib/export-options.js';
+import { applyThemePreference, estimateMarkdownStats } from '../lib/export-options.js';
 import { ExportFailure } from '../lib/failure-text.js';
 import { uiLanguage } from '../lib/locale.js';
 import { checkUrlType } from '../lib/page-detector.js';
@@ -116,7 +116,7 @@ async function main() {
       const { obsidianVault, obsidianFolder } = await loadSyncSettings({ obsidianVault: '', obsidianFolder: '' });
       return { vault: obsidianVault, folder: obsidianFolder };
     },
-    size: (markdown) => formatTokenCount(estimateMarkdownStats(markdown).estimatedTokens),
+    words: (markdown) => estimateMarkdownStats(markdown).words,
     images: {
       get: async () => (await loadSyncSettings({ downloadImages: null })).downloadImages,
       set: (on) => chrome.storage.sync.set({ downloadImages: on }),

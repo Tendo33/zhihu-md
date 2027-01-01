@@ -177,7 +177,7 @@
     "description": "Floating ball failure reason: page not fully loaded."
   },
   "failClipboard": {
-    "message": "无法写入剪贴板：请保持弹窗打开后重试，或改用「导出 Markdown」",
+    "message": "无法写入剪贴板：别关这个小窗，再试一次，或改用「导出 Markdown」",
     "description": "Floating ball failure reason: clipboard write failed (same text as the popup)."
   },
   "failExportUnknown": {
@@ -191,7 +191,7 @@
   "optFloatingBallLabel": { "message": "悬浮球", "description": "Settings page: label of the floating button switch." },
   "optFloatingBallDesc": { "message": "在能导出的知乎页面上显示：点一下导出，右键复制，按住可以拖动。", "description": "Settings page: help text under the floating button switch." },
   "optMaxCountLabel": { "message": "最多导出条数", "description": "Settings page: label of the maximum export count field." },
-  "optMaxCountDesc": { "message": "弹窗里可以临时改。填 0 表示尽量全部导出，最多 1000 条；没导完时文件里会写明。", "description": "Settings page: help text under the maximum export count field. 0 means as many as possible, capped at 1000." },
+  "optMaxCountDesc": { "message": "点扩展图标后可以临时改。填 0 表示尽量全部导出，最多 1000 条；没导完时文件里会写明。", "description": "Settings page: help text under the maximum export count field. 0 means as many as possible, capped at 1000." },
   "optUnitItems": { "message": "条", "description": "Settings page: unit shown after the maximum export count number." },
   "optImageDirLabel": { "message": "图片文件夹", "description": "Settings page: label of the image folder name field." },
   "optImageDirDesc": { "message": "图片放在笔记旁边的这个文件夹里，默认是 images。", "description": "Settings page: help text under the image folder name field." },
@@ -227,12 +227,12 @@
   "popLabelHot": { "message": "热榜", "description": "Popup: page type label for the Hot list." },
   "popHintSecurity": { "message": "在知乎页面完成验证后点「重试」", "description": "Popup: next step after Zhihu asks for verification. The quoted word is the Retry button." },
   "popExporting": { "message": "正在导出…", "description": "Popup: label of the export button and progress text while exporting." },
-  "pvNoSplit": { "message": "预览里会存成一篇。要按篇拆分，请从弹窗导出。", "description": "Preview page: shown when “split by item” is on, because the preview always saves a single file." },
+  "pvNoSplit": { "message": "预览里会存成一篇。要按篇拆分，请点扩展图标导出。", "description": "Preview page: shown when “split by item” is on, because the preview always saves a single file." },
   "popPartialText": { "message": "已导出 $ARG1$/$ARG2$ 条，$ARG3$ 条未能加载", "description": "Popup: partial export summary. $1 = exported, $2 = total, $3 = not loaded.", "placeholders": { "arg1": { "content": "$1" }, "arg2": { "content": "$2" }, "arg3": { "content": "$3" } } },
   "partialNetwork": { "message": "中途连不上知乎。检查网络，恢复后再导出一次", "description": "Partial export: why some items are missing and what to do next." },
   "partialSecurity": { "message": "知乎限制了访问。在知乎页面完成验证，或等几分钟，再导出一次", "description": "Partial export: why some items are missing and what to do next." },
   "partialSignIn": { "message": "去登录", "description": "Partial export: Shown when the rest of the page needs a Zhihu account: opens the sign-in page." },
-  "partialAgain": { "message": "重新取一遍", "description": "Partial export: Reads the page once more to get the missing items." },
+  "partialAgain": { "message": "重新取内容，另存一份", "description": "Partial export: Reads the page once more to get the missing items." },
   "partialLogin": { "message": "后面的内容要登录知乎才能看。登录后再导出一次", "description": "Partial export: why some items are missing and what to do next." },
   "partialUnavailable": { "message": "知乎中途出错，没有返回后面的内容。稍后再导出一次", "description": "Partial export: why some items are missing and what to do next." },
   "partialItems": { "message": "没取全的条目在文件里有标注。稍后再导出一次", "description": "Partial export: why some items are missing and what to do next." },

@@ -232,7 +232,7 @@
   "partialNetwork": { "message": "The connection to Zhihu dropped partway. Check your network, then export again to get the rest", "description": "Partial export: why some items are missing and what to do next." },
   "partialSecurity": { "message": "Zhihu is limiting requests. Complete the check on the Zhihu page or wait a few minutes, then export again to get the rest", "description": "Partial export: why some items are missing and what to do next." },
   "partialSignIn": { "message": "Sign in to Zhihu", "description": "Partial export: Shown when the rest of the page needs a Zhihu account: opens the sign-in page." },
-  "partialAgain": { "message": "Read it again", "description": "Partial export: Reads the page once more to get the missing items." },
+  "partialAgain": { "message": "Try again for the rest (new file)", "description": "Partial export: Reads the page once more to get the missing items." },
   "partialLogin": { "message": "Zhihu only shows the rest when you are signed in. Sign in, then export again to get everything", "description": "Partial export: why some items are missing and what to do next." },
   "partialUnavailable": { "message": "Zhihu returned an error partway. Export again later to get the rest", "description": "Partial export: why some items are missing and what to do next." },
   "partialItems": { "message": "Incomplete items are marked in the file. Export again later to get them in full", "description": "Partial export: why some items are missing and what to do next." },

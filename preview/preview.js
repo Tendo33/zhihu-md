@@ -1,5 +1,5 @@
 // 先看再存：弹窗里点「先看内容，挑章节」打开；内容由后台读取，和「导出 Markdown」走同一条路
-import { applyThemePreference, estimateMarkdownStats, formatTokenCount } from '../lib/export-options.js';
+import { applyThemePreference, estimateMarkdownStats } from '../lib/export-options.js';
 import { ballFailureText, partialFix, partialHint } from '../lib/ball-text.js';
 import { PARTIAL_KEY } from '../lib/partial-export.js';
 import { applyImageResults } from '../lib/image-pack.js';
@@ -30,8 +30,7 @@ async function main() {
     icon: '../icons/icon128.png',
     kind: 'post',
     render: createNoteRenderer(),
-    countTokens: (text) => estimateMarkdownStats(text).estimatedTokens,
-    formatTokens: formatTokenCount,
+    countWords: (text) => estimateMarkdownStats(text).words,
     isEntry,
     recount,
     async load(progress) {

@@ -121,7 +121,7 @@ try {
   assert.match(await status(), /要登录知乎才能看.*只读到 1\/9 条|when you are signed in.*Only 1 of 9/);
 
   assert.equal(await preview.locator('#fix-link, #login').getAttribute('href'), 'https://www.zhihu.com/signin'); // 只看链接，不真的访问
-  await preview.click('#read-again'); // 还没登录：重新取一遍，照样说清缺多少
+  await preview.click('#read-again'); // 还没登录：重新取内容，再复制，照样说清缺多少
   await preview.waitForSelector('#status.is-warn #read-again', { timeout: 20000 });
 
   await preview.setViewportSize({ width: 390, height: 844 });

@@ -81,7 +81,7 @@ await test('部分导出：提醒语气，不说已保存；写清多少条、�
   assert.match(text, /已导出 43\/100 条，57 条未能加载/);
   assert.match(text, /知乎限制了访问。在知乎页面完成验证，或等几分钟，再导出一次/);
   assert.match(text, /1 张图片未能下载，2 张不支持保存，均已保留在线链接/);
-  assert.equal(ui.text('again'), '重新取一遍，另存一份');
+  assert.equal(ui.text('again'), '重新取内容，另存一份');
   assert.ok(usable(ui, 'open'));
 });
 
@@ -155,7 +155,7 @@ await test('复制：写进剪贴板，按钮上告诉多少 token', async () =>
   const ui = await open();
   await ui.click('copy');
   assert.deepEqual(ui.written, ['# 正文']);
-  assert.match(ui.text('copy'), /已复制.*token/);
+  assert.match(ui.text('copy'), /已复制 · 约 [\d.]+ (万)?字/);
 });
 
 await test('剪贴板被拒：再点只重写剪贴板，不重新取正文', async () => {
@@ -366,7 +366,7 @@ await test('复制和提问时写明取到了几条；别的标签页报的不�
   await ui.click(ui.document.querySelector('[data-ask]'));
   assert.doesNotMatch(ui.document.querySelector('.ask-hint').textContent, /12/);
   tell(20);
-  assert.equal(ui.document.querySelector('.ask-hint').textContent, '已取到 20/30 条。关掉弹窗会停下，问题会留着');
+  assert.equal(ui.document.querySelector('.ask-hint').textContent, '已取到 20/30 条。关掉这个小窗会停下，问题会留着');
   done();
 });
 

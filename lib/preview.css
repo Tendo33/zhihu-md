@@ -86,6 +86,20 @@ article hr { height: 1px; margin: 32px 0; border: 0; background: var(--line); }
 article section:has(+ section.is-off) > hr:last-child { visibility: hidden; margin: 16px 0 0; } /* the line of what is left out follows */
 article math[display="block"] { max-width: 100%; margin: 18px 0; overflow: auto hidden; }
 .wide { margin: 0 0 18px; overflow-x: auto; }
+:root { --margin: max(0px, (100vw - 1120px) / 2 - 24px); } /* empty beside the text */
+.wide.wider { margin-right: calc(-1 * var(--margin)); }
+article section:has(.wider):not(.is-off) { margin-right: calc(-1 * var(--margin)); padding-right: var(--margin); } /* a section clips what leaves it */
+article .wide.tight table { font-size: 13px; }
+article .wide.tight :is(td, th) { padding: 6px 12px 6px 0; }
+.wide.slides { --before: 0px; --after: 0px; padding-bottom: 6px; mask-image: linear-gradient(to right, transparent, #000 var(--before), #000 calc(100% - var(--after)), transparent); }
+.wide.more-after { --after: 56px; }
+.wide.more-before:not(:has(.pinned)) { --before: 56px; }
+.wide.slides { border-block: 2px solid transparent; }
+.wide.slides:focus-visible { outline: 0; border-color: var(--brand-ink); } /* the names that stay would cover a ring */
+.wide.slides::-webkit-scrollbar { height: 6px; } /* styled, so that macOS does not hide it */
+.wide.slides::-webkit-scrollbar-thumb { border-radius: 3px; background: var(--control-line); }
+.wide .pinned { position: sticky; left: 0; z-index: 1; background: var(--paper); }
+.wide.more-before .pinned::after { content: ''; position: absolute; inset: 0 -20px 0 auto; width: 20px; background: linear-gradient(to right, var(--paper), transparent); }
 article table { border-collapse: collapse; font: 14.5px/1.55 var(--font); overflow-wrap: normal; }
 article tr { border-bottom: 1px solid var(--line); }
 article tr.head { border-bottom-color: var(--control-line); }
@@ -135,6 +149,7 @@ article .short { white-space: nowrap; }
   article:lang(zh) h1 { font-size: 25px; }
 }
 @media print {
+  .wide.slides { mask-image: none; }
   header, .aside { display: none; }
   .columns { display: block; }
 }

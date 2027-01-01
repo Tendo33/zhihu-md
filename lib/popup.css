@@ -88,6 +88,7 @@ body { min-height: 0; }
 .outcome .steps { margin: 4px 0 5px; }
 .steps ol { display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 3px 0 0; padding: 0; counter-reset: step; list-style: none; font-weight: 500; }
 .steps li { display: flex; gap: 4px; counter-increment: step; }
+.steps small { overflow: hidden; max-width: 150px; color: var(--ink-2); font-size: var(--t-s); font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
 .steps li::before { content: counter(step) "."; font-variant-numeric: tabular-nums; }
 .outcome .row { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 5px; }
 .outcome .row .btn { margin: 4px 0; background: var(--ink); color: var(--paper); }
@@ -240,7 +241,7 @@ body { min-height: 0; }
 .is-slim:has(:is(#outcome, #problem):not([hidden])) #notice :is(p, .row) { display: none; }
 /* the names on one line: hovering tells the rest; the address bar says which site this is */
 .is-cut .masthead { display: none; }
-.is-cut .steps p { display: none; }
+.is-nameless .steps small, .is-bare .steps p { display: none; }
 .is-cut .note h2 { -webkit-line-clamp: 1; text-wrap: wrap; }
 .is-cut #outcome .file { -webkit-line-clamp: 1; }
 

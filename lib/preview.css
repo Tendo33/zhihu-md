@@ -98,6 +98,10 @@ article sup { font-size: 0.72em; line-height: 0; }
 article .entry { margin: 0 0 8px; padding-left: 3em; font: 14.5px/1.55 var(--font); text-indent: -3em; }
 article:lang(zh) .entry { font-size: 14px; line-height: 1.65; }
 article .entry .no { display: inline-block; min-width: 3em; color: var(--ink-2); font-size: 1em; font-variant-numeric: tabular-nums; line-height: inherit; text-indent: 0; vertical-align: baseline; }
+article .cite[role] { color: var(--brand-ink); text-decoration: none; cursor: pointer; border-radius: 3px; }
+article .cite[role]:is(:hover, [aria-expanded="true"]) { background: var(--brand-soft); }
+.cited { position: absolute; inset: auto; box-sizing: border-box; width: min(460px, 100vw - 24px); max-height: min(320px, 50vh); margin: 0; padding: 14px 18px; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: var(--r); outline: none; background: var(--paper); box-shadow: 0 12px 32px rgb(0 0 0 / 0.16); color: var(--ink); text-align: left; }
+.cited .entry:last-child { margin-bottom: 0; }
 article blockquote { margin: 0 0 16px; padding-left: 18px; border-left: 2px solid var(--control-line); color: var(--ink-2); }
 article pre { margin: 0 0 16px; padding: 16px 18px; overflow: auto; border-radius: var(--r); background: var(--fill); font: 13.5px/1.65 var(--mono); }
 article :not(pre) > code { padding: 1px 5px; border-radius: 4px; background: var(--fill); font: 0.84em var(--mono); }

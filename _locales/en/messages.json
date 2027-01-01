@@ -168,8 +168,12 @@
     "message": "Sign in to Zhihu to see this content, then export again",
     "description": "Floating ball failure reason: sign-in required."
   },
+  "popMissingHome": {
+    "message": "Search on Zhihu’s home page",
+    "description": "Popup button on a page Zhihu does not have: opens the home page, where the search box is."
+  },
   "failNotFound": {
-    "message": "Zhihu has no such page: it may have been deleted, or the address is wrong",
+    "message": "Zhihu has no such page. It may have been deleted, or the address is wrong",
     "description": "Floating ball failure reason: the page does not exist or was deleted."
   },
   "failNeedsRefresh": {

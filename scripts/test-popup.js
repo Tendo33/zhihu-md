@@ -313,6 +313,14 @@ await test('安全验证：说在知乎页面完成验证后重试', async () =>
   assert.match(ui.text('problem'), /完成验证后点「重试」/);
 });
 
+await test('知乎上没有这个页面：去首页搜索，不给刷新', async () => {
+  const ui = await open({ info: () => ({ success: false, code: 'not_found', error: '知乎上没有这个页面：可能已被删除，或网址不对' }) });
+  assert.match(ui.text('note'), /知乎上没有这个页面/);
+  assert.equal(ui.$('home').getAttribute('href'), 'https://www.zhihu.com/');
+  assert.ok(!ui.$('refresh'));
+  assert.ok(ui.$('shortcut').hidden);
+});
+
 await test('安装前就开着的页面：给刷新按钮，加载完自动恢复', async () => {
   let stale = true;
   const ui = await open({ info: () => { if (stale) throw new Error('Receiving end does not exist'); return page(); } });

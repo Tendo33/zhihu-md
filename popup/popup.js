@@ -160,7 +160,7 @@ async function main() {
         // 页面还在加载：不给刷新按钮，加载完自己重新认
         if (now.status === 'loading') return { kind: 'none', type, title: msg('popLoadingInfo', '页面还在加载，加载完即可导出'), wait: true };
         const { code, title, hint } = failure(error);
-        return { kind: 'none', type, title, text: hint, ...(code === 'not_found' ? {} : { code, refresh: true }) }; // 删掉的页面，刷新也不会有
+        return { kind: 'none', type, title, text: hint, ...(code === 'not_found' ? { actions: [{ id: 'home', label: msg('popMissingHome', '去知乎首页搜索'), href: 'https://www.zhihu.com/' }] } : { code, refresh: true }) }; // 删掉的页面，刷新也不会有
       }
     },
     controls: (app) => { limit.onChange(app.scope); scope = app.scope; return limit.root; },

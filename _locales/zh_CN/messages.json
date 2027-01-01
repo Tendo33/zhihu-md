@@ -168,6 +168,10 @@
     "message": "需要登录知乎才能查看这部分内容，请登录后重新导出",
     "description": "Floating ball failure reason: sign-in required."
   },
+  "popMissingHome": {
+    "message": "去知乎首页搜索",
+    "description": "Popup button on a page Zhihu does not have: opens the home page, where the search box is."
+  },
   "failNotFound": {
     "message": "知乎上没有这个页面：可能已被删除，或网址不对",
     "description": "Floating ball failure reason: the page does not exist or was deleted."

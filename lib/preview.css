@@ -35,6 +35,7 @@ header .acts .btn { min-width: 76px; }
 
 .aside { position: sticky; top: 65px; align-self: start; max-height: calc(100vh - 65px); padding: 36px 4px 32px; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .ask { margin-bottom: 24px; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+.ask:last-child { border-bottom-color: transparent; } /* no list of parts below it */
 .ask .unsure { margin: 10px 0 0; color: var(--warn); }
 summary { min-height: 24px; list-style: none; font-size: 14px; font-weight: 600; }
 summary::-webkit-details-marker, nav summary svg { display: none; }
@@ -108,6 +109,7 @@ article th { border-bottom-color: var(--control-line); font-weight: 600; }
   .columns { display: block; padding: 0 20px 80px; }
   .aside { position: static; max-height: none; padding: 24px 0 0; }
   .ask { margin-bottom: 8px; padding-bottom: 20px; }
+  .ask:last-child { border-bottom-color: var(--line); }
   .asks button { min-height: 44px; border-radius: 22px; }
   .own .field { min-height: 44px; }
   nav { border-bottom: 1px solid var(--line); }

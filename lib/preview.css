@@ -120,6 +120,10 @@ article pre { margin: 0 0 16px; padding: 16px 18px; overflow: auto; border-radiu
 article :not(pre) > code { padding: 1px 5px; border-radius: 4px; background: var(--fill); font: 0.84em var(--mono); }
 article hr { height: 1px; margin: 32px 0; border: 0; background: var(--line); }
 article section:has(+ section.is-off) > hr:last-child { visibility: hidden; margin: 16px 0 0; } /* the line of what is left out follows */
+/* a formula read from the text layer of a PDF: where to check it, then its lines */
+article .pdf-formula { margin: 0 0 18px; }
+article .pdf-formula > span { color: var(--ink-2); font: 12.5px/1.6 var(--font); }
+article .pdf-formula math[display="block"] { margin: 4px 0 0; padding: 2px 0 4px; font-size: 1.05em; text-align: left; }
 article math[display="block"] { max-width: 100%; margin: 18px 0; overflow: auto hidden; }
 .wide { margin: 0 0 18px; overflow-x: auto; }
 :root { --margin: max(0px, (100vw - 1120px) / 2 - 24px); } /* empty beside the text */

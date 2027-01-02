@@ -183,6 +183,10 @@ article math[display="block"], article .formula { max-width: 100%; margin: 18px 
 article .formula { display: flex; align-items: center; gap: 16px; }
 article .formula > span:first-child { min-width: 0; max-width: 100%; margin: 0 auto; padding-left: 2em; line-height: 1.7; text-indent: -2em; }
 article .formula math { padding: 4px 0; text-indent: 0; }
+article .piece { display: inline-block; max-width: 100%; text-indent: 0; } /* goes to the next line whole, and breaks only when it is longer than that */
+article .formula.stacked > span:first-child { margin: 0 auto 0 0; padding-left: 0; text-indent: 0; }
+article .stacked > span:first-child > span { display: block; padding-left: 2em; text-indent: -2em; }
+article .stacked > span:first-child > .goes-on { padding-left: 3em; }
 article .keep { white-space: nowrap; }
 article .formula .tag { flex: none; }
 article .pdf-formula .formula { margin: 4px 0 0; padding: 2px 0 4px; font-size: 1.05em; }

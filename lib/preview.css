@@ -125,6 +125,34 @@ article .pdf-formula { margin: 0 0 18px; }
 article .pdf-formula > span:first-child { color: var(--ink-2); font: 12.5px/1.6 var(--font); }
 article .pdf-formula math[display="block"] { margin: 4px 0 0; padding: 2px 0 4px; font-size: 1.05em; text-align: left; }
 math mover[accent="true"] > mo:last-child { padding-bottom: 0.07em; }
+math mfrac:not([linethickness^="0"]) { margin-inline: 0.1em; } /* two fractions side by side have two lines */
+/* an arrow made longer with bars that lie over each other, and what is written on it */
+math mo.bar { margin-right: -0.2em; }
+math mo.bar.after { margin: 0 0 0 -0.2em; }
+math mo.end { margin-left: -0.25em; }
+math .long { margin-inline: 0.28em; }
+math .over-sign { margin-inline: 0.15em; }
+math .label { margin-block: 0.08em; }
+/* the columns of a derivation, a matrix or an array */
+math mtd.to-left { text-align: left; text-align: -webkit-left; }
+math mtd.to-right { text-align: right; text-align: -webkit-right; }
+math mtd:is(.gap-none, .gap-thin, .gap-one, .gap-two) { padding-right: 0; }
+math mtd.gap-none { padding-left: 0; }
+math mtd.gap-thin { padding-left: 0.28em; }
+math mtd.gap-one { padding-left: 1em; }
+math mtd.gap-two { padding-left: 2em; }
+math mtd.line-before { padding-left: 0.5em; border-left: 1px solid; }
+math mtd.line-after { padding-right: 0.5em; }
+math mtd.line-under { border-bottom: 1px solid; }
+math menclose { padding: 0 0.3em; }
+math menclose:is([notation~="box"], [notation~="left"]) { border-left: 1px solid; }
+math menclose:is([notation~="box"], [notation~="right"]) { border-right: 1px solid; }
+math menclose:is([notation~="box"], [notation~="top"]) { border-top: 1px solid; }
+math menclose:is([notation~="box"], [notation~="bottom"]) { border-bottom: 1px solid; }
+math menclose[notation~="box"] { padding: 0.3em; }
+math menclose[notation~="updiagonalstrike"] { padding: 0; background: linear-gradient(to bottom right, transparent calc(50% - 0.5px), currentColor calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px)); }
+math menclose[notation~="downdiagonalstrike"] { padding: 0; background: linear-gradient(to top right, transparent calc(50% - 0.5px), currentColor calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px)); }
+math menclose[notation~="horizontalstrike"] { padding: 0; background: linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat; }
 math mo.vec { font-size: 0.7em; }
 math mtext:is([mathvariant="bold"], [mathvariant="bold-italic"]) { font-weight: 700; }
 math mtext:is([mathvariant="italic"], [mathvariant="bold-italic"]) { font-style: italic; }

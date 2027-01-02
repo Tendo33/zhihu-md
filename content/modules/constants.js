@@ -3,8 +3,6 @@
  * Shared constants and selectors for content scripts
  */
 
-import { sanitizeFilenameSegment } from '../../lib/export-options.js';
-
 const CONSTANTS = {
   SELECTORS: {
     COLUMN_CONTAINER: ['.Post-RichText', '.RichText.ztext.Post-RichText', 'article .RichText.ztext', '[data-za-detail-view-name="Article"] .RichText'],
@@ -49,15 +47,6 @@ function querySelectorAny(parent, selectors) {
     if (el) return el;
   }
   return null;
-}
-
-/**
- * Clean filename - remove illegal characters
- * @param {string} title 
- * @returns {string}
- */
-function cleanFilename(title) {
-  return sanitizeFilenameSegment(title) || 'zhihu-article';
 }
 
 /**
@@ -118,7 +107,6 @@ async function scrollToLoadItems(getCount, targetCount) {
 export {
   CONSTANTS,
   querySelectorAny,
-  cleanFilename,
   normalizeUrl,
   scrollToLoadItems,
   scrollToLoadItemsWithReason,

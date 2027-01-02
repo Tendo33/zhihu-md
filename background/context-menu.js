@@ -38,6 +38,7 @@ export const LINK_PATTERNS = [
 export const MENU_ITEMS = [
   { id: 'zm-page-export', messageKey: 'menuPageExport', title: '导出本页为 Markdown', contexts: ['page'], documentUrlPatterns: PAGE_PATTERNS },
   { id: 'zm-page-copy', messageKey: 'menuPageCopy', title: '复制本页为 Markdown', contexts: ['page'], documentUrlPatterns: PAGE_PATTERNS },
+  { id: 'zm-selection-ask', messageKey: 'menuSelectionAsk', title: '用选中的内容问 AI', contexts: ['selection'], documentUrlPatterns: PAGE_PATTERNS },
   { id: 'zm-selection-copy', messageKey: 'menuSelectionCopy', title: '复制选中内容为 Markdown', contexts: ['selection'], documentUrlPatterns: PAGE_PATTERNS },
   { id: 'zm-link-export', messageKey: 'menuLinkExport', title: '导出链接中的知乎页面为 Markdown', contexts: ['link'], targetUrlPatterns: LINK_PATTERNS },
 ];
@@ -89,6 +90,8 @@ export async function handleMenuClick(info, tab, api) {
       return send(tab.id, { action: 'triggerExport' });
     case 'zm-page-copy':
       return send(tab.id, { action: 'contextCopy' });
+    case 'zm-selection-ask':
+      return send(tab.id, { action: 'askSelection', text: info.selectionText });
     case 'zm-selection-copy':
       return send(tab.id, { action: 'copySelection' });
     case 'zm-link-export': {

@@ -46,7 +46,13 @@ await test('文章页：标题、作者、类型和一个主按钮；次要操�
   assert.match(ui.text('note'), /标题/);
   assert.match(ui.text('facts'), /作者.*专栏文章/);
   assert.equal(ui.$('title').getAttribute('title'), '标题', '长标题能看到全文');
-  for (const id of ['copy', 'preview', 'images', 'comments', 'obsidian', 'settings', 'change']) assert.ok(usable(ui, id), id);
+  for (const id of ['copy', 'preview', 'settings', 'change']) assert.ok(usable(ui, id), id);
+  assert.ok(!usable(ui, 'images'), '偶尔才用的收在「更多」里');
+  assert.match(ui.text('more'), /更多/);
+  assert.match(ui.text('more'), /图片/, '不点开也知道里面有什么');
+  await ui.click('more');
+  assert.equal(ui.$('more').getAttribute('aria-expanded'), 'true');
+  for (const id of ['images', 'comments', 'obsidian', 'version']) assert.ok(usable(ui, id), id);
   for (const id of ['new-only', 'split', 'limit']) assert.ok(!usable(ui, id), `${id} 只在收藏夹、专栏或问题页`);
   assert.match(ui.$('save').querySelector('kbd').textContent, /Alt\+Shift\+K/);
   assert.match(ui.text('shortcut'), /右键/);
@@ -129,6 +135,17 @@ await test('预览按钮按页面说话：问题挑回答，收藏夹挑条目�
   }
 });
 
+await test('页面上选中了一段：打开就只问这段，文字向页面要，不取全文；能改回全文', async () => {
+  const ui = await open({ body: (m) => (m.action !== 'selectedPassage' ? { success: true, data: { content: '# 标题\n\n全文', filename: 'a.md' } } : m.question ? { text: `${m.question}\n\n> 选中的话`, more: '' } : { text: '选中的话', kind: 'passage' }) });
+  assert.equal(ui.text('ask-quote'), '选中的话');
+  await ui.click(ui.document.querySelector('[data-ask="clear"]'));
+  await flush();
+  assert.match(ui.written.at(-1), /> 选中的话$/);
+  assert.ok(!ui.asked.some((m) => m.action === 'exportMarkdown'));
+  await ui.click('ask-whole');
+  assert.ok(ui.document.querySelector('.ask-passage').hidden);
+});
+
 await test('连同打开的几篇一起问：写明作者，条数只管当前页，首页和收藏夹不算', async () => {
   const all = ['question/1', 'question/1/answer/2', 'question/1/answer/3?x=1', 'collection/9', 'hot'].map((p, i) => ({ id: i + 1, url: `https://www.zhihu.com/${p}`, title: '(3 条消息) 怎么看？ - 知乎', status: 'complete' }));
   const asked = [];
@@ -136,7 +153,7 @@ await test('连同打开的几篇一起问：写明作者，条数只管当前�
     query: async ({ active }) => (active ? all.slice(0, 1) : all), get: async (id) => all.find((x) => x.id === id),
     sendMessage: async (id, message) => {
       if (message.action === 'getArticleInfo') { if (id === 3) throw new Error('asleep'); return page({ title: '怎么看？', author: `作者${id}`, answerCount: 50 }); }
-      asked.push([id, message.options?.maxAnswerCount]);
+      if (message.action === 'exportMarkdown') asked.push([id, message.options?.maxAnswerCount]);
       return { success: true, data: { content: `# 怎么看？\n\n正文${id}`, filename: 'a.md' } };
     },
   } } });
@@ -177,6 +194,18 @@ await test('填了 Obsidian 库名：主按钮直接送进 Obsidian，仍能改�
   assert.equal(ui.seen.updated[0][1].url, 'obsidian://new?vault=Research&file=a&clipboard');
   await ui.click('download');
   assert.equal(ui.exports()[0].target, 'download');
+});
+
+await test('「更多」：开着的选项不点开也看得到；展开过的下次还展开，收起后不再展开', async () => {
+  const on = await open({ sync: { includeComments: true, downloadImages: true } });
+  assert.match(on.text('more'), /已开：图片、附带热评$/);
+  const used = await open({ local: { popupMore: true } });
+  assert.ok(usable(used, 'images'));
+  await used.click('more');
+  assert.ok(!usable(used, 'images'));
+  assert.equal((await used.window.chrome.storage.local.get({ popupMore: null })).popupMore, false);
+  const none = await open({ url: 'https://www.example.com/', local: { popupMore: true } });
+  assert.ok(!usable(none, 'images') && !usable(none, 'more') && usable(none, 'version'));
 });
 
 await test('开关：改了就存，下次打开还在', async () => {
@@ -307,6 +336,28 @@ await test('复制中点预览没有反应：弹窗一关，复制就断了', as
   assert.equal(ui.seen.created.length, 1);
 });
 
+await test('接着问同一个问题下的回答：回到上次那个标签页，只带问题；标签页关了就重新带上', async () => {
+  const content = '# 问题\n\n## 甲\n\n**作者**: 甲\n\n一一一\n\n## 乙\n\n**作者**: 乙\n\n二二二\n';
+  const went = [];
+  const gone = new Set();
+  const chrome = {
+    tabs: { create: async (tab) => { went.push(tab.url); return { id: 50 + went.length, windowId: 1 }; }, get: async (id) => { if (gone.has(id)) throw new Error('gone'); return { id, windowId: 1, url: QUESTION, status: 'complete' }; }, update: async (id) => { went.push(id); return { id }; } },
+  };
+  const ui = await open({ url: QUESTION, chrome, body: { success: true, data: { content, filename: 'q.md' } } });
+  const ask = async () => { await ui.click(ui.document.querySelector('[data-ask="views"]')); await wait(20); };
+  await ask();
+  assert.match(ui.written.at(-1), /一一一[\s\S]*二二二/);
+  assert.ok(!JSON.stringify((await globalThis.chrome.storage.session.get('given')).given).includes('一一一'), '只记编号，不记内容');
+  assert.match(ui.text('ask'), /接着上次的对话问/);
+  await ask();
+  assert.match(ui.written.at(-1), /^这些回答的分歧在哪？[\s\S]*接着问前面给过你的《标题》/);
+  assert.doesNotMatch(ui.written.at(-1), /一一一|二二二/);
+  assert.equal(went.filter((x) => typeof x === 'string').length, 1);
+  went.filter((x) => typeof x === 'number').forEach((id) => gone.add(id));
+  await ask();
+  assert.match(ui.written.at(-1), /一一一[\s\S]*二二二/);
+});
+
 await test('安全验证：说在知乎页面完成验证后重试', async () => {
   const ui = await open({ save: { success: false, code: 'security_check' } });
   await ui.click('save');
@@ -349,6 +400,7 @@ await test('不支持的页面：说在哪能用，不给没用的按钮，最�
 for (const [ua, url] of [['Chrome/130', 'chrome://extensions/shortcuts'], ['Chrome/130 Edg/130', 'edge://extensions/shortcuts'], ['Chrome/130 OPR/124', 'chrome://extensions/shortcuts'], ['Firefox/140', null]]) {
   await test(`快捷键没设（${ua}）`, async () => {
     const ui = await open({ userAgent: ua, chrome: { commands: { getAll: async () => [{ name: 'export-page' }] } } });
+    await ui.click('more');
     if (!url) { assert.ok(!usable(ui, 'set-shortcut')); assert.match(ui.text('shortcut'), /附加组件/); return; }
     await ui.click('set-shortcut');
     assert.deepEqual(ui.seen.created, [url]);

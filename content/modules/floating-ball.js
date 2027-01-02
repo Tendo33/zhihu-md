@@ -13,7 +13,8 @@ import { PageDetector } from './detector.js';
 import { itemLimit } from '../../lib/answer-limit.js';
 import { CANCEL_EXPORT, canceledError, isCanceled, orStopped } from '../../lib/cancel.js';
 import { copyText, copyTextLater } from '../../lib/clipboard.js';
-import { selectionToMarkdown } from './selection-md.js';
+import { elementToMarkdown, selectionToMarkdown } from './selection-md.js';
+import { findAuthorName } from './zhihu-dom.js';
 import { t, tn } from '../../lib/content-i18n.js';
 import { ballFailureText, ballImageText, partialFix, partialHint, readingText, scopeText } from '../../lib/ball-text.js';
 import { uiLanguage } from '../../lib/locale.js';
@@ -25,6 +26,16 @@ import { loadSyncSettings } from '../../lib/settings.js';
 import { sentence } from '../../lib/ui-dom.js';
 
 export const BALL_HOST_ID = 'zhihu-md-ball-host';
+
+/** 选中的这段在哪条回答、哪篇文章里：直接取页面上这一条，不用把整页的回答都取一遍 */
+export function aroundSelection({ node }) {
+  const body = node?.closest('.RichText');
+  if (!body) return { title: ArticleExporter.getTitle(PageDetector.detectPageType()) || document.title }; // 跨了几条回答，或者选在正文外面
+  const item = body.closest('.AnswerItem, .ArticleItem, .PinItem, .ContentItem, .Post-Main, .Post-content') || body;
+  const name = item.querySelector('.ContentItem-title, .Post-Title')?.textContent.trim() || ArticleExporter.getTitle(PageDetector.detectPageType()) || document.title;
+  const link = item.querySelector('.ContentItem-time a[href], .ContentItem-title a[href]')?.href.replace(/^http:/, 'https:');
+  return { title: name, by: findAuthorName(item), ...(link && { url: link }), section: { whole: true, text: elementToMarkdown(body) } };
+}
 /** 要一页页往下取的页面：等得久，先说在加载内容 */
 const LONG_PAGES = ['question', 'home', 'follow', 'collection', 'column-list'];
 /** 没存成但不是故障：没有新内容、用户自己停的、还在等选位置 */
@@ -171,6 +182,7 @@ export const FloatingBall = {
       isEntry,
       busy: () => this.ui.busy,
       scope: () => this.scope(),
+      around: aroundSelection,
       read: async ({ signal, tell }) => {
         const { content, partial } = await this.readPage(signal, (progress) => tell(readingText(progress), share(progress)));
         return { markdown: content, lacking: partial ? [`${t('ballPartial', partial.exported, partial.total, partial.total - partial.exported)}${t('ballReasonSep')}${partialHint(partial)}`] : [], fix: partial && partialFix(partial) };
@@ -181,6 +193,11 @@ export const FloatingBall = {
         this.failed(error, 'copy', () => { again(); });
       },
     });
+  },
+
+  /** 右键菜单：问选中的这段 */
+  askSelection(text) {
+    return Boolean(this.mount().askAbout(text));
   },
 
   /** 右键菜单：复制选中的部分 */

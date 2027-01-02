@@ -13,6 +13,7 @@ import { loadExportSettings } from '../../../lib/settings.js';
 import { parseHtmlInert } from '../../../lib/safe-dom.js';
 import { CONSTANTS, querySelectorAny } from '../constants.js';
 import { PageDetector } from '../detector.js';
+import { preprocessContainer } from '../page-items.js';
 import { createTurndownService, tidyMarkdown } from '../turndown-rules.js';
 import { fetchTopComments, formatCommentsMarkdown, parseCommentTarget } from '../comments.js';
 import {
@@ -143,41 +144,7 @@ export const ArticleExporter = {
    * @param {Element} container 
    * @returns {Element}
    */
-  preprocessContainer(container) {
-    const clonedContainer = container.cloneNode(true);
-    
-    // Remove unwanted elements
-    CONSTANTS.SELECTORS.UNWANTED.forEach(selector => {
-      clonedContainer.querySelectorAll(selector).forEach(el => el.remove());
-    });
-
-    // Remove noscript tags
-    clonedContainer.querySelectorAll('noscript').forEach(el => el.remove());
-
-    // Remove duplicate images
-    const seenImageSources = new Set();
-    const allImages = clonedContainer.querySelectorAll('img');
-    
-    allImages.forEach(img => {
-      const src = img.getAttribute('data-original') ||
-                  img.getAttribute('data-actualsrc') ||
-                  img.getAttribute('data-src') ||
-                  img.getAttribute('src') || '';
-      
-      const baseUrl = src.replace(/_\d+w\./, '.').replace(/_[a-z]+\./, '.').split('?')[0];
-      
-      if (seenImageSources.has(baseUrl)) {
-        img.remove();
-      } else {
-        seenImageSources.add(baseUrl);
-      }
-    });
-
-    // batch6 ZB5-03：把相邻文本节点合并。回答页（React 渲染、API 正文）里「<尖括号>」常被拆成「<」「尖括号」「>」几个文本节点，
-    // turndown 按文本节点转义，行首的「>」会变成「\>」；合并后与专栏页一致，导出「<尖括号>」。
-    clonedContainer.normalize();
-    return clonedContainer;
-  },
+  preprocessContainer,
 
   /** ZIP 图片目录。旧数据或非法值按 images。 */
   async getImageDir() {

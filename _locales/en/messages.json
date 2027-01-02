@@ -4,7 +4,7 @@
     "description": "Extension name shown in the Chrome Web Store and chrome://extensions. Same in every language; do not translate."
   },
   "extDescription": {
-    "message": "Save Zhihu articles, answers, questions and the hot list as Markdown in one click: math, code and images intact. Download or copy.",
+    "message": "Save Zhihu articles, answers, questions and the hot list as Markdown, or copy them with a question for your AI. Math, code intact.",
     "description": "Extension description shown in the Chrome Web Store and chrome://extensions. 132 characters max."
   },
   "cmdExportPage": {
@@ -18,6 +18,10 @@
   "menuPageCopy": {
     "message": "Copy this page as Markdown",
     "description": "右键菜单：复制本页为 Markdown 到剪贴板。"
+  },
+  "menuSelectionAsk": {
+    "message": "Ask AI about the selection",
+    "description": "右键菜单：拿选中的内容去问 AI。"
   },
   "menuSelectionCopy": {
     "message": "Copy selection as Markdown",

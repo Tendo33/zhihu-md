@@ -11,9 +11,9 @@ assert.deepEqual(manifest.host_permissions, ['*://*.zhihu.com/*', 'https://*.zhi
 
 const created = [];
 await createMenus({ removeAll: (cb) => cb(), create: (o) => created.push(o) });
-assert.deepEqual(created.map((c) => c.id), ['zm-page-export', 'zm-page-copy', 'zm-selection-copy', 'zm-link-export']);
-// 审查建议 1/2：页面类 3 项必须带 documentUrlPatterns，链接项必须带 targetUrlPatterns（删掉任何一个都要失败）
-for (const id of ['zm-page-export', 'zm-page-copy', 'zm-selection-copy']) {
+assert.deepEqual(created.map((c) => c.id), ['zm-page-export', 'zm-page-copy', 'zm-selection-ask', 'zm-selection-copy', 'zm-link-export']);
+// 审查建议 1/2：页面类 4 项必须带 documentUrlPatterns，链接项必须带 targetUrlPatterns（删掉任何一个都要失败）
+for (const id of ['zm-page-export', 'zm-page-copy', 'zm-selection-ask', 'zm-selection-copy']) {
   const c = created.find((x) => x.id === id);
   assert.deepEqual(c.documentUrlPatterns, PAGE_PATTERNS, id + ' 需限定 documentUrlPatterns');
 }
@@ -43,18 +43,18 @@ for (const u of SHOW) { assert.ok(pageHit(u), '页面菜单应显示: ' + u); as
 for (const u of HIDE) assert.ok(!pageHit(u), '页面菜单不应显示: ' + u);
 for (const u of ['https://zhuanlan.zhihu.com/p/5', 'https://www.zhihu.com/question/1', 'https://www.zhihu.com/question/1/answer/2']) assert.ok(linkHit(u) && isExportableLink(u), '链接菜单应显示: ' + u);
 for (const u of ['https://www.zhihu.com/people/a', 'https://www.zhihu.com/topic/1', 'https://www.zhihu.com/', 'https://www.zhihu.com/search?q=1', 'https://evil.com/question/1']) assert.ok(!linkHit(u), '链接菜单不应显示: ' + u);
-assert.equal(MENU_ITEMS.length, 4);
+assert.equal(MENU_ITEMS.length, 5);
 // 主管 2026-10-29：中文菜单统一为「导出本页」「复制本页为 Markdown」
 assert.equal(MENU_ITEMS.find((x) => x.id === 'zm-page-copy').title, '复制本页为 Markdown');
 // Z85-01：标题走 chrome.i18n.getMessage，create 时不带 messageKey；取不到时中文兜底
 {
   const asked = []; const got = [];
   await createMenus({ removeAll: (cb) => cb(), create: (o) => got.push(o) }, { message: (k) => { asked.push(k); return 'EN:' + k; } });
-  assert.deepEqual(asked, ['menuPageExport', 'menuPageCopy', 'menuSelectionCopy', 'menuLinkExport']);
+  assert.deepEqual(asked, ['menuPageExport', 'menuPageCopy', 'menuSelectionAsk', 'menuSelectionCopy', 'menuLinkExport']);
   assert.deepEqual(got.map((c) => c.title), asked.map((k) => 'EN:' + k));
   assert.ok(got.every((c) => !('messageKey' in c)), 'messageKey 不能传给 contextMenus.create');
   const fb = []; await createMenus({ removeAll: (cb) => cb(), create: (o) => fb.push(o) }, { message: () => '' });
-  assert.deepEqual(fb.map((c) => c.title), ['导出本页为 Markdown', '复制本页为 Markdown', '复制选中内容为 Markdown', '导出链接中的知乎页面为 Markdown']);
+  assert.deepEqual(fb.map((c) => c.title), ['导出本页为 Markdown', '复制本页为 Markdown', '用选中的内容问 AI', '复制选中内容为 Markdown', '导出链接中的知乎页面为 Markdown']);
   const loc = JSON.parse(fs.readFileSync(new URL('../_locales/zh_CN/messages.json', import.meta.url), 'utf8'));
   for (const it of MENU_ITEMS) assert.equal(loc[it.messageKey].message, it.title, it.id + ' 兜底与 zh_CN 一致');
 }
@@ -84,10 +84,11 @@ const api = {
 };
 await handleMenuClick({ menuItemId: 'zm-page-export' }, { id: 1 }, api);
 await handleMenuClick({ menuItemId: 'zm-page-copy' }, { id: 1 }, api);
+await handleMenuClick({ menuItemId: 'zm-selection-ask', selectionText: 'x' }, { id: 1 }, api);
 await handleMenuClick({ menuItemId: 'zm-selection-copy', selectionText: 'x' }, { id: 1 }, api);
 await handleMenuClick({ menuItemId: 'zm-link-export', linkUrl: 'https://zhuanlan.zhihu.com/p/5' }, { id: 1, index: 2 }, api);
 const r = await handleMenuClick({ menuItemId: 'zm-link-export', linkUrl: 'https://www.zhihu.com/people/a' }, { id: 1 }, api);
-assert.deepEqual(sent, [[1, 'triggerExport'], [1, 'contextCopy'], [1, 'copySelection'], [99, 'triggerExport']]);
+assert.deepEqual(sent, [[1, 'triggerExport'], [1, 'contextCopy'], [1, 'askSelection'], [1, 'copySelection'], [99, 'triggerExport']]);
 assert.deepEqual(opened, [{ url: 'https://zhuanlan.zhihu.com/p/5', active: true, index: 3 }]);
 assert.equal(r.reason, 'unsupported');
 
@@ -154,7 +155,7 @@ assert.equal(r.reason, 'unsupported');
   assert.equal(made.length, 0, '加载时不应注册（应在 onInstalled 里）');
   assert.ok((L.installed || []).length >= 1, '需监听 onInstalled');
   for (const f of L.installed) await f({ reason: 'install' });
-  assert.deepEqual(made.map((m) => m.id), ['zm-page-export', 'zm-page-copy', 'zm-selection-copy', 'zm-link-export'], 'onInstalled 注册 4 项');
+  assert.deepEqual(made.map((m) => m.id), ['zm-page-export', 'zm-page-copy', 'zm-selection-ask', 'zm-selection-copy', 'zm-link-export'], 'onInstalled 注册 5 项');
   assert.deepEqual(opened, ['chrome-extension://x/welcome/welcome.html'], '第一次安装打开引导');
   for (const f of L.installed) await f({ reason: 'update' });
   assert.equal(opened.length, 1, '更新时不打开引导');

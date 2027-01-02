@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { CJK, flush, openPage, read, test, wait } from './lib/page.js';
 
-const { FloatingBall } = await import('../content/modules/floating-ball.js');
+const { FloatingBall, aroundSelection } = await import('../content/modules/floating-ball.js');
 const { PageDetector } = await import('../content/modules/detector.js');
 const { QuestionExporter } = await import('../content/modules/exporters/question.js');
 const { ArticleExporter } = await import('../content/modules/exporters/article.js');
@@ -15,7 +15,7 @@ async function open({ save = { success: true, filename: 'a.md' }, position, ...o
   const heard = new Map();
   void page.window.addEventListener; // linkedom 第一次读到它时才建好事件对象
   Object.assign(page.window, {
-    innerWidth: 1280, innerHeight: 800, elementsFromPoint: () => [],
+    innerWidth: 1280, innerHeight: 800, elementsFromPoint: () => [], getSelection: () => null,
     addEventListener: (type, f) => heard.set(type, f), removeEventListener: (type, f) => { if (heard.get(type) === f) heard.delete(type); },
   });
   page.document.elementsFromPoint = () => [];
@@ -294,6 +294,20 @@ await test('Esc 收起结果；英文界面里没有中文', async () => {
     page.ui.root.dispatchEvent(Object.assign(new page.window.Event('keydown', { bubbles: true }), { key: 'Escape' }));
     assert.equal(page.say(), '');
   }
+});
+
+await test('选中一段再问：带上它所在的那条回答、作者和链接，不带别的回答；跨了几条就只带标题', async () => {
+  const page = await open();
+  const answer = (n) => `<div class="AnswerItem"><span class="AuthorInfo-name">作者${n}</span><div class="RichText"><p>第${n}条的第一段</p><p>第${n}条的第二段</p></div><div class="ContentItem-time"><a href="http://www.zhihu.com/question/1/answer/${n}">发布于</a></div></div>`;
+  const box = page.document.createElement('div');
+  box.append(...[1, 2].map((n) => new page.window.DOMParser().parseFromString(`<html><body>${answer(n)}</body></html>`, 'text/html').querySelector('.AnswerItem')));
+  page.document.body.append(box);
+  const around = aroundSelection({ node: box.querySelectorAll('p')[2] });
+  assert.equal(around.section.whole, true);
+  assert.match(around.section.text, /^第2条的第一段\n\n第2条的第二段$/);
+  assert.equal(around.by, '作者2');
+  assert.equal(around.url, 'https://www.zhihu.com/question/1/answer/2');
+  assert.equal(aroundSelection({ node: box }).section, undefined);
 });
 
 for (const file of ['lib/safe-dom.js', 'lib/page-ui.js', 'lib/ui-dom.js', 'lib/popup-app.js', 'lib/settings-app.js', 'content/modules/floating-ball.js', 'content/modules/exporters/question.js', 'content/modules/exporters/article.js', 'popup/popup.js']) {

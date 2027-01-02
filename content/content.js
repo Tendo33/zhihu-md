@@ -4,6 +4,7 @@
 
 import { createLogger } from '../lib/logger.js';
 import { STOP_READING, reading, stopReading } from '../lib/cancel.js';
+import { SELECTED } from '../lib/passage.js';
 import { createInitScheduler } from '../lib/init-scheduler.js';
 import { ArticleExporter } from './modules/exporters/article.js';
 import { QuestionExporter } from './modules/exporters/question.js';
@@ -103,6 +104,10 @@ if (window.__zhihuMdInjected) {
       else if (PageDetector.isValidArticlePage()) FloatingBall.copyPage();
       else { sendResponse({ success: false, reason: 'unsupported' }); return true; }
       sendResponse({ success: true });
+    } else if (message.action === 'askSelection') {
+      sendResponse({ success: FloatingBall.askSelection(message.text) });
+    } else if (message.action === SELECTED) { // 弹窗问：页面上选中了什么
+      FloatingBall.mount().hear(message, sendResponse);
     } else if (message.action === 'routeChanged') {
       Logger.info('路由改变，重新检查悬浮球状态...');
       FloatingBall.ui?.leavePage();

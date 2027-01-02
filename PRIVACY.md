@@ -62,6 +62,7 @@ The extension stores the following data through Chrome storage APIs:
 - `obsidianVault`, `obsidianFolder` (`chrome.storage.sync`): optional Obsidian vault name and subfolder used only to construct local `obsidian://new` handoff links on your device
 - `floatingBallPosition`, `localeMessages` (`chrome.storage.local`): on-page floating button position and cached UI locale dictionary
 - `recentExports` (`chrome.storage.local`): the most recent exports shown in the popup, up to 20 entries. Each entry has only the title (at most 200 characters), whether the export succeeded, the time, and the browser's download number so the file can be shown in its folder. No page content or link is stored. When a 21st entry is added the oldest is dropped; exporting the same title again keeps only the newest entry. It stays in your browser until you clear the extension's data or remove the extension, and it never leaves your browser. Because these titles and times record which Zhihu pages you exported, the store listing declares this as web history (stored only locally, latest 20 entries).
+- `given` (`chrome.storage.session`), what an AI chat was given about a page: the page's address and identifiers, the AI site, the number of the tab it was opened in, the time, and a fingerprint (a short number) of each part that was copied. Never the text or the question. It lets the next question go back to the same chat without repeating what was given. It is kept in the browser's memory (`chrome.storage.session`), not used after 6 hours, and gone when the browser closes.
 - `unasked` (`chrome.storage.session`): a question you chose or typed that has not been asked yet, the address of the page, and which other open pages were to come along. It is kept in the browser's memory (`chrome.storage.session`) so you can go on after closing the popup, signing in or reloading the page. It is never written to disk by the extension, and is forgotten once asked, after 30 minutes, or when the browser closes.
 - `incrementalSync` (`chrome.storage.sync`): whether the "New only" quick toggle is on
 - `syncLedger` (`chrome.storage.local`): for each collection or column you export, its id and title, the links (or ids) of the items already exported, and the time of the last export, so that "New only" can skip them. It is recorded for every collection or column export, whether or not "New only" is on. Up to 10,000 items per collection or column, 50 collections or columns, and 100,000 items in total. No page content is stored. Like the recent exports list, it records which Zhihu content you exported; it never leaves your browser and stays until you clear the extension's data or remove the extension
@@ -88,6 +89,8 @@ If images are saved locally ("Save images locally"):
 ## 6. Data Transmission
 
 We do **not** send exported text, page content, settings, or generated Markdown files to our own servers.
+
+On the preview page, a reference that has no link of its own has one to Google Scholar. Nothing is sent until you click it; then your browser opens Google Scholar with the text of that reference as the search.
 
 ### Optional Local Agent / MCP Bridge (Loopback Only)
 

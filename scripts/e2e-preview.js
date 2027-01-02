@@ -160,6 +160,14 @@ try {
   await ball('.card:not([data-tone="working"])').waitFor({ timeout: 20000 });
   assert.match(await ball('.card').textContent(), /问题和正文已复制|Question and text copied/);
   assert.deepEqual(await sw.evaluate(() => globalThis.opened), ['https://claude.ai/new']);
+  // 选中一段再问：右键菜单把面板打开，只问这段
+  await post.evaluate(() => { const p = [...document.querySelectorAll('.RichText p, .RichText')].find((x) => x.textContent.trim().length > 5); const range = document.createRange(); range.selectNodeContents(p); getSelection().removeAllRanges(); getSelection().addRange(range); });
+  await sw.evaluate(async (url) => { const [found] = await chrome.tabs.query({ url }); await chrome.tabs.sendMessage(found.id, { action: 'askSelection' }); }, POST(2));
+  await ball('#ask-quote').waitFor({ state: 'visible', timeout: 5000 });
+  await ball('[data-ask="clear"]').click();
+  await ball('.card').filter({ hasText: /问题和选中的这段已复制|Question and selection copied/ }).waitFor({ timeout: 20000 });
+  assert.equal(await sw.evaluate(() => globalThis.opened.length), 2);
+  await post.evaluate(() => getSelection().removeAllRanges());
   await sw.evaluate(async () => { chrome.tabs.create = globalThis.realCreate; await chrome.storage.local.set({ askSite: 'none' }); }); // 后面的弹窗也不要真的打开网站
   const [active] = await sw.evaluate((url) => chrome.tabs.query({ url }), POST(1));
   const popup = await ctx.newPage();
@@ -179,6 +187,15 @@ try {
   const together = await popup.evaluate(() => window.copiedText);
   assert.equal(together.match(/^===== .*$/gm).length, 2);
   assert.match(together, /第 1 篇的正文[\s\S]*=====[\s\S]*第 2 篇的正文/);
+
+  // 文章里选中一段再打开弹窗：只问这段
+  const first = ctx.pages().find((p) => p.url() === POST(1));
+  await first.evaluate(() => { const p = [...document.querySelectorAll('.RichText p, .RichText')].find((x) => x.textContent.trim().length > 5); const range = document.createRange(); range.selectNodeContents(p); getSelection().removeAllRanges(); getSelection().addRange(range); });
+  await popup.reload();
+  await popup.locator('#ask-quote').waitFor({ state: 'visible', timeout: 10000 });
+  await popup.click('[data-ask="clear"]');
+  await popup.waitForFunction(() => window.copiedText, null, { timeout: 30000 });
+  assert.match(await popup.evaluate(() => window.copiedText), /(?:下面引用的是我选中的一段|The passage I selected)[\s\S]*\n> /);
 
   // 图片一直下不完：在页面上取消，马上停，不留下文件；接着再存一次照样能存
   failSecondPage = false;

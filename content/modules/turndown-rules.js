@@ -53,7 +53,8 @@ export function normalizeZhihuHref(href = '') {
   const original = toHttpUrl(value);
   if (!original) return '';
   if (/^https?:\/\/link\.zhihu\.com\//.test(original)) {
-    const target = new URL(original).searchParams.get('target');
+    // 知乎有时把排版标签写进网址：https://<i>docs</i>.pytorch.org，不去掉就打不开
+    const target = new URL(original).searchParams.get('target')?.replace(/^[^?#]*/, (path) => path.replace(/<(i|em)>([^<>]*)<\/\1>/g, '$2'));
     return (target && toHttpUrl(target.trim())) || original;
   }
   return original;

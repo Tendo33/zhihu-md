@@ -126,7 +126,7 @@ async function main() {
       settingToggle('new-only', 'incrementalSync', msg('popQuickIncremental', '只导新增'), msg('popQuickIncrementalTitle', '只导出上次之后新增的条目'), isList, (on) => limit.setOnlyNew(on)),
       settingToggle('split', 'splitCollectionExport', msg('popQuickSplit', '按篇拆分'), '', isList),
       {
-        id: 'obsidian', label: s('properties'), title: s('propertiesTitle'),
+        id: 'obsidian', label: s('properties'), brief: s('propertiesBrief'), title: s('propertiesTitle'),
         get: async () => (await loadSyncSettings({ frontMatterStyle: 'standard' })).frontMatterStyle === 'obsidian',
         set: (on) => chrome.storage.sync.set({ frontMatterStyle: on ? 'obsidian' : 'standard' }),
       },
@@ -153,7 +153,7 @@ async function main() {
         const { title, author, answerCount } = res.data;
         if (COUNTED.has(type)) limit.open(type, answerCount, (message) => askPage(tab.id, message)).catch(() => {});
         if (FEEDS.has(type)) loadSyncSettings({ maxAnswerCount: 20 }).then((x) => scope(scopeText({ limit: itemLimit(x.maxAnswerCount) }))).catch(() => {});
-        return { kind: 'note', type, title: title || msg('popNoTitle', '（无标题）'), facts: [[author, msg(...LABELS[type])]], images: WITH_IMAGES.has(type), plain: PLAIN.has(type) };
+        return { kind: 'note', type, title: title || msg('popNoTitle', '（无标题）'), facts: [[author, msg(...LABELS[type])]], images: WITH_IMAGES.has(type), plain: PLAIN.has(type), openMore: LISTS.has(type) };
       } catch (error) {
         Logger.warn('getArticleInfo failed:', error);
         const now = await chrome.tabs.get(tab.id).catch(() => tab);

@@ -4,7 +4,7 @@
  */
 
 import { capAnswerCount } from '../../../lib/answer-limit.js';
-import { buildSplitCollectionFiles, composeCollection, pageUrl } from '../../../lib/collection-doc.js';
+import { buildSplitCollectionFiles, composeCollection, onlyTheStart, pageUrl } from '../../../lib/collection-doc.js';
 import { fetchWithTimeout } from '../../../lib/fetch-timeout.js';
 import { normalizeImageDir } from '../../../lib/image-pack.js';
 import { createLogger } from '../../../lib/logger.js';
@@ -12,18 +12,11 @@ import { loadExportSettings } from '../../../lib/settings.js';
 import { FAILURE_MESSAGES, apiFailureReason, failureResult } from '../../../lib/failure-reason.js';
 import { MAX_KEYS_PER_SOURCE, filterNewItems, ledgerSource, readLedgerEntry } from '../../../lib/sync-ledger.js';
 import { parseHtmlInert } from '../../../lib/safe-dom.js';
-import { normalizeUrl } from '../constants.js';
+import { extractDomItems, readCollectionAuthor, readCollectionTitle } from '../page-items.js';
 import { createTurndownService } from '../turndown-rules.js';
 import {
   API_RESPONSE_MS,
   authorUrlFromApi,
-  cleanText,
-  findAuthorName,
-  findAuthorUrl,
-  findExpandButton,
-  findFeedLink,
-  findFeedTimeText,
-  findFeedTitle,
   formatUnixTime,
 } from '../zhihu-dom.js';
 
@@ -171,55 +164,6 @@ function normalizeItemUrl(target) {
     return `https://www.zhihu.com/question/${target.question.id}/answer/${target.id}`;
   }
   return '';
-}
-
-function extractDomItems(doc, limit) {
-  const selectors = '.CollectionDetailPageItem, .ArticleItem, .ContentItem, .List-item';
-  const nodes = [...doc.querySelectorAll(selectors)].filter((el) => !el.parentElement?.closest(selectors));
-  const items = [];
-  const seen = new Set();
-
-  for (const node of nodes) {
-    if (items.length >= limit) break;
-    const title = findFeedTitle(node);
-    const linkEl = findFeedLink(node);
-    const url = normalizeUrl(linkEl?.getAttribute('href') || '');
-    const key = url || title;
-    if (!key || seen.has(key)) continue;
-    seen.add(key);
-    const contentEl = node.querySelector('.RichText, .RichContent-inner')?.cloneNode(true) || null;
-    const more = findExpandButton(node); // 有「阅读全文」就说明页面上只有开头
-    if (more) findExpandButton(contentEl)?.remove();
-    items.push({
-      id: '',
-      type: 'item',
-      title: title || '无标题',
-      url,
-      author: findAuthorName(node) || '匿名用户',
-      authorUrl: findAuthorUrl(node),
-      time: findFeedTimeText(node),
-      contentEl,
-      html: '',
-      ...(more ? { cut: true } : {}),
-    });
-  }
-  return items;
-}
-
-function readCollectionTitle(doc, pageType) {
-  const selectors = pageType === 'collection'
-    ? ['.CollectionDetailPageHeader-title', 'h1', 'title']
-    : ['.ColumnPageHeader-Title', '.ProfileHeader-name', 'h1', 'title'];
-  for (const sel of selectors) {
-    const text = cleanText(doc.querySelector(sel));
-    if (text) return text.replace(/\s*[-–—]\s*知乎.*$/, '').trim();
-  }
-  return pageType === 'collection' ? '知乎收藏夹' : '知乎专栏目录';
-}
-
-function readCollectionAuthor(doc) {
-  const el = doc.querySelector('.CollectionDetailPageHeader-creatorName, .ColumnPageHeader-AuthorName, .ProfileHeader-name, .AuthorInfo-name');
-  return cleanText(el) || '知乎';
 }
 
 export { buildSplitCollectionFiles };
@@ -381,7 +325,7 @@ export const CollectionExporter = {
               return {
                 ...item,
                 ...(bodyMd === UNREAD && !onlyStart ? { unread: true } : {}), // 只有开头的已经算在 partial 里
-                bodyMd: bodyMd + (onlyStart ? `\n\n> 这一条只取到了开头，${item.url ? `[查看全文](${item.url})` : '请到知乎查看全文'}。` : ''),
+                bodyMd: bodyMd + (onlyStart ? onlyTheStart(item.url) : ''),
               };
             }),
             opts,

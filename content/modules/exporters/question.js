@@ -5,34 +5,23 @@
 
 import { capAnswerCount } from '../../../lib/answer-limit.js';
 import { stopIfCanceled } from '../../../lib/cancel.js';
-import {
-  DEFAULT_FILENAME_TEMPLATE,
-  buildFrontMatter,
-  normalizeFrontMatterStyle,
-  normalizeMinVoteCount,
-  renderFilename,
-  yamlQuote,
-} from '../../../lib/export-options.js';
+import { normalizeMinVoteCount } from '../../../lib/export-options.js';
 import { failureResult } from '../../../lib/failure-reason.js';
+import { composeQuestion } from '../../../lib/question-doc.js';
 import { loadExportSettings } from '../../../lib/settings.js';
 import { partialHint, partialText } from '../../../lib/partial-export.js';
 import { parseHtmlInert } from '../../../lib/safe-dom.js';
 import { ArticleExporter } from './article.js';
-import { cleanFilename } from '../constants.js';
 import { PageDetector } from '../detector.js';
-import { createTurndownService, tidyMarkdown } from '../turndown-rules.js';
+import { readAnswer } from '../page-items.js';
+import { createTurndownService } from '../turndown-rules.js';
 import {
-  answerIdFromItem,
-  authorHomeLine,
   authorUrlFromApi,
   cleanText,
   fetchAnswerRecord,
-  findAuthorName,
-  findAuthorUrl,
   findExpandButton,
   formatUnixTime,
   pageQuestionFeeds,
-  parseZhihuTime,
 } from '../zhihu-dom.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -44,40 +33,8 @@ const yieldToPage = () => new Promise((resolve) => {
 });
 const UNLIMITED_CAP = 1000;
 
-export function parseDomVoteCount(answerItem) {
-  if (!answerItem || typeof answerItem.querySelector !== 'function') return 0;
-  const metaEl = answerItem.querySelector('meta[itemprop="upvoteCount"]');
-  if (metaEl) {
-    const n = Number(metaEl.getAttribute('content'));
-    if (Number.isFinite(n) && n >= 0) return Math.floor(n);
-  }
-  const btn = answerItem.querySelector('.VoteButton--up, button[aria-label*="赞同"]');
-  const raw = String(btn?.textContent || btn?.getAttribute('aria-label') || '').replace(/,/g, '');
-  const m = raw.match(/(\d+(?:\.\d+)?)\s*([kKwW万])?/);
-  if (!m) return 0;
-  const num = Number(m[1]);
-  if (!Number.isFinite(num)) return 0;
-  if (m[2] === '万' || m[2] === 'w' || m[2] === 'W') return Math.round(num * 10000);
-  if (m[2] === 'k' || m[2] === 'K') return Math.round(num * 1000);
-  return Math.round(num);
-}
-
 export const QuestionExporter = {
-  readAnswer(answerItem) {
-    const contentEl = answerItem.querySelector('.RichText.ztext, .RichText');
-    const id = answerIdFromItem(answerItem);
-    if (!contentEl || !id) return null;
-    const times = parseZhihuTime(answerItem.querySelector('.ContentItem-time')?.textContent || '');
-    return {
-      id,
-      author: findAuthorName(answerItem) || '匿名用户',
-      authorUrl: findAuthorUrl(answerItem),
-      createdTime: times.createdTime,
-      editedTime: times.editedTime,
-      voteCount: parseDomVoteCount(answerItem),
-      contentEl,
-    };
-  },
+  readAnswer,
 
   renderAnswer(record, questionId, turndownService) {
     const clonedContent = ArticleExporter.preprocessContainer(record.contentEl);
@@ -217,7 +174,6 @@ export const QuestionExporter = {
       }
 
       const title = ArticleExporter.getTitle('question') || '未知问题';
-      const date = new Date().toISOString().split('T')[0];
       let detailMarkdown = '';
       if (detailEl) {
         const clone = detailEl.cloneNode(true);
@@ -285,67 +241,10 @@ export const QuestionExporter = {
         ? { total: answers.length, ...pagesMissing, exported: answers.length - cut }
         : pagesMissing;
 
-      const useCustomFm = normalizeFrontMatterStyle(exportOpts.frontMatterStyle) === 'obsidian' || Boolean(exportOpts.customTags);
-      let markdown = useCustomFm
-        ? `${buildFrontMatter({
-          title,
-          url: window.location.href,
-          date,
-          type: 'question',
-          extra: { answer_count: answers.length, ...(truncated ? { truncated: true } : {}) },
-        }, exportOpts)}# ${title}\n\n`
-        : `---
-title: ${yamlQuote(title)}
-url: ${yamlQuote(window.location.href)}
-date: ${date}
-answer_count: ${answers.length}${truncated ? '\ntruncated: true' : ''}
----
-
-# ${title}
-
-`;
-      if (detailMarkdown.trim()) {
-        markdown += `## 问题描述
-
-${detailMarkdown}
-
-`;
-      }
-
-      answers.forEach((answer) => {
-        // 标题写作者和赞同数，大纲里就能挑回答
-        markdown += `---
-
-## ${answer.author}${answer.voteCount > 0 ? ` · ${answer.voteCount} 赞同` : ''}
-
-**作者**: ${answer.author}`;
-        if (answer.authorUrl) markdown += authorHomeLine(answer.authorUrl);
-        if (answer.createdTime) markdown += `  \n**创建于**: ${answer.createdTime}`;
-        if (answer.editedTime) markdown += `  \n**编辑于**: ${answer.editedTime}`;
-        if (answer.url) markdown += `  \n**链接**: [查看回答](${answer.url})`;
-        markdown += `
-
-${answer.content}
-
-${answer.cut ? `> 这个回答只取到了开头，[查看全文](${answer.url})。\n\n` : ''}`;
-      });
-
-      if (partial) {
-        markdown += `---
-
-> 部分导出：${partialText(partial)}。${partialHint(partial)}。
-`;
-      }
-
-      markdown = tidyMarkdown(markdown);
+      const { content: markdown, filename } = composeQuestion({ title, url: window.location.href, detailMarkdown, answers, truncated, note: partial ? `部分导出：${partialText(partial)}。${partialHint(partial)}。` : '', opts: exportOpts });
       const images = downloadImages && turndownService.imageCollector
         ? turndownService.imageCollector.images
         : [];
-      const customTpl = exportOpts.filenameTemplate && exportOpts.filenameTemplate !== DEFAULT_FILENAME_TEMPLATE;
-      const filename = customTpl
-        ? renderFilename(exportOpts.filenameTemplate, { title, author: 'zhihu', type: 'question' })
-        : `${cleanFilename(title)} 多回答.md`;
-
       return {
         success: true,
         data: {

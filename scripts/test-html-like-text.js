@@ -87,3 +87,9 @@ if (MarkdownIt) {
 }
 assert.doesNotMatch(prose, /(^|[^\\])<(?:[A-Za-z]|\/[A-Za-z]|!|\?)/, prose);
 console.log('html-like text tests passed');
+
+{
+  // 页面把 @某人 包在 div 里：还是一句话
+  const at = parseHTML('<html><body><p>问 <span><div class="css-1"><a class="UserLink-link" href="https://www.zhihu.com/people/x">@丙</a></div></span> 就好。</p></body></html>').document;
+  assert.equal(createTurndownService(false).turndown(ArticleExporter.preprocessContainer(at.querySelector('p'))), '问 [@丙](https://www.zhihu.com/people/x) 就好。');
+}

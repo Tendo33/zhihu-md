@@ -280,6 +280,7 @@ input[role="switch"]:checked::after { background: #fff; translate: 16px 0; }
 .ask-passage p { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; color: var(--ink-2); font-size: var(--t-s); }
 .ask-passage .link { font-size: var(--t-s); }
 .ask-passage q { display: block; max-height: calc(var(--lines, 2.4) * 1lh); overflow: auto; overscroll-behavior: contain; overflow-wrap: anywhere; quotes: none; scrollbar-width: thin; } /* half a line: there is more */
+.ask-passage :is(sub, sup) { font-size: 0.75em; line-height: 0; }
 .asks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .asks button { min-height: 34px; padding: 6px 14px; border-radius: 17px; background: var(--fill); line-height: 1.5; text-align: left; }
 .asks button:hover { background: var(--fill-hover); }

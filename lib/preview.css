@@ -132,7 +132,7 @@ article .formula math { padding: 4px 0; text-indent: 0; }
 article .keep { white-space: nowrap; }
 article .formula .tag { flex: none; }
 article .pdf-formula .formula { margin: 4px 0 0; padding: 2px 0 4px; font-size: 1.05em; }
-article .pdf-formula .formula > span:first-child { margin: 0; }
+article .pdf-formula .formula > span:first-child { margin: 0 auto 0 0; }
 .wide { margin: 0 0 18px; overflow-x: auto; }
 :root { --margin: max(0px, (100vw - 1120px) / 2 - 24px); } /* empty beside the text */
 .wide.wider { margin-right: calc(-1 * var(--margin)); }

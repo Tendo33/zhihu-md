@@ -6,5 +6,8 @@ export function selectionToMarkdown(selection) {
   const holder = selection.getRangeAt(0).commonAncestorContainer.ownerDocument.createElement('div');
   for (let i = 0; i < selection.rangeCount; i++) holder.appendChild(selection.getRangeAt(i).cloneContents());
   if (!holder.textContent.trim() && !holder.querySelector('img')) return '';
-  return tidyMarkdown(createTurndownService(false).turndown(holder)).trim();
+  return elementToMarkdown(holder);
 }
+
+/** 页面上的一块内容，例如一条回答的正文 */
+export const elementToMarkdown = (element) => tidyMarkdown(createTurndownService(false).turndown(element.cloneNode(true))).trim();

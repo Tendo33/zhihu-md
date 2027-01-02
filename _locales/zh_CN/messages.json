@@ -19,6 +19,10 @@
     "message": "复制本页为 Markdown",
     "description": "右键菜单：复制本页为 Markdown 到剪贴板。"
   },
+  "menuSelectionAsk": {
+    "message": "用选中的内容问 AI",
+    "description": "右键菜单：拿选中的内容去问 AI。"
+  },
   "menuSelectionCopy": {
     "message": "复制选中内容为 Markdown",
     "description": "右键菜单：把选中的内容复制为 Markdown。"

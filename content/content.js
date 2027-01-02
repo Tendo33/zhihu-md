@@ -103,6 +103,8 @@ if (window.__zhihuMdInjected) {
       else if (PageDetector.isValidArticlePage()) FloatingBall.copyPage();
       else { sendResponse({ success: false, reason: 'unsupported' }); return true; }
       sendResponse({ success: true });
+    } else if (message.action === 'askSelection') {
+      sendResponse({ success: FloatingBall.askSelection(message.text) });
     } else if (message.action === 'routeChanged') {
       Logger.info('路由改变，重新检查悬浮球状态...');
       FloatingBall.ui?.leavePage();

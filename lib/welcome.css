@@ -1,5 +1,5 @@
 /*
- * The first page after installing: three steps down one column, the next one to do in colour.
+ * The first page after installing: four steps down one column, the next one to do in colour.
  * Source of truth: to-md-mcp/shared/ (npm run sync:shared).
  */
 body { font-size: var(--t-l); }
@@ -15,6 +15,12 @@ li.is-done .num { background: var(--good-soft); color: var(--good); }
 h2 { padding-top: 2px; font-size: 18px; font-weight: 600; line-height: 1.5; }
 li p { margin-top: 4px; color: var(--ink-2); }
 li .btn { margin-top: 14px; min-height: 40px; padding-inline: 18px; }
+.label { margin-top: 16px; color: var(--ink); font-weight: 500; }
+.sites { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.sites button { min-height: 36px; padding: 5px 14px; border-radius: 18px; background: var(--fill); color: var(--ink); font-size: 14px; }
+.sites button:hover { background: var(--fill-hover); }
+.sites button[aria-pressed="true"] { background: var(--brand-soft); color: var(--brand-ink); font-weight: 600; }
+li .tip { margin-top: 16px; }
 kbd { padding: 2px 8px; border-radius: 6px; background: var(--fill); color: var(--ink); font-size: var(--t-m); }
 .result { font-weight: 500; overflow-wrap: anywhere; }
 .result:empty { display: none; }

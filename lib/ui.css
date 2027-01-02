@@ -270,6 +270,7 @@ input[role="switch"]:checked::after { background: #fff; translate: 16px 0; }
 :is(.asks, .own)[hidden] { display: none; }
 .ask-site:hover { background: var(--fill-hover); }
 .ask-hint { margin: 4px 0 0; color: var(--ink-2); font-size: var(--t-s); line-height: 1.55; }
+.ask-tip { margin: 6px 0 0; color: var(--ink-2); font-size: var(--t-s); line-height: 1.55; }
 .ask.is-resumed .ask-hint, .ask.is-resumed .is-asked:not([aria-disabled]) small { color: var(--ink); }
 .ask-passage { margin-top: 8px; padding: 7px 12px 9px; border-radius: var(--r); background: var(--fill); }
 .ask-passage p { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; color: var(--ink-2); font-size: var(--t-s); }

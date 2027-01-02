@@ -179,6 +179,7 @@ body { min-height: 0; }
 .ask:not(.is-tight) > #ask-sites { align-content: flex-start; min-height: 130px; } /* as tall as the questions it covers */
 .ask:not(.is-tight) > .ask-with { height: 133px; }
 .is-asked:not([aria-disabled]) small { color: var(--good); }
+.is-tight > .ask-tip { display: none; }
 .is-calm .is-asked:not([aria-disabled]) small { color: var(--ink-2); }
 .is-told:not(.is-tight) .ask-hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .ask .own { margin-top: 6px; }

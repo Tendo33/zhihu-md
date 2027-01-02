@@ -124,6 +124,12 @@ article section:has(+ section.is-off) > hr:last-child { visibility: hidden; marg
 article .pdf-formula { margin: 0 0 18px; }
 article .pdf-formula > span:first-child { color: var(--ink-2); font: 12.5px/1.6 var(--font); }
 article .pdf-formula math[display="block"] { margin: 4px 0 0; padding: 2px 0 4px; font-size: 1.05em; text-align: left; }
+math mover[accent="true"] > mo:last-child { padding-bottom: 0.07em; }
+math mo.vec { font-size: 0.7em; }
+math mtext:is([mathvariant="bold"], [mathvariant="bold-italic"]) { font-weight: 700; }
+math mtext:is([mathvariant="italic"], [mathvariant="bold-italic"]) { font-style: italic; }
+math mtext[mathvariant="monospace"] { font-family: ui-monospace, Menlo, Consolas, monospace; }
+math mtext[mathvariant="sans-serif"] { font-family: system-ui, sans-serif; }
 article math[display="block"], article .formula { max-width: 100%; margin: 18px 0; overflow: auto hidden; }
 /* longer than the line: it goes on below, set in a little; short ones stand in the middle as before */
 article .formula { display: flex; align-items: center; gap: 16px; }

@@ -99,6 +99,17 @@ article li { display: list-item; min-height: 0; padding: 0; }
 article li > p { margin-bottom: 6px; }
 article img { max-width: 100%; height: auto; border-radius: 4px; background: #fff; }
 article sup { font-size: 0.72em; line-height: 0; }
+/* who wrote it and where it appeared: looked up, not read through */
+article .by { margin-bottom: 14px; font: 16px/1.6 var(--font); }
+article .facts { margin-bottom: 14px; font: 13.5px/1.6 var(--font); color: var(--ink-2); }
+article .facts p { margin-bottom: 0; }
+article .fact { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 0 12px; }
+article .fact + .fact { margin-top: 6px; }
+article .what-is { color: var(--ink); }
+article .whole { grid-column: 1 / -1; color: inherit; }
+article .item { display: block; }
+article .item + .item { margin-top: 3px; }
+article .sep { opacity: 0; } /* each has its own line; still there when copied */
 /* references: looked up by number, not read through */
 article .entry { margin: 0 0 8px; padding-left: 3em; font: 14.5px/1.55 var(--font); text-indent: -3em; }
 article:lang(zh) .entry { font-size: 14px; line-height: 1.65; }
@@ -256,6 +267,7 @@ article .one-line .point { width: max-content; } /* measured by its words, not b
   details ul { padding-bottom: 12px; }
   article { padding: 28px 0 24px; }
   article h1 { font-size: 28px; }
+  article .fact { grid-template-columns: minmax(0, 1fr); }
   article:lang(zh) h1 { font-size: 25px; }
 }
 @media print {

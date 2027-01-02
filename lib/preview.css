@@ -104,6 +104,11 @@ article .cite[role]:is(:hover, [aria-expanded="true"]) { background: var(--brand
 .cited > p:not(.entry) { margin: 0 0 12px; font: 14.5px/1.55 var(--font); }
 .cited > p:last-child { margin-bottom: 0; }
 article blockquote { margin: 0 0 16px; padding-left: 18px; border-left: 2px solid var(--control-line); color: var(--ink-2); }
+/* below a table or a figure: looked up, not read through */
+article .under, article .under p { font: 13.5px/1.6 var(--font); color: var(--ink-2); }
+article .under { margin: -6px 0 20px; padding-left: 0; border-left: 0; }
+article .under:has(+ .under) { margin-bottom: 10px; }
+article .under p:last-child { margin-bottom: 0; }
 article pre { margin: 0 0 16px; padding: 16px 18px; overflow: auto; border-radius: var(--r); background: var(--fill); font: 13.5px/1.65 var(--mono); }
 article :not(pre) > code { padding: 1px 5px; border-radius: 4px; background: var(--fill); font: 0.84em var(--mono); }
 article hr { height: 1px; margin: 32px 0; border: 0; background: var(--line); }

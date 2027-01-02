@@ -132,8 +132,11 @@ article .cite[role]:is(:hover, [aria-expanded="true"]) { background: var(--brand
 .about-this { position: absolute; z-index: 1; min-height: 34px; padding: 0 14px; border: 1px solid var(--line); border-radius: 17px; background: var(--paper); box-shadow: 0 4px 16px rgb(0 0 0 / 0.14); color: var(--brand-ink); font: 500 14px/1.5 var(--font); white-space: nowrap; }
 .about-this:hover { background: linear-gradient(var(--fill), var(--fill)), var(--paper); }
 ::highlight(asked-about) { background-color: var(--brand-soft); }
-.ask-passage q { -webkit-line-clamp: 5; }
+.ask-passage q { --lines: 5.5; }
+#ask-close { display: none; } /* only where the box lies over the text */
 .is-about nav:not(:hover, :focus-within) { opacity: 0.45; }
+.cited .icon-btn { position: sticky; top: -8px; z-index: 1; float: right; margin: -8px -12px 4px 8px; background: var(--paper); }
+.cited .icon-btn:hover { background: linear-gradient(var(--fill), var(--fill)), var(--paper); }
 .cited > p:not(.entry) { margin: 0 0 12px; font: 14.5px/1.55 var(--font); }
 .cited > p:last-child { margin-bottom: 0; }
 article blockquote { margin: 0 0 16px; padding-left: 18px; border-left: 2px solid var(--control-line); color: var(--ink-2); }
@@ -189,11 +192,12 @@ article math[display="block"], article .formula { max-width: 100%; margin: 18px 
 article .formula { display: flex; align-items: center; gap: 16px; }
 article .formula > span:first-child { min-width: 0; max-width: 100%; margin: 0 auto; padding-left: 2em; line-height: 1.7; text-indent: -2em; }
 article .formula math { padding: 4px 0; text-indent: 0; }
-article .piece { display: inline-block; max-width: 100%; text-indent: 0; } /* goes to the next line whole, and breaks only when it is longer than that */
+article .piece { display: inline-block; max-width: 100%; baseline-source: first; text-indent: 0; } /* goes to the next line whole, and breaks only when it is longer than that */
 article .formula.stacked > span:first-child { margin: 0 auto 0 0; padding-left: 0; text-indent: 0; }
 article .stacked > span:first-child > span { display: block; padding-left: 2em; text-indent: -2em; }
 article .stacked > span:first-child > .goes-on { padding-left: 3em; }
 article .keep { white-space: nowrap; }
+article .formula.slides > span:first-child { min-width: min-content; } /* the number comes after it, not over it */
 article .formula .tag { flex: none; }
 article .pdf-formula .formula { margin: 4px 0 0; padding: 2px 0 4px; font-size: 1.05em; }
 article .pdf-formula .formula > span:first-child { margin: 0 auto 0 0; }
@@ -220,6 +224,9 @@ article .wide.tight :is(td, th) { padding: 6px 12px 6px 0; }
 .more-after { --after: 56px; }
 .more-before:not(:has(.pinned)) { --before: 56px; }
 .slides { border-block: 2px solid transparent; }
+article [tabindex="-1"] { outline: none; } /* where the keyboard goes on from, nothing to press */
+.slide-hint { display: block; margin: 0 0 4px; color: var(--ink-2); font: 12.5px/1.5 var(--font); }
+.slide-hint::before { content: attr(data-say); } /* not text: it is not selected, copied or found */
 .slides:focus-visible { outline: 0; border-color: var(--brand-ink); } /* the names that stay would cover a ring */
 .slides::-webkit-scrollbar { height: 6px; } /* styled, so that macOS does not hide it */
 .slides::-webkit-scrollbar-thumb { border-radius: 3px; background: var(--control-line); }
@@ -273,6 +280,11 @@ article .one-line .point { width: max-content; } /* measured by its words, not b
   .ask:last-child { border-bottom-color: var(--line); }
   .asks button { min-height: 44px; border-radius: 22px; }
   .own .field { min-height: 44px; }
+  /* asking about a passage: the box comes to the text, which stays where it is */
+  .is-about .ask { position: fixed; inset: auto 0 0; z-index: 3; box-sizing: border-box; max-height: 60vh; max-height: 60dvh; margin: 0; padding: 14px 20px calc(16px + env(safe-area-inset-bottom)); overflow: auto; overscroll-behavior: contain; border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; background: var(--paper); box-shadow: 0 -8px 32px rgb(0 0 0 / 0.16); }
+  .is-about #ask-close { display: inline-grid; flex: none; width: 36px; height: 36px; margin: -4px -10px -4px 0; }
+  .is-about .ask-passage q { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* all of it is marked in the text above */
+  .is-about .columns { padding-bottom: 60vh; } /* the last lines can still be moved clear of it */
   nav { border-bottom: 1px solid var(--line); }
   summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
   nav summary svg { display: block; rotate: 90deg; color: var(--ink-2); }
@@ -296,6 +308,6 @@ article .one-line .point { width: max-content; } /* measured by its words, not b
   article .address { display: inline; white-space: normal; }
   article .scheme { font-size: inherit; }
   .slides { mask-image: none; }
-  header, .aside { display: none; }
+  header, .aside, .slide-hint { display: none; }
   .columns { display: block; }
 }

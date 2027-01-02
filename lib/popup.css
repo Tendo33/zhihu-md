@@ -111,14 +111,13 @@ body { min-height: 0; }
 .is-aside .save .words { flex: none; }
 .is-aside .save kbd { display: none; }
 #stage:has(.is-aside) #problem { margin-top: 0; }
-.is-low:not(.is-slim) #stage:has(.is-aside) .options { margin-top: 5px; }
 .second .btn[aria-busy] { gap: 6px; padding-inline: 4px; background: var(--brand-soft); box-shadow: none; color: var(--ink); white-space: nowrap; }
 .second .spinner { width: 13px; height: 13px; color: var(--brand-ink); }
 .second .good { gap: 5px; padding-inline: 4px; background: var(--good-soft); white-space: nowrap; }
 :is(.options, .count, .where)[inert] { opacity: var(--off); }
 [inert] .field { border-color: transparent; background: var(--fill); }
-:is(.top, .foot > *)[inert] :is(button, .link), .foot > .link[inert], .list[inert] { opacity: var(--off); }
-.foot > .link[inert] { color: var(--ink); }
+:is(.top, .last)[inert] :is(button, .link), .bar > .link[inert], .list[inert] { opacity: var(--off); }
+.bar > .link[inert] { color: var(--ink); }
 .count[inert] .link { visibility: hidden; }
 
 /* how far it is, behind the words, like on the main button */
@@ -132,16 +131,14 @@ body { min-height: 0; }
 .is-counted.is-own .own :is(.field, .btn) { background: none; }
 
 /* needed now and then */
-.ask:has(+ .rest[hidden]) { padding-bottom: 6px; }
-.rest { margin-top: 8px; padding-top: 4px; border-top: 1px solid var(--line); }
+.ask { padding-bottom: 6px; }
+.rest { padding-bottom: 2px; color: var(--ink); font-size: var(--t-m); }
 .options { display: flex; flex-wrap: wrap; gap: 0 11px; }
 .options .check { min-height: 28px; }
 .options small { color: var(--ink-2); font-size: var(--t-s); }
 .quiet { display: flex; flex-wrap: wrap; gap: 0 15px; }
 .quiet span { display: flex; align-items: center; gap: 8px; }
 .quiet small { color: var(--ink-2); font-size: var(--t-s); white-space: nowrap; }
-/* the small actions are in the last line: what they were in keeps their room while the popup is measured */
-.rest:empty::before { content: ""; display: block; height: 28px; }
 .quiet .link { min-height: 28px; color: var(--ink); font-weight: 400; text-decoration: underline; text-decoration-color: var(--control-line); }
 
 /* a page the extension cannot save */
@@ -179,7 +176,7 @@ body { min-height: 0; }
 .ask:not(.is-tight) > #ask-sites { align-content: flex-start; min-height: 130px; } /* as tall as the questions it covers */
 .ask:not(.is-tight) > .ask-with { height: 133px; }
 .is-asked:not([aria-disabled]) small { color: var(--good); }
-.is-tight > .ask-tip { display: none; }
+:is(.is-tipless, .is-tight) > .ask-tip { display: none; }
 .is-calm .is-asked:not([aria-disabled]) small { color: var(--ink-2); }
 .is-told:not(.is-tight) .ask-hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .ask .own { margin-top: 6px; }
@@ -219,13 +216,17 @@ body { min-height: 0; }
 .task > span:not(.spinner) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .task .spinner { width: 14px; height: 14px; }
 
-.foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 34px; padding: 3px 18px; border-top: 1px solid var(--line); color: var(--ink-2); font-size: var(--t-s); }
+.foot { padding: 3px 18px; border-top: 1px solid var(--line); color: var(--ink-2); font-size: var(--t-s); }
+.bar, .last { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 30px; }
+.more { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; min-height: 30px; margin-left: -6px; padding: 0 6px; border-radius: var(--r-s); text-align: left; }
+.more:hover { background: var(--fill); }
+.more b { flex: none; color: var(--ink); font-size: var(--t-m); font-weight: 500; }
+.more svg { flex: none; rotate: 90deg; }
+.more[aria-expanded="true"] svg { rotate: -90deg; }
+.more small { overflow: hidden; margin-left: 4px; font-size: var(--t-s); text-overflow: ellipsis; white-space: nowrap; }
 .foot .link { flex: none; font-size: var(--t-s); }
 
 .quiet .link[aria-disabled="true"] { text-decoration: none; }
-.foot .quiet { flex: 0 1 auto; flex-wrap: nowrap; min-width: 0; overflow: hidden; margin-right: auto; }
-.foot .quiet .link { white-space: nowrap; }
-.is-low #shortcut { display: none; }
 .is-terse .quiet small { display: none; }
 
 /* ---------- no room: see popup-fit.js ---------- */
@@ -247,6 +248,7 @@ body { min-height: 0; }
 .is-cut #outcome .file { -webkit-line-clamp: 1; }
 
 @media (prefers-reduced-motion: no-preference) {
+  .more svg { transition: rotate var(--quick) var(--ease); }
   .save { transition: background-color var(--quick), color var(--quick), scale var(--quick); }
   .save:not([aria-disabled="true"]):active { scale: 0.99; }
   .save .fill, .is-counted.btn::before, .is-counted .is-asked::before, .is-counted.is-own .own::before { transition: scale var(--move) var(--ease); }

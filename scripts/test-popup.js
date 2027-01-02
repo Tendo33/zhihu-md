@@ -46,7 +46,13 @@ await test('文章页：标题、作者、类型和一个主按钮；次要操�
   assert.match(ui.text('note'), /标题/);
   assert.match(ui.text('facts'), /作者.*专栏文章/);
   assert.equal(ui.$('title').getAttribute('title'), '标题', '长标题能看到全文');
-  for (const id of ['copy', 'preview', 'images', 'comments', 'obsidian', 'settings', 'change']) assert.ok(usable(ui, id), id);
+  for (const id of ['copy', 'preview', 'settings', 'change']) assert.ok(usable(ui, id), id);
+  assert.ok(!usable(ui, 'images'), '偶尔才用的收在「更多」里');
+  assert.match(ui.text('more'), /更多/);
+  assert.match(ui.text('more'), /图片/, '不点开也知道里面有什么');
+  await ui.click('more');
+  assert.equal(ui.$('more').getAttribute('aria-expanded'), 'true');
+  for (const id of ['images', 'comments', 'obsidian', 'version']) assert.ok(usable(ui, id), id);
   for (const id of ['new-only', 'split', 'limit']) assert.ok(!usable(ui, id), `${id} 只在收藏夹、专栏或问题页`);
   assert.match(ui.$('save').querySelector('kbd').textContent, /Alt\+Shift\+K/);
   assert.match(ui.text('shortcut'), /右键/);
@@ -188,6 +194,18 @@ await test('填了 Obsidian 库名：主按钮直接送进 Obsidian，仍能改�
   assert.equal(ui.seen.updated[0][1].url, 'obsidian://new?vault=Research&file=a&clipboard');
   await ui.click('download');
   assert.equal(ui.exports()[0].target, 'download');
+});
+
+await test('「更多」：开着的选项不点开也看得到；展开过的下次还展开，收起后不再展开', async () => {
+  const on = await open({ sync: { includeComments: true, downloadImages: true } });
+  assert.match(on.text('more'), /已开：图片、附带热评$/);
+  const used = await open({ local: { popupMore: true } });
+  assert.ok(usable(used, 'images'));
+  await used.click('more');
+  assert.ok(!usable(used, 'images'));
+  assert.equal((await used.window.chrome.storage.local.get({ popupMore: null })).popupMore, false);
+  const none = await open({ url: 'https://www.example.com/', local: { popupMore: true } });
+  assert.ok(!usable(none, 'images') && !usable(none, 'more') && usable(none, 'version'));
 });
 
 await test('开关：改了就存，下次打开还在', async () => {
@@ -360,6 +378,7 @@ await test('不支持的页面：说在哪能用，不给没用的按钮，最�
 for (const [ua, url] of [['Chrome/130', 'chrome://extensions/shortcuts'], ['Chrome/130 Edg/130', 'edge://extensions/shortcuts'], ['Chrome/130 OPR/124', 'chrome://extensions/shortcuts'], ['Firefox/140', null]]) {
   await test(`快捷键没设（${ua}）`, async () => {
     const ui = await open({ userAgent: ua, chrome: { commands: { getAll: async () => [{ name: 'export-page' }] } } });
+    await ui.click('more');
     if (!url) { assert.ok(!usable(ui, 'set-shortcut')); assert.match(ui.text('shortcut'), /附加组件/); return; }
     await ui.click('set-shortcut');
     assert.deepEqual(ui.seen.created, [url]);

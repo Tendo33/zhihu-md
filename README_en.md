@@ -34,6 +34,27 @@
 
 ---
 
+## What you paste when you ask an AI
+
+Ask “Explain it” on a Zhihu article, and this is what goes into the AI (shortened here):
+
+<!-- ask-sample -->
+```text
+Explain this in plain words: the conclusion first, then the reasons.
+
+---
+
+# CS231n课程笔记翻译：线性分类笔记（中） …
+## 多类支持向量机损失 Multiclass Support Vector Machine Loss …
+$$\displaystyle L_i=\sum_{j\not=y_i}max(0,s_j-s_{y_i}+\Delta)$$ …
+## 实际考虑 …
+```
+<!-- /ask-sample -->
+
+Formulas and code are kept. If you leave out answers or sections, the end says which.
+
+---
+
 ## Highlights
 
 - **Take It to Your AI With a Question** — Click a ready-made question (“Explain it”, “What’s wrong?”, and “Disagreements” on question pages) or write your own. Content and question are copied together and the AI site you chose opens: paste and ask. On question pages all the answers you take come along, and what you untick is named. Several tabs can be compared at once. No API key, and the extension never sends anything for you.

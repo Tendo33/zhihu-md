@@ -336,6 +336,28 @@ await test('复制中点预览没有反应：弹窗一关，复制就断了', as
   assert.equal(ui.seen.created.length, 1);
 });
 
+await test('接着问同一个问题下的回答：回到上次那个标签页，只带问题；标签页关了就重新带上', async () => {
+  const content = '# 问题\n\n## 甲\n\n**作者**: 甲\n\n一一一\n\n## 乙\n\n**作者**: 乙\n\n二二二\n';
+  const went = [];
+  const gone = new Set();
+  const chrome = {
+    tabs: { create: async (tab) => { went.push(tab.url); return { id: 50 + went.length, windowId: 1 }; }, get: async (id) => { if (gone.has(id)) throw new Error('gone'); return { id, windowId: 1, url: QUESTION, status: 'complete' }; }, update: async (id) => { went.push(id); return { id }; } },
+  };
+  const ui = await open({ url: QUESTION, chrome, body: { success: true, data: { content, filename: 'q.md' } } });
+  const ask = async () => { await ui.click(ui.document.querySelector('[data-ask="views"]')); await wait(20); };
+  await ask();
+  assert.match(ui.written.at(-1), /一一一[\s\S]*二二二/);
+  assert.ok(!JSON.stringify((await globalThis.chrome.storage.session.get('given')).given).includes('一一一'), '只记编号，不记内容');
+  assert.match(ui.text('ask'), /接着上次的对话问/);
+  await ask();
+  assert.match(ui.written.at(-1), /^这些回答的分歧在哪？[\s\S]*接着问前面给过你的《标题》/);
+  assert.doesNotMatch(ui.written.at(-1), /一一一|二二二/);
+  assert.equal(went.filter((x) => typeof x === 'string').length, 1);
+  went.filter((x) => typeof x === 'number').forEach((id) => gone.add(id));
+  await ask();
+  assert.match(ui.written.at(-1), /一一一[\s\S]*二二二/);
+});
+
 await test('安全验证：说在知乎页面完成验证后重试', async () => {
   const ui = await open({ save: { success: false, code: 'security_check' } });
   await ui.click('save');

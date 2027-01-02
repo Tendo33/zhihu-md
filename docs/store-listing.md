@@ -20,11 +20,11 @@
 
 **中文**
 
-> 一键把知乎文章、回答、问题和热榜存为 Markdown：公式、代码、图片原样保留，可下载也可复制。
+> 一键把知乎文章、回答、问题和热榜存为 Markdown，或连同问题一起复制给 AI。公式、代码、图片原样保留。
 
 **English**
 
-> Save Zhihu articles, answers, questions and the hot list as Markdown in one click: math, code and images intact. Download or copy.
+> Save Zhihu articles, answers, questions and the hot list as Markdown, or copy them with a question for your AI. Math, code intact.
 
 ## 详细说明（中文）
 
@@ -32,6 +32,8 @@
 把知乎上值得留下的内容一键存为干净的 Markdown，直接放进 Obsidian、Notion、Typora，或交给 AI 阅读。
 
 能做什么
+• 带着问题去问 AI：点「讲清楚」「哪里可能错」，问题页还能问「分歧在哪」，也可以自己写。正文和问题一起复制好，再打开你选的 AI 网站，粘贴就能问。不需要 API Key。
+• 先看再存：在新标签页看排好版的内容，去掉不要的回答或小节，再复制或保存。
 • 专栏、回答一键导出：生成带 YAML 头信息（标题、作者、链接、时间）的 Markdown 文件。
 • 问题页批量导出：按顺序导出多个回答，默认 20 条，最多 1000 条。
 • 收藏夹和专栏只导新增：打开「只导新增」后，再次导出会跳过之前导出过的条目，并显示新增和跳过的条数。
@@ -52,6 +54,7 @@
 3. 想直接粘贴到编辑器，选「复制 Markdown」。
 
 隐私
+• 问 AI 时，内容只复制到你的剪贴板，由你自己粘贴和发送；扩展不会把内容发给 AI 网站。
 • 没有自己的服务器，没有统计或埋点。
 • 页面内容只在你的浏览器里转换，不上传给开发者或第三方。
 • 「只导新增」用来比对的导出记录只保存在本机。
@@ -72,6 +75,8 @@
 Save the Zhihu content worth keeping as clean Markdown in one click — ready for Obsidian, Notion, Typora, or your AI assistant.
 
 What it does
+• Ask your AI about it: click "Explain it" or "What's wrong?", or "Disagreements" on a question page, or write your own question. The text is copied with the question, and the AI site you chose opens: paste and ask. No API key.
+• Look before you save: read everything in a new tab, untick answers or sections, then copy or save.
 • Articles and answers: one Markdown file with YAML front matter (title, author, link, date).
 • Question pages: export many answers in order — 20 by default, up to 1,000.
 • New items only: for collections and columns, turn on "New only" and later exports skip what you already exported, showing how many were added and skipped.
@@ -92,6 +97,7 @@ How to use
 3. To paste straight into an editor, choose Copy Markdown.
 
 Privacy
+• Ask AI only copies text to your clipboard. Pasting and sending are up to you; the extension sends nothing to AI sites.
 • No servers of our own, no analytics.
 • Pages are converted in your browser and never uploaded to the developer or any third party.
 • The export history used by "New only" stays on your device.
@@ -107,6 +113,8 @@ Open source (MIT): github.com/Tendo33/zhihu-md
 ```
 
 ## 图片素材（中文，可直接上传）
+
+> 下面 5 张截图和宣传图还是「问 AI」之前的界面，下次提交前要重新截。文案已更新，还没有提交商店。
 
 全部由真实扩展界面截取后合成，三款插件同一版式。生成方式：在浏览器里加载发布版界面，填入演示数据后截取弹窗、网页按钮、预览页等界面；导出的 Markdown 来自真实导出结果（知乎页面为演示页，内容不来自真实用户）。
 

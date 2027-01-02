@@ -4,7 +4,7 @@
 
 <br />
 
-<h3>把知乎专栏文章、回答、问题、信息流和热榜一键保存为干净的 Markdown。</h3>
+<h3>看到值得留下的知乎内容，一键存成干净的 Markdown，或者带着问题直接去问 AI。公式、代码和图片都在。</h3>
 
 <p>
   <a href="https://chromewebstore.google.com/detail/zhihu-md/heeilejdelmogpbnbbhdokgfabmhkenh"><img src="https://img.shields.io/chrome-web-store/v/heeilejdelmogpbnbbhdokgfabmhkenh?style=flat&label=Chrome%20Web%20Store&labelColor=0D1117&color=3B82F6&logo=googlechrome&logoColor=E5E7EB" alt="Chrome Web Store" /></a>
@@ -36,9 +36,10 @@
 
 ## 核心亮点
 
+- **带着问题去问 AI** — 点一个现成的问题（「讲清楚」「哪里可能错」，问题页还有「分歧在哪」），或自己写一个，内容和问题就一起复制好，并打开你选的 AI 网站，粘贴就能问。问题页带上你取的全部回答，去掉的会写明，也能几个标签页一起比较。不需要 API Key，扩展不会替你发送。
 - **覆盖九类知乎页面** — 支持专栏文章、单条回答、问题页、知乎想法、收藏夹、专栏目录/作者文章、首页推荐、关注动态与热榜。单篇输出带 YAML Front Matter 的 Markdown 文件，列表与热榜整理为结构化条目清单。
 - **问题页与列表分页批量拉取** — 通过知乎接口继续向后补取未展开回答或收藏夹/专栏条目，默认 20 条，最高支持 1000 条（填更大数值按 1000 条算）；提前截断时自动写入 `truncated: true` 并在弹窗提示调整方式。不绕过登录或付费限制。
-- **先看再存，只留需要的部分** — 弹窗里点「先看内容，挑回答」（文章页是「挑章节」），在新标签页看完整内容（公式、表格、图片都渲染好），取消勾选不要的回答、条目或小节，再复制或保存；token 数实时更新。
+- **先看再存，只留需要的部分** — 弹窗里点「先看内容，挑回答」（文章页是「挑章节」），在新标签页看完整内容（公式、表格、图片都渲染好），取消勾选不要的回答、条目或小节，再复制或保存；字数实时更新。
 - **收藏夹与专栏可暂停、可续传** — 导出前显示共多少条、这次导多少条，可当场修改；途中能暂停，断网或被限流时保留进度，恢复后接着取，图片也能一起存下。
 - **收藏夹与专栏只导新增** — 打开弹窗里的「只导新增」后，再次导出会跳过之前导出过的条目，只保存新内容，并显示新增与跳过的条数；导出记录只存在本机。
 - **输出定制与可选热评** — 支持自定义文件名模板（`{title}` / `{author}` / `{date}` / `{type}`）与 **标准 / Obsidian** 两套 YAML Front Matter 预设（实时预览）；单篇导出支持可选附带按热度排序的精选热评（默认关闭）。
@@ -104,6 +105,13 @@ npm run build
 
 <div align="center">
 
+<img src="docs/screenshots/ask.png" alt="预览页：选好问题后自动勾选要带的部分" width="820" />
+
+<sub><strong>先看内容，再问 AI</strong> — 选一个问题，勾好要带的回答，再复制给 AI（演示内容，不来自真实用户）</sub>
+
+<br />
+<br />
+
 <img src="docs/screenshots/page-entry.png" alt="页面右下角的悬浮球" width="820" />
 
 <sub><strong>页面悬浮球</strong> — 可拖拽、靠边停靠，左键直接下载、右键一键复制，指到「问 AI」就能提问</sub>
@@ -120,7 +128,7 @@ npm run build
 
 <img src="docs/screenshots/popup.png" alt="工具栏弹窗" width="360" />
 
-<sub><strong>工具栏弹窗</strong> — 识别页面元信息、触发导出或快速定位最近保存的文件</sub>
+<sub><strong>工具栏弹窗</strong> — 上半部分保存和复制，下半部分问 AI</sub>
 
 <br />
 <br />
@@ -255,7 +263,7 @@ npm run package   # build/zhihu-md-v<version>-chrome.zip 与 -firefox.zip，外�
 | --- | --- | --- |
 | [arXiv to Markdown](https://github.com/Tendo33/arxiv-md) | arXiv 论文（摘要页、PDF、HTML） | [Chrome 应用商店](https://chromewebstore.google.com/detail/arxiv-to-markdown/pphdggfbjddgdljndgdablkhbdpbfnbd) |
 | **Zhihu to Markdown** | 知乎专栏文章、回答、问题、信息流、热榜 | [Chrome 应用商店](https://chromewebstore.google.com/detail/zhihu-md/heeilejdelmogpbnbbhdokgfabmhkenh) |
-| [Journal to Markdown](https://github.com/Tendo33/journal-md) | PMC、PubMed、Springer、Nature、Frontiers、MDPI、PLOS、eLife 等 14 平台 | [GitHub Releases](https://github.com/Tendo33/journal-md/releases) |
+| [Journal to Markdown](https://github.com/Tendo33/journal-md) | PMC、PubMed、Springer、Nature、Frontiers、MDPI、PLOS、eLife 等 14 平台 | [Chrome 应用商店](https://chromewebstore.google.com/detail/journal-to-markdown/dkkgncllehhjdfhmelmlpgnpopmgaggo) |
 
 ---
 

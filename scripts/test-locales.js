@@ -17,8 +17,12 @@ const zh = read('_locales/zh_CN/messages.json');
 const en = read('_locales/en/messages.json');
 assert.equal(zh.extName.message, 'Zhihu to Markdown');
 assert.equal(en.extName.message, 'Zhihu to Markdown');
-assert.equal(zh.extDescription.message, '一键把知乎文章、回答、问题和热榜存为 Markdown：公式、代码、图片原样保留，可下载也可复制。');
-assert.equal(en.extDescription.message, 'Save Zhihu articles, answers, questions and the hot list as Markdown in one click: math, code and images intact. Download or copy.');
+// 简短说明：和商店文案一字不差，且不超过商店的 132 个字符
+const listing = fs.readFileSync(new URL('docs/store-listing.md', root), 'utf8');
+for (const d of [zh.extDescription.message, en.extDescription.message]) {
+  assert.ok(listing.includes(d), `store-listing.md 里没有：${d}`);
+  assert.ok(d.length <= 132, `简短说明 ${d.length} 个字符，超过 132`);
+}
 for (const msgs of [zh, en]) for (const v of Object.values(msgs)) assert.ok(v.description, '每条 message 都要有 description');
 assert.equal(zh.cmdExportPage.message, '导出本页为 Markdown', '中文统一为「导出本页」');
 assert.equal(en.cmdExportPage.message, 'Export this page as Markdown');

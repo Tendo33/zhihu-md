@@ -4,7 +4,7 @@
 
 <br />
 
-<h3>Save Zhihu articles, answers, questions, feeds, and the hot list as clean Markdown in one click.</h3>
+<h3>Save Zhihu content worth keeping as clean Markdown, or take it to your AI with a question. Math, code and images come along.</h3>
 
 <p>
   <a href="https://chromewebstore.google.com/detail/zhihu-md/heeilejdelmogpbnbbhdokgfabmhkenh"><img src="https://img.shields.io/chrome-web-store/v/heeilejdelmogpbnbbhdokgfabmhkenh?style=flat&label=Chrome%20Web%20Store&labelColor=0D1117&color=3B82F6&logo=googlechrome&logoColor=E5E7EB" alt="Chrome Web Store" /></a>
@@ -26,9 +26,9 @@
 <br />
 <br />
 
-<img src="docs/assets/showcase.webp" alt="Zhihu to Markdown Showcase" width="100%" />
+<img src="docs/assets/showcase.en.webp" alt="Zhihu to Markdown Showcase" width="100%" />
 
-<sub>Extension popup and floating ball on a Zhihu column page (the UI is in Chinese only; the article shown is a demo page, not real Zhihu content; light and dark themes follow your system)</sub>
+<sub>Extension popup and floating ball on a Zhihu column page (the article is a demo page, not real Zhihu content; English and Chinese built in, follows your light or dark theme)</sub>
 
 </div>
 
@@ -36,8 +36,9 @@
 
 ## Highlights
 
+- **Take It to Your AI With a Question** — Click a ready-made question (“Explain it”, “What’s wrong?”, and “Disagreements” on question pages) or write your own. Content and question are copied together and the AI site you chose opens: paste and ask. On question pages all the answers you take come along, and what you untick is named. Several tabs can be compared at once. No API key, and the extension never sends anything for you.
 - **Nine Zhihu Page Types** — Exports column articles, single answers, question threads, ideas (pins), collections, column and author article lists, home feed, Following feed, and Hot list—producing YAML front matter Markdown for articles and answers, and structured list documents for feeds and hot rankings.
-- **Look Before You Save** — "View & pick answers" in the popup opens the rendered page in a new tab. Untick the answers or sections you don't need, open anything left out to read it first, watch the token count, then copy or save just that selection.
+- **Look Before You Save** — "View & pick answers" in the popup opens the rendered page in a new tab. Untick the answers or sections you don't need, open anything left out to read it first, watch the word count, then copy or save just that selection.
 - **Bulk Question Export** — Continues fetching answers through Zhihu's answer API using your current login (20 by default, up to 1000; numbers above 1000 count as 1000). Adds `truncated: true` and a popup notice if stopped early. Never bypasses login or paywalls, and skips comments.
 - **New Items Only for Collections & Columns** — Turn on **New only** in the popup and later exports skip everything you already exported, save just the new items, and show how many were added and skipped. The export history stays on your device.
 - **Pause and Continue Long Exports** — Collections and columns show how many items there are and how many this export will take, and you can change it on the spot. Pause at any time; if the network drops or Zhihu limits you, progress is kept and you can continue later. Images can be saved too.
@@ -102,6 +103,13 @@ Open `chrome://extensions`, enable Developer mode, click **Load unpacked**, and 
 
 <div align="center">
 
+<img src="docs/screenshots/ask.en.png" alt="Preview page: choosing a question ticks the parts to bring" width="820" />
+
+<sub><strong>Look first, then ask AI</strong> — Choose a question, tick the answers to bring, then copy them for your AI (demo content, not from real users)</sub>
+
+<br />
+<br />
+
 <img src="docs/screenshots/page-entry.png" alt="Floating ball at the bottom right" width="820" />
 
 <sub><strong>Floating ball</strong> — draggable edge-snapping button; left-click downloads, right-click copies</sub>
@@ -116,9 +124,9 @@ Open `chrome://extensions`, enable Developer mode, click **Load unpacked**, and 
 <br />
 <br />
 
-<img src="docs/screenshots/popup.png" alt="Toolbar popup" width="360" />
+<img src="docs/screenshots/popup.en.png" alt="Toolbar popup" width="360" />
 
-<sub><strong>Toolbar popup</strong> — page metadata, one-click export, and recent exports with folder reveal</sub>
+<sub><strong>Toolbar popup</strong> — Save and copy in the upper half, ask AI in the lower half</sub>
 
 <br />
 <br />
@@ -253,7 +261,7 @@ Three browser extensions sharing one visual language and export workflow across 
 | --- | --- | --- |
 | [arXiv to Markdown](https://github.com/Tendo33/arxiv-md) | arXiv papers (abstract, PDF, and HTML pages) | [Chrome Web Store](https://chromewebstore.google.com/detail/arxiv-to-markdown/pphdggfbjddgdljndgdablkhbdpbfnbd) |
 | **Zhihu to Markdown** | Zhihu articles, answers, questions, feeds, and hot list | [Chrome Web Store](https://chromewebstore.google.com/detail/zhihu-md/heeilejdelmogpbnbbhdokgfabmhkenh) |
-| [Journal to Markdown](https://github.com/Tendo33/journal-md) | PMC, PubMed, Springer, Nature, Frontiers, MDPI, PLOS, eLife &amp; 6 more | [GitHub Releases](https://github.com/Tendo33/journal-md/releases) |
+| [Journal to Markdown](https://github.com/Tendo33/journal-md) | PMC, PubMed, Springer, Nature, Frontiers, MDPI, PLOS, eLife &amp; 6 more | [Chrome Web Store](https://chromewebstore.google.com/detail/journal-to-markdown/dkkgncllehhjdfhmelmlpgnpopmgaggo) |
 
 ---
 

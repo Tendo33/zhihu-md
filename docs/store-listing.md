@@ -33,6 +33,7 @@
 
 能做什么
 • 带着问题去问 AI：点「讲清楚」「哪里可能错」，问题页还能问「分歧在哪」，也可以自己写。正文和问题一起复制好，再打开你选的 AI 网站，粘贴就能问。不需要 API Key。
+• 选中一段，只问这段：在网页或预览页选中文字再提问，它所在的部分会一起带上。
 • 先看再存：在新标签页看排好版的内容，去掉不要的回答或小节，再复制或保存。
 • 专栏、回答一键导出：生成带 YAML 头信息（标题、作者、链接、时间）的 Markdown 文件。
 • 问题页批量导出：按顺序导出多个回答，默认 20 条，最多 1000 条。
@@ -76,6 +77,7 @@ Save the Zhihu content worth keeping as clean Markdown in one click — ready fo
 
 What it does
 • Ask your AI about it: click "Explain it" or "What's wrong?", or "Disagreements" on a question page, or write your own question. The text is copied with the question, and the AI site you chose opens: paste and ask. No API key.
+• Ask about one passage: select it on the page or in the preview. The part around it goes along.
 • Look before you save: read everything in a new tab, untick answers or sections, then copy or save.
 • Articles and answers: one Markdown file with YAML front matter (title, author, link, date).
 • Question pages: export many answers in order — 20 by default, up to 1,000.
@@ -114,17 +116,17 @@ Open source (MIT): github.com/Tendo33/zhihu-md
 
 ## 图片素材（中文，可直接上传）
 
-> 下面 5 张截图和宣传图还是「问 AI」之前的界面，下次提交前要重新截。文案已更新，还没有提交商店。
+> 截图和宣传图已按 2027-01-03 的界面重拍，图里的版本号还是上一版，发新版后再截一次弹窗。图和文案都还没有提交商店。
 
 全部由真实扩展界面截取后合成，三款插件同一版式。生成方式：在浏览器里加载发布版界面，填入演示数据后截取弹窗、网页按钮、预览页等界面；导出的 Markdown 来自真实导出结果（知乎页面为演示页，内容不来自真实用户）。
 
 | 文件 | 尺寸 | 内容 |
 | --- | --- | --- |
-| `docs/store/screenshot-1.png` | 1280×800 | 点一下，好内容进笔记（弹窗） |
-| `docs/store/screenshot-2.png` | 1280×800 | 公式、代码、表格原样保留（网页和导出的 Markdown 对照） |
-| `docs/store/screenshot-3.png` | 1280×800 | 点一下悬浮球就能存（页面悬浮球） |
-| `docs/store/screenshot-4.png` | 1280×800 | 收藏夹随时暂停、随时继续（弹窗的两种状态） |
-| `docs/store/screenshot-5.png` | 1280×800 | 先看内容，只存要的章节（预览页，深色） |
+| `docs/store/screenshot-1.png` | 1280×800 | 存进笔记，或带去问 AI（弹窗） |
+| `docs/store/screenshot-2.png` | 1280×800 | 带着问题去问 AI（预览页，四条示例回答） |
+| `docs/store/screenshot-3.png` | 1280×800 | 选中一段，只问这段（预览页，深色） |
+| `docs/store/screenshot-4.png` | 1280×800 | 公式、代码、表格原样保留（网页和导出的 Markdown 对照） |
+| `docs/store/screenshot-5.png` | 1280×800 | 收藏夹随时暂停、随时继续（弹窗的两种状态） |
 | `docs/store/promo-small-440x280.png` | 440×280 | 小型宣传图块（必填） |
 | `docs/store/promo-marquee-1400x560.png` | 1400×560 | 顶部宣传图块（可选） |
 | `docs/store/description.zh.txt` | — | 中文详细说明，粘贴到「说明」 |

@@ -116,8 +116,8 @@ body { min-height: 0; }
 .second .good { gap: 5px; padding-inline: 4px; background: var(--good-soft); white-space: nowrap; }
 :is(.options, .count, .where)[inert] { opacity: var(--off); }
 [inert] .field { border-color: transparent; background: var(--fill); }
-:is(.top, .last)[inert] :is(button, .link), .bar > .link[inert], .list[inert] { opacity: var(--off); }
-.bar > .link[inert] { color: var(--ink); }
+:is(.top, .last)[inert] :is(button, .link), #to-recent[inert], .list[inert] { opacity: var(--off); }
+#to-recent[inert] { color: var(--ink); }
 .count[inert] .link { visibility: hidden; }
 
 /* how far it is, behind the words, like on the main button */
@@ -216,7 +216,7 @@ body { min-height: 0; }
 .task > span:not(.spinner) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .task .spinner { width: 14px; height: 14px; }
 
-.foot { padding: 3px 18px; border-top: 1px solid var(--line); color: var(--ink-2); font-size: var(--t-s); }
+.foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 3px 18px; border-top: 1px solid var(--line); color: var(--ink-2); font-size: var(--t-s); }
 .bar, .last { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 30px; }
 .more { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; min-height: 30px; margin-left: -6px; padding: 0 6px; border-radius: var(--r-s); text-align: left; }
 .more:hover { background: var(--fill); }
@@ -225,11 +225,14 @@ body { min-height: 0; }
 .more[aria-expanded="true"] svg { rotate: -90deg; }
 .more small { overflow: hidden; margin-left: 4px; font-size: var(--t-s); text-overflow: ellipsis; white-space: nowrap; }
 .foot .link { flex: none; font-size: var(--t-s); }
+.foot > :is(.rest, .last) { grid-column: 1 / -1; }
+#to-recent { grid-area: 1 / 2; }
 
 .quiet .link[aria-disabled="true"] { text-decoration: none; }
 .is-terse .quiet small { display: none; }
 
 /* ---------- no room: see popup-fit.js ---------- */
+.is-footless .rest:not([hidden]) ~ .last:not(:has(button)) { display: none; } /* what can be clicked stays */
 /* good news the result has just told again, then the facts */
 .is-lean .facts-line:not(:has(#waiting:not([hidden]))) { display: none; }
 .is-told:has(:is(#outcome, #problem):not([hidden])) #notice.is-good { display: none; }
@@ -246,6 +249,10 @@ body { min-height: 0; }
 .is-nameless .steps small, .is-bare .steps p { display: none; }
 .is-cut .note h2 { -webkit-line-clamp: 1; text-wrap: wrap; }
 .is-cut #outcome .file { -webkit-line-clamp: 1; }
+.is-snug :is(.options .check, .quiet .link, .bar, .more) { min-height: 24px; }
+.is-snug .ask { margin-top: 6px; padding-top: 3px; }
+.is-snug .ask :is(.asks, .own) { margin-top: 4px; }
+.is-snug #stage .outcome { padding-block: 7px 3px; }
 
 @media (prefers-reduced-motion: no-preference) {
   .more svg { transition: rotate var(--quick) var(--ease); }

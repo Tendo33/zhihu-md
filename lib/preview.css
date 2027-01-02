@@ -122,22 +122,30 @@ article hr { height: 1px; margin: 32px 0; border: 0; background: var(--line); }
 article section:has(+ section.is-off) > hr:last-child { visibility: hidden; margin: 16px 0 0; } /* the line of what is left out follows */
 /* a formula read from the text layer of a PDF: where to check it, then its lines */
 article .pdf-formula { margin: 0 0 18px; }
-article .pdf-formula > span { color: var(--ink-2); font: 12.5px/1.6 var(--font); }
+article .pdf-formula > span:first-child { color: var(--ink-2); font: 12.5px/1.6 var(--font); }
 article .pdf-formula math[display="block"] { margin: 4px 0 0; padding: 2px 0 4px; font-size: 1.05em; text-align: left; }
-article math[display="block"] { max-width: 100%; margin: 18px 0; overflow: auto hidden; }
+article math[display="block"], article .formula { max-width: 100%; margin: 18px 0; overflow: auto hidden; }
+/* longer than the line: it goes on below, set in a little; short ones stand in the middle as before */
+article .formula { display: flex; align-items: center; gap: 16px; }
+article .formula > span:first-child { min-width: 0; max-width: 100%; margin: 0 auto; padding-left: 2em; line-height: 1.7; text-indent: -2em; }
+article .formula math { padding: 4px 0; text-indent: 0; }
+article .keep { white-space: nowrap; }
+article .formula .tag { flex: none; }
+article .pdf-formula .formula { margin: 4px 0 0; padding: 2px 0 4px; font-size: 1.05em; }
+article .pdf-formula .formula > span:first-child { margin: 0; }
 .wide { margin: 0 0 18px; overflow-x: auto; }
 :root { --margin: max(0px, (100vw - 1120px) / 2 - 24px); } /* empty beside the text */
 .wide.wider { margin-right: calc(-1 * var(--margin)); }
 article section:has(.wider):not(.is-off) { margin-right: calc(-1 * var(--margin)); padding-right: var(--margin); } /* a section clips what leaves it */
 article .wide.tight table { font-size: 13px; }
 article .wide.tight :is(td, th) { padding: 6px 12px 6px 0; }
-.wide.slides { --before: 0px; --after: 0px; padding-bottom: 6px; mask-image: linear-gradient(to right, transparent, #000 var(--before), #000 calc(100% - var(--after)), transparent); }
-.wide.more-after { --after: 56px; }
-.wide.more-before:not(:has(.pinned)) { --before: 56px; }
-.wide.slides { border-block: 2px solid transparent; }
-.wide.slides:focus-visible { outline: 0; border-color: var(--brand-ink); } /* the names that stay would cover a ring */
-.wide.slides::-webkit-scrollbar { height: 6px; } /* styled, so that macOS does not hide it */
-.wide.slides::-webkit-scrollbar-thumb { border-radius: 3px; background: var(--control-line); }
+.slides { --before: 0px; --after: 0px; padding-bottom: 6px; mask-image: linear-gradient(to right, transparent, #000 var(--before), #000 calc(100% - var(--after)), transparent); }
+.more-after { --after: 56px; }
+.more-before:not(:has(.pinned)) { --before: 56px; }
+.slides { border-block: 2px solid transparent; }
+.slides:focus-visible { outline: 0; border-color: var(--brand-ink); } /* the names that stay would cover a ring */
+.slides::-webkit-scrollbar { height: 6px; } /* styled, so that macOS does not hide it */
+.slides::-webkit-scrollbar-thumb { border-radius: 3px; background: var(--control-line); }
 .wide .pinned { position: sticky; left: 0; z-index: 1; background: var(--paper); }
 .wide.more-before .pinned::after { content: ''; position: absolute; inset: 0 -20px 0 auto; width: 20px; background: linear-gradient(to right, var(--paper), transparent); }
 /* while the columns are measured */
@@ -202,7 +210,7 @@ article .one-line .point { width: max-content; } /* measured by its words, not b
   article:lang(zh) h1 { font-size: 25px; }
 }
 @media print {
-  .wide.slides { mask-image: none; }
+  .slides { mask-image: none; }
   header, .aside { display: none; }
   .columns { display: block; }
 }

@@ -149,6 +149,12 @@ article section:has(.wider):not(.is-off) { margin-right: calc(-1 * var(--margin)
 .panels .first { grid-column-start: 1; }
 .panels a { display: block; cursor: zoom-in; }
 .panels img { display: block; margin: 0 auto; }
+/* a diagram drawn in the paper's page: alone in the middle, its number at the edge; within a sentence, on its line */
+article .drawing { display: inline-block; max-width: 100%; vertical-align: middle; }
+article .drawing img { display: inline-block; vertical-align: middle; }
+article .drawn { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 24px; }
+article .drawn .tag { margin-left: auto; }
+article .drawn:has(.tag) .drawing:first-child { margin-left: auto; }
 .panels figcaption { margin-top: 6px; color: var(--ink-2); font: 13.5px/1.5 var(--font); text-align: center; }
 article .wide.tight table { font-size: 13px; }
 article .wide.tight :is(td, th) { padding: 6px 12px 6px 0; }

@@ -148,6 +148,12 @@ article .joined:not(.heading) + tr > :is(td, th) { padding-top: 0; }
 article .over { background: linear-gradient(var(--control-line), var(--control-line)) 0 100% / calc(100% - 16px) 1px no-repeat; }
 article :is(.short, .value) { white-space: nowrap; }
 article .wide.breaks .value { white-space: normal; }
+/* a list inside a cell */
+article .point { display: block; padding-left: var(--mark); text-indent: calc(-1 * var(--mark)); }
+article .point .mark { display: inline-block; min-width: var(--mark); font-variant-numeric: tabular-nums; text-indent: 0; white-space: pre; }
+article .point + br { display: none; } /* the point ends its line itself */
+article .point + br + .point { margin-top: 3px; }
+article .one-line .point { width: max-content; } /* measured by its words, not by its cell */
 
 .message { max-width: 460px; margin: 0 auto; padding: 22vh 24px 0; }
 .message .spinner { width: 22px; height: 22px; margin-bottom: 18px; color: var(--brand-ink); }

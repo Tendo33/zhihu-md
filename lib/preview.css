@@ -100,6 +100,8 @@ article:lang(zh) .entry { font-size: 14px; line-height: 1.65; }
 article .entry .no { display: inline-block; min-width: 3em; color: var(--ink-2); font-size: 1em; font-variant-numeric: tabular-nums; line-height: inherit; text-indent: 0; vertical-align: baseline; }
 article .cite[role] { color: var(--brand-ink); text-decoration: none; cursor: pointer; border-radius: 3px; }
 article .cite[role]:is(:hover, [aria-expanded="true"]) { background: var(--brand-soft); }
+.find { color: var(--ink-2); font: 12.5px/1.4 var(--font); white-space: nowrap; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; user-select: none; }
+.find:hover { color: var(--brand-ink); text-decoration-color: currentcolor; }
 .cited { position: absolute; inset: auto; box-sizing: border-box; width: min(460px, 100vw - 24px); max-height: min(320px, 50vh); margin: 0; padding: 14px 18px; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: var(--r); outline: none; background: var(--paper); box-shadow: 0 12px 32px rgb(0 0 0 / 0.16); color: var(--ink); text-align: left; }
 .cited > p:not(.entry) { margin: 0 0 12px; font: 14.5px/1.55 var(--font); }
 .cited > p:last-child { margin-bottom: 0; }

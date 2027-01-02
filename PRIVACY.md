@@ -89,6 +89,8 @@ If images are saved locally ("Save images locally"):
 
 We do **not** send exported text, page content, settings, or generated Markdown files to our own servers.
 
+On the preview page, a reference that has no link of its own has one to Google Scholar. Nothing is sent until you click it; then your browser opens Google Scholar with the text of that reference as the search.
+
 ### Optional Local Agent / MCP Bridge (Loopback Only)
 
 If you explicitly enable the optional **Agent / MCP & Direct Vault Save** bridge in Options, the extension opens a local WebSocket connection strictly to `ws://127.0.0.1:<port>` (default port `17389`) on your own device so a local MCP server ([`to-md-mcp`](https://github.com/Tendo33/to-md-mcp)) can receive exported Markdown or trigger exports for your local knowledge base.

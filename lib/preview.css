@@ -124,6 +124,10 @@ article .wide.tight :is(td, th) { padding: 6px 12px 6px 0; }
 .wide.slides::-webkit-scrollbar-thumb { border-radius: 3px; background: var(--control-line); }
 .wide .pinned { position: sticky; left: 0; z-index: 1; background: var(--paper); }
 .wide.more-before .pinned::after { content: ''; position: absolute; inset: 0 -20px 0 auto; width: 20px; background: linear-gradient(to right, var(--paper), transparent); }
+/* while the columns are measured */
+article .one-line table { width: max-content; }
+article .one-line :is(td, th) { white-space: nowrap; }
+article .narrowest table { width: 1px; }
 article table { border-collapse: collapse; font: 14.5px/1.55 var(--font); overflow-wrap: normal; }
 article tr { border-bottom: 1px solid var(--line); }
 article tr.head { border-bottom-color: var(--control-line); }
@@ -131,7 +135,8 @@ article tr.joined { border-bottom: 0; } /* inside a merged cell: a line would st
 article :is(td, th) { padding: 8px 16px 8px 0; text-align: left; }
 article th { font-weight: 600; }
 article .merged :is(td, th) { vertical-align: top; }
-article .heading :is(td, th) { vertical-align: bottom; }
+article .wide.long :is(td, th) { vertical-align: top; }
+article .wide .heading :is(td, th) { vertical-align: bottom; }
 article .joined:not(.heading) + tr > :is(td, th) { padding-top: 0; }
 article .over { background: linear-gradient(var(--control-line), var(--control-line)) 0 100% / calc(100% - 16px) 1px no-repeat; }
 article :is(.short, .value) { white-space: nowrap; }

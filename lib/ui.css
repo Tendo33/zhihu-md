@@ -271,6 +271,10 @@ input[role="switch"]:checked::after { background: #fff; translate: 16px 0; }
 .ask-site:hover { background: var(--fill-hover); }
 .ask-hint { margin: 4px 0 0; color: var(--ink-2); font-size: var(--t-s); line-height: 1.55; }
 .ask.is-resumed .ask-hint, .ask.is-resumed .is-asked:not([aria-disabled]) small { color: var(--ink); }
+.ask-passage { margin-top: 8px; padding: 7px 12px 9px; border-radius: var(--r); background: var(--fill); }
+.ask-passage p { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; color: var(--ink-2); font-size: var(--t-s); }
+.ask-passage .link { font-size: var(--t-s); }
+.ask-passage q { display: -webkit-box; overflow: hidden; overflow-wrap: anywhere; quotes: none; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .asks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .asks button { min-height: 34px; padding: 6px 14px; border-radius: 17px; background: var(--fill); line-height: 1.5; text-align: left; }
 .asks button:hover { background: var(--fill-hover); }

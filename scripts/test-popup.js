@@ -129,6 +129,17 @@ await test('预览按钮按页面说话：问题挑回答，收藏夹挑条目�
   }
 });
 
+await test('页面上选中了一段：打开就只问这段，文字向页面要，不取全文；能改回全文', async () => {
+  const ui = await open({ body: (m) => (m.action !== 'selectedPassage' ? { success: true, data: { content: '# 标题\n\n全文', filename: 'a.md' } } : m.question ? { text: `${m.question}\n\n> 选中的话`, more: '' } : { text: '选中的话', kind: 'passage' }) });
+  assert.equal(ui.text('ask-quote'), '选中的话');
+  await ui.click(ui.document.querySelector('[data-ask="clear"]'));
+  await flush();
+  assert.match(ui.written.at(-1), /> 选中的话$/);
+  assert.ok(!ui.asked.some((m) => m.action === 'exportMarkdown'));
+  await ui.click('ask-whole');
+  assert.ok(ui.document.querySelector('.ask-passage').hidden);
+});
+
 await test('连同打开的几篇一起问：写明作者，条数只管当前页，首页和收藏夹不算', async () => {
   const all = ['question/1', 'question/1/answer/2', 'question/1/answer/3?x=1', 'collection/9', 'hot'].map((p, i) => ({ id: i + 1, url: `https://www.zhihu.com/${p}`, title: '(3 条消息) 怎么看？ - 知乎', status: 'complete' }));
   const asked = [];
@@ -136,7 +147,7 @@ await test('连同打开的几篇一起问：写明作者，条数只管当前�
     query: async ({ active }) => (active ? all.slice(0, 1) : all), get: async (id) => all.find((x) => x.id === id),
     sendMessage: async (id, message) => {
       if (message.action === 'getArticleInfo') { if (id === 3) throw new Error('asleep'); return page({ title: '怎么看？', author: `作者${id}`, answerCount: 50 }); }
-      asked.push([id, message.options?.maxAnswerCount]);
+      if (message.action === 'exportMarkdown') asked.push([id, message.options?.maxAnswerCount]);
       return { success: true, data: { content: `# 怎么看？\n\n正文${id}`, filename: 'a.md' } };
     },
   } } });

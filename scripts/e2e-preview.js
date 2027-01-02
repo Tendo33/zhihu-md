@@ -188,6 +188,15 @@ try {
   assert.equal(together.match(/^===== .*$/gm).length, 2);
   assert.match(together, /第 1 篇的正文[\s\S]*=====[\s\S]*第 2 篇的正文/);
 
+  // 文章里选中一段再打开弹窗：只问这段
+  const first = ctx.pages().find((p) => p.url() === POST(1));
+  await first.evaluate(() => { const p = [...document.querySelectorAll('.RichText p, .RichText')].find((x) => x.textContent.trim().length > 5); const range = document.createRange(); range.selectNodeContents(p); getSelection().removeAllRanges(); getSelection().addRange(range); });
+  await popup.reload();
+  await popup.locator('#ask-quote').waitFor({ state: 'visible', timeout: 10000 });
+  await popup.click('[data-ask="clear"]');
+  await popup.waitForFunction(() => window.copiedText, null, { timeout: 30000 });
+  assert.match(await popup.evaluate(() => window.copiedText), /(?:下面引用的是我选中的一段|The passage I selected)[\s\S]*\n> /);
+
   // 图片一直下不完：在页面上取消，马上停，不留下文件；接着再存一次照样能存
   failSecondPage = false;
   imagesHang = true;
